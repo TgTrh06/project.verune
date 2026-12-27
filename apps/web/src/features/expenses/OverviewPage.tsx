@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { DashboardSummary, ExpenseRecord } from '@verune/contracts';
 import {
   AlertTriangle,
@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   Badge,
   Button,
@@ -35,7 +36,7 @@ import {
   useSlowLoading,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
-import { useI18n } from '../../shared/i18n';
+import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatCompactVnd, formatDateVi, formatVnd } from '../../shared/lib/format';
 import { getExpenseStatusMeta } from './expenseStatus';
@@ -85,36 +86,48 @@ export function OverviewPage({
     }
     return 'review';
   });
-  const [userPickedTab, setUserPickedTab] = useState(false);
+  const userPickedTabRef = useRef(false);
   const slow = useSlowLoading(loading, 4000);
 
-  const load = useCallback(async (background = false) => {
-    if (background) setRefreshing(true);
-    else setLoading(true);
-    setError('');
-    try {
-      const data = await expensesApi.getDashboard();
-      setSummary(data);
-      writeViewCache(cacheOwner, 'overview', data);
-      if (
-        !userPickedTab &&
-        data.actionableExpenses.length === 0 &&
-        (data.awaitingInvoiceExpenses?.length ?? 0) > 0
-      ) {
-        setQueueTab('awaiting');
+  const load = useCallback(
+    async (background = false, signal?: AbortSignal) => {
+      if (background) setRefreshing(true);
+      else setLoading(true);
+      setError('');
+      try {
+        const data = await expensesApi.getDashboard(signal);
+        if (signal?.aborted) return;
+        setSummary(data);
+        writeViewCache(cacheOwner, 'overview', data);
+        if (
+          !userPickedTabRef.current &&
+          data.actionableExpenses.length === 0 &&
+          (data.awaitingInvoiceExpenses?.length ?? 0) > 0
+        ) {
+          setQueueTab('awaiting');
+        }
+      } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
+        const msg =
+          (err as Error).message ||
+          biText(getLocale(), 'Không thể tải dữ liệu tổng quan.', 'Could not load overview data.');
+        setError(msg);
+        onNotice(msg);
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
-    } catch (err) {
-      const msg = (err as Error).message || bi('Không thể tải dữ liệu tổng quan.', 'Could not load overview data.');
-      setError(msg);
-      onNotice(msg);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [cacheOwner, onNotice, userPickedTab, bi]);
+    },
+    [cacheOwner, onNotice],
+  );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'overview')));
+    if (isViewCacheFresh(cacheOwner, 'overview', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'overview')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const statusCounts = summary?.statusCounts ?? {};
@@ -563,7 +576,7 @@ export function OverviewPage({
           ariaLabel={bi('Chuyển danh sách cần xử lý', 'Switch action queue tab')}
           value={queueTab}
           onChange={next => {
-            setUserPickedTab(true);
+            userPickedTabRef.current = true;
             setQueueTab(next);
           }}
           items={[
@@ -643,7 +656,7 @@ export function OverviewPage({
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setUserPickedTab(true);
+                      userPickedTabRef.current = true;
                       setQueueTab('awaiting');
                     }}
                   >

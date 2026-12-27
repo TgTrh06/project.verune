@@ -17,7 +17,8 @@ import {
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   Badge,
   Button,
@@ -40,7 +41,7 @@ import {
   useSlowLoading,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
-import { useI18n } from '../../shared/i18n';
+import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatCompactVnd, formatVnd } from '../../shared/lib/format';
 import { VIEW_TRANSITION } from '../../shared/lib/motion';
@@ -111,33 +112,43 @@ export function ReportsPage({
   const slow = useSlowLoading(loading, 4000);
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
-        const res = await expensesApi.getReportsSummary({
-          from: from || undefined,
-          to: to || undefined,
-        });
+        const res = await expensesApi.getReportsSummary(
+          {
+            from: from || undefined,
+            to: to || undefined,
+          },
+          signal,
+        );
+        if (signal?.aborted) return;
         setSummary(res);
         writeViewCache(cacheOwner, cacheKey, res);
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg =
           (err as Error).message ||
-          bi('Không thể tải báo cáo tài chính.', 'Unable to load financial reports.');
+          biText(getLocale(), 'Không thể tải báo cáo tài chính.', 'Unable to load financial reports.');
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [bi, cacheKey, cacheOwner, from, onNotice, to],
+    [cacheKey, cacheOwner, from, onNotice, to],
   );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, cacheKey)));
+    if (isViewCacheFresh(cacheOwner, cacheKey, 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, cacheKey)), controller.signal);
+    return () => controller.abort();
   }, [cacheKey, cacheOwner, load]);
 
   const applyPreset = (preset: 'all' | 'month' | 'quarter') => {

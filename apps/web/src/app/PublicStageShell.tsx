@@ -13,25 +13,25 @@ export type PublicStageView = 'login' | 'demo';
 const STAGE_SLIDE_VARIANTS = {
   enter: (dir: number) => ({
     opacity: 0,
-    x: dir * 88,
-    scale: 0.985,
+    x: dir * 56,
+    scale: 0.99,
   }),
   center: {
     opacity: 1,
     x: 0,
     scale: 1,
     transition: {
-      duration: 1.15,
-      delay: 0.14,
+      duration: 0.58,
+      delay: 0.04,
       ease: CINEMATIC_EASE,
     },
   },
   exit: (dir: number) => ({
     opacity: 0,
-    x: dir * -88,
-    scale: 0.965,
+    x: dir * -56,
+    scale: 0.98,
     transition: {
-      duration: 0.64,
+      duration: 0.36,
       ease: SOFT_EASE,
     },
   }),
@@ -111,7 +111,7 @@ export function PublicStageShell({
                 ? { x: -36, scale: 1.045 }
                 : { x: 0, scale: 1 }
           }
-          transition={{ duration: 1.28, ease: CINEMATIC_EASE }}
+          transition={{ duration: 0.62, ease: CINEMATIC_EASE }}
           style={{ willChange: 'transform' }}
           className="absolute inset-0"
         >
@@ -158,7 +158,7 @@ export function PublicStageShell({
         <m.div
           initial={false}
           animate={{ opacity: isDemo ? 1 : 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.14 : 1.12, ease: CINEMATIC_EASE }}
+          transition={{ duration: prefersReducedMotion ? 0.14 : 0.56, ease: CINEMATIC_EASE }}
           style={{ willChange: 'opacity' }}
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(12,43,48,0.52)_0%,rgba(6,20,23,0.82)_58%,rgba(4,13,16,0.92)_100%)]"
         />

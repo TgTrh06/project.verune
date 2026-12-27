@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { expensesApi } from '../../shared/api/expenses';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import { login } from '../../shared/auth/auth';
 import { VeruneLogo } from '../../shared/components/brand/BrandMark';
 import { ActionMorphPill, type ActionMorphStatus } from '../../shared/components/ui/action-morph-pill';
@@ -32,9 +34,11 @@ import { CopyButton } from '../../shared/components/ui/copy-button';
 import { FileDropzone } from '../../shared/components/ui/file-dropzone';
 import { SlowLoadingNotice, useSlowLoading } from '../../shared/components/ui/loading-feedback';
 import {
+  biText,
   getDemoSampleCopy,
   getFraudCodeLabel,
   getFraudFlagMessage,
+  getLocale,
   getMismatchReasonMessage,
   LanguageControl,
   useI18n,
@@ -86,6 +90,10 @@ function formatLabel(mimeType: string): string {
   return 'FILE';
 }
 
+const DEMO_CACHE_OWNER = 'public:demo';
+const DEMO_CACHE_KEY = 'samples-and-config';
+const DEMO_CACHE_FRESH_MS = 5 * 60 * 1000;
+
 export function ShowcaseView({
   signedIn,
   defaultSignedInHash = '#overview',
@@ -103,9 +111,15 @@ export function ShowcaseView({
 }) {
   const prefersReducedMotion = useReducedMotion();
   const { locale, bi } = useI18n();
-  const [samples, setSamples] = useState<DemoSampleDescriptor[]>([]);
-  const [presetAccounts, setPresetAccounts] = useState<DemoAccountDescriptor[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedDemo = readViewCache<{
+    samples: DemoSampleDescriptor[];
+    presetAccounts: DemoAccountDescriptor[];
+  }>(DEMO_CACHE_OWNER, DEMO_CACHE_KEY, DEMO_CACHE_FRESH_MS);
+  const [samples, setSamples] = useState<DemoSampleDescriptor[]>(cachedDemo?.samples ?? []);
+  const [presetAccounts, setPresetAccounts] = useState<DemoAccountDescriptor[]>(
+    cachedDemo?.presetAccounts ?? [],
+  );
+  const [loading, setLoading] = useState(!cachedDemo);
   const [error, setError] = useState('');
 
   // Isolated sandbox provisioning
@@ -115,7 +129,9 @@ export function ShowcaseView({
   const [loggingInEmail, setLoggingInEmail] = useState<string | null>(null);
 
   // Interactive 2-column OCR & Fraud lab (+ ephemeral real user upload)
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    cachedDemo?.samples[0]?.id ?? null,
+  );
   const [runningId, setRunningId] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [result, setResult] = useState<DemoEvaluateResponse | null>(null);
@@ -133,34 +149,55 @@ export function ShowcaseView({
     };
   }, []);
 
-  const loadSamples = useCallback(async () => {
-    setLoading(true);
+  const loadSamples = useCallback(async (force = false, signal?: AbortSignal) => {
+    if (!force && isViewCacheFresh(DEMO_CACHE_OWNER, DEMO_CACHE_KEY, DEMO_CACHE_FRESH_MS)) {
+      setLoading(false);
+      return;
+    }
+    const hasCached = Boolean(readViewCache(DEMO_CACHE_OWNER, DEMO_CACHE_KEY, DEMO_CACHE_FRESH_MS));
+    if (!hasCached) setLoading(true);
     setError('');
     try {
       const [sampleRes, cfgRes] = await Promise.all([
-        expensesApi.listDemoSamples(),
-        expensesApi.getDemoConfig().catch(() => ({ demoMode: false, accounts: [] })),
+        expensesApi.listDemoSamples(signal),
+        expensesApi.getDemoConfig(signal).catch(() => ({ demoMode: false, accounts: [] })),
       ]);
+      if (signal?.aborted) return;
+      const accounts = cfgRes.demoMode ? cfgRes.accounts : [];
       setSamples(sampleRes.samples);
+      setPresetAccounts(accounts);
+      writeViewCache(DEMO_CACHE_OWNER, DEMO_CACHE_KEY, {
+        samples: sampleRes.samples,
+        presetAccounts: accounts,
+      });
       if (sampleRes.samples.length > 0) {
         setSelectedId(prev => prev ?? sampleRes.samples[0].id);
       }
-      setPresetAccounts(cfgRes.demoMode ? cfgRes.accounts : []);
     } catch (err) {
+      if (signal?.aborted || isAbortError(err)) return;
       setError(
         err instanceof Error
           ? err.message
-          : bi('Không thể tải danh sách hóa đơn mẫu.', 'Unable to load sample invoices.'),
+          : biText(getLocale(), 'Không thể tải danh sách hóa đơn mẫu.', 'Unable to load sample invoices.'),
       );
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [bi]);
+  }, []);
 
   useEffect(() => {
-    document.title = bi('Sandbox OCR & Tài khoản Demo · Verune', 'OCR Sandbox & Demo Accounts · Verune');
-    void loadSamples();
-  }, [bi, loadSamples]);
+    document.title = biText(
+      locale,
+      'Sandbox OCR & Tài khoản Demo · Verune',
+      'OCR Sandbox & Demo Accounts · Verune',
+    );
+  }, [locale]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadSamples(false, controller.signal);
+    return () => controller.abort();
+  }, [loadSamples]);
 
   const handleCreateSandbox = async () => {
     if (sandboxStatus === 'loading') return;
@@ -282,8 +319,8 @@ export function ShowcaseView({
         </>
       )}
 
-      {/* Frosted Glass Topbar */}
-      <header className="sticky top-0 z-30 border-b border-white/12 bg-[#08191e]/88 backdrop-blur-md">
+      {/* Frosted Glass Topbar (light blur for smooth 60fps scroll) */}
+      <header className="sticky top-0 z-30 border-b border-white/12 bg-[#08191e]/92 backdrop-blur-sm">
         <div className="mx-auto flex h-15 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <a
             href="#login"
@@ -330,10 +367,10 @@ export function ShowcaseView({
           className="auth-stagger relative overflow-hidden rounded-[24px] border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)]"
           style={staggerStyle(30)}
         >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#09181c]/88 backdrop-blur-lg" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#09181c]/95" />
           <div className="relative z-10 p-6 sm:p-8">
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl space-y-2.5">
+            <div className="flex min-w-0 flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div className="min-w-0 flex-1 max-w-2xl space-y-2.5">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#2ec4d6]/34 bg-[#0d2e35]/85 px-3 py-1 font-mono text-[11.5px] font-medium text-[#7ce4ee]">
                   <FlaskConical className="size-3.5" aria-hidden="true" />
                   <span>{bi('Sandbox trực tuyến · Không cần đăng ký', 'Live Sandbox · No sign-up required')}</span>
@@ -349,7 +386,7 @@ export function ShowcaseView({
                 </p>
               </div>
 
-              <div className="flex shrink-0 flex-col items-start gap-2 lg:items-end">
+              <div className="flex min-w-0 shrink-0 flex-col items-start gap-2 lg:max-w-[320px] lg:items-end">
                 <ActionMorphPill
                   surface="forest"
                   size="md"
@@ -366,7 +403,7 @@ export function ShowcaseView({
                   onClick={() => void handleCreateSandbox()}
                   data-testid="create-demo-sandbox-btn"
                 />
-                <span className="text-[12px] text-[#84a6ae]">
+                <span className="text-[12px] leading-snug text-balance text-[#84a6ae] lg:text-right">
                   {bi(
                     'Mật khẩu ngẫu nhiên bảo mật · Đăng nhập 1 chạm ngay bên dưới',
                     'Secure random passwords · 1-click sign-in below',
@@ -538,7 +575,7 @@ export function ShowcaseView({
               className="border-white/20 bg-white/[0.04] text-[#f4fafb] hover:border-[#2ec4d6]/60 hover:bg-white/[0.08]"
             />
 
-            {slowInitial && <SlowLoadingNotice visible={slowInitial} onRetry={() => void loadSamples()} />}
+            {slowInitial && <SlowLoadingNotice visible={slowInitial} onRetry={() => void loadSamples(true)} />}
             {error && (
               <div
                 role="alert"

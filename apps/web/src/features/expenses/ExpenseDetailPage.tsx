@@ -24,7 +24,8 @@ import {
 import type { AuthSession } from '../../shared/auth/auth';
 import { getPreferences } from '../../shared/api/clients/preferences';
 import { expensesApi, uploadExpenseInvoiceSmart } from '../../shared/api/expenses';
-import { invalidateViewCache, readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   ActionMorphPill,
   Badge,
@@ -53,6 +54,8 @@ import {
   getExtractionJobStatusLabel,
   getFraudCodeLabel,
   getFraudFlagMessage,
+  biText,
+  getLocale,
   useI18n,
 } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
@@ -181,9 +184,10 @@ export function ExpenseDetailPage({
   }, [isDirty]);
 
   const load = useCallback(
-    async (forceResetDraft = false) => {
+    async (forceResetDraft = false, signal?: AbortSignal) => {
       try {
-        const res = await expensesApi.getExpenseDetail(expenseId);
+        const res = await expensesApi.getExpenseDetail(expenseId, signal);
+        if (signal?.aborted) return;
         setDetail(res);
         writeViewCache(cacheOwner, cacheKey, res);
         setSelectedInvoiceId(prev =>
@@ -197,12 +201,16 @@ export function ExpenseDetailPage({
           }
         }
       } catch (err) {
-        onNotice((err as Error).message || bi('Không thể tải chi tiết chi phí.', 'Failed to load expense details.'));
+        if (signal?.aborted || isAbortError(err)) return;
+        onNotice(
+          (err as Error).message ||
+            biText(getLocale(), 'Không thể tải chi tiết chi phí.', 'Failed to load expense details.'),
+        );
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) setLoading(false);
       }
     },
-    [bi, cacheKey, cacheOwner, expenseId, onNotice],
+    [cacheKey, cacheOwner, expenseId, onNotice],
   );
 
   useEffect(() => {
@@ -214,11 +222,14 @@ export function ExpenseDetailPage({
       setSelectedInvoiceId(cached.activeInvoice?.id ?? null);
       setDraft(buildDraft(cached.activeInvoice));
       setLoading(false);
+      if (isViewCacheFresh(cacheOwner, cacheKey, 10_000)) return;
     } else {
       setDetail(null);
       setLoading(true);
     }
-    void load(true);
+    const controller = new AbortController();
+    void load(true, controller.signal);
+    return () => controller.abort();
   }, [cacheKey, cacheOwner, load]);
 
   useEffect(() => {

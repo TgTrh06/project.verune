@@ -1,6 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { getLocale, setLocale } from './i18n';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getLocale, setLocale, useI18n } from './i18n';
 import { formatCompactVnd, formatVnd, getRoleLabel } from '../lib/format';
+
+vi.mock('react', async importOriginal => {
+  const actual = await importOriginal<typeof import('react')>();
+  return {
+    ...actual,
+    useSyncExternalStore: (_sub: unknown, getSnapshot: () => unknown) => getSnapshot(),
+  };
+});
 
 describe('i18n locale store and bilingual currency/role formatting', () => {
   afterEach(() => {
@@ -23,5 +31,22 @@ describe('i18n locale store and bilingual currency/role formatting', () => {
     expect(getRoleLabel('admin')).toBe('Admin');
     expect(getRoleLabel('accountant')).toBe('Accountant');
     expect(getRoleLabel('vendor')).toBe('Vendor');
+  });
+
+  it('returns referentially stable singleton objects and bi helpers per locale', () => {
+    setLocale('vi');
+    const viA = useI18n();
+    const viB = useI18n();
+    expect(viA).toBe(viB);
+    expect(viA.bi).toBe(viB.bi);
+    expect(viA.bi('Chào', 'Hello')).toBe('Chào');
+
+    setLocale('en');
+    const enA = useI18n();
+    const enB = useI18n();
+    expect(enA).toBe(enB);
+    expect(enA.bi).toBe(enB.bi);
+    expect(enA).not.toBe(viA);
+    expect(enA.bi('Chào', 'Hello')).toBe('Hello');
   });
 });

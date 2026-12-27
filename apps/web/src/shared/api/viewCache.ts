@@ -27,6 +27,17 @@ export function readViewCache<T>(owner: string, key: string, maxAgeMs = 5 * 60 *
   return entry.data as T;
 }
 
+/**
+ * Checks whether a cached entry is still within its fresh window (default 25s).
+ * Never deletes stale entries so stale-while-revalidate reads can still render immediately.
+ */
+export function isViewCacheFresh(owner: string, key: string, freshMs = 25_000): boolean {
+  const full = makeKey(owner, key);
+  const entry = store.get(full);
+  if (!entry) return false;
+  return Date.now() - entry.updatedAt <= freshMs;
+}
+
 export function writeViewCache<T>(owner: string, key: string, data: T): void {
   const full = makeKey(owner, key);
   if (store.has(full)) store.delete(full);

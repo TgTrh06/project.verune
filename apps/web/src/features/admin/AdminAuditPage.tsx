@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   ActionMorphPill,
   Badge,
@@ -36,7 +37,7 @@ import {
   type ActionMorphStatus,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
-import { useI18n } from '../../shared/i18n';
+import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { formatDateTimeVi } from '../../shared/lib/format';
 
 const PAGE_LIMIT = 50;
@@ -79,12 +80,13 @@ export function AdminAuditPage({
   }, []);
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
-        const res = await expensesApi.listAuditEvents(PAGE_LIMIT, 0);
+        const res = await expensesApi.listAuditEvents(PAGE_LIMIT, 0, signal);
+        if (signal?.aborted) return;
         const nextTotal = res.total ?? res.events.length;
         const nextHasMore = res.hasMore ?? res.events.length >= PAGE_LIMIT;
         setEvents(res.events);
@@ -96,17 +98,20 @@ export function AdminAuditPage({
           hasMore: nextHasMore,
         });
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg =
           (err as Error).message ||
-          bi('Không thể tải sổ nhật ký kiểm toán.', 'Unable to load audit ledger.');
+          biText(getLocale(), 'Không thể tải sổ nhật ký kiểm toán.', 'Unable to load audit ledger.');
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [bi, cacheOwner, onNotice],
+    [cacheOwner, onNotice],
   );
 
   const loadMore = async () => {
@@ -137,7 +142,10 @@ export function AdminAuditPage({
   };
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'admin-audit')));
+    if (isViewCacheFresh(cacheOwner, 'admin-audit', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'admin-audit')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const handleVerify = async () => {

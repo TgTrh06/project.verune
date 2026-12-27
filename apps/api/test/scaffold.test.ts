@@ -159,7 +159,10 @@ test('readiness success reports connectivity only with an injected reachable dat
   configureHttp(app, config);
   await app.init();
   t.after(() => app.close());
-  await request(app.getHttpServer()).get('/health/ready').expect(200, {
-    status: 'UP', service: 'core-api', stage: 'core', checks: { database: 'UP' },
-  });
+  const res = await request(app.getHttpServer()).get('/health/ready').expect(200);
+  assert.equal(res.body.status, 'UP');
+  assert.equal(res.body.service, 'core-api');
+  assert.equal(res.body.stage, 'core');
+  assert.equal(res.body.checks.database, 'UP');
+  assert.ok(['UP', 'DEGRADED'].includes(res.body.checks.agent));
 });

@@ -125,9 +125,16 @@ const FALLBACK_DEMO_SAMPLES: Array<{ descriptor: DemoSampleDescriptor; xmlConten
   },
 ];
 
+const DEMO_CACHE_TTL_MS = 10 * 60 * 1000;
+
 @Injectable()
 export class HttpExpenseAgentClient implements ExpenseAgentPort {
   private readonly logger = new Logger(HttpExpenseAgentClient.name);
+  private cachedSamples: { data: DemoSampleDescriptor[]; expiresAt: number } | null = null;
+  private readonly cachedSampleFiles = new Map<
+    string,
+    { data: { filename: string; mimeType: string; content: Buffer }; expiresAt: number }
+  >();
 
   constructor(@Inject(API_CONFIG) private readonly config: ApiConfig) {}
 
@@ -281,6 +288,10 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
   }
 
   async listDemoSamples(): Promise<DemoSampleDescriptor[]> {
+    const now = Date.now();
+    if (this.cachedSamples && this.cachedSamples.expiresAt > now) {
+      return this.cachedSamples.data;
+    }
     const url = new URL('/internal/v1/demo/samples', this.config.API_AGENT_SERVICE_URL);
     try {
       const res = await fetch(url, {
@@ -290,7 +301,10 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
       });
       if (res.ok) {
         const data = (await res.json()) as DemoSampleDescriptor[];
-        if (Array.isArray(data) && data.length > 0) return data;
+        if (Array.isArray(data) && data.length > 0) {
+          this.cachedSamples = { data, expiresAt: now + DEMO_CACHE_TTL_MS };
+          return data;
+        }
       }
     } catch {
       // Fallback to built-in deterministic samples when agent is unreachable.
@@ -299,6 +313,11 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
   }
 
   async downloadDemoSample(sampleId: string): Promise<{ filename: string; mimeType: string; content: Buffer } | undefined> {
+    const now = Date.now();
+    const cached = this.cachedSampleFiles.get(sampleId);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
     const url = new URL(`/internal/v1/demo/samples/${encodeURIComponent(sampleId)}/download`, this.config.API_AGENT_SERVICE_URL);
     try {
       const res = await fetch(url, {
@@ -311,11 +330,13 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         const disp = res.headers.get('content-disposition') ?? '';
         const match = /filename="([^"]+)"/i.exec(disp);
         const fallback = FALLBACK_DEMO_SAMPLES.find(s => s.descriptor.id === sampleId);
-        return {
+        const fileData = {
           filename: match?.[1] ?? fallback?.descriptor.filename ?? `${sampleId}.xml`,
           mimeType: res.headers.get('content-type') ?? fallback?.descriptor.mimeType ?? 'application/xml',
           content,
         };
+        this.cachedSampleFiles.set(sampleId, { data: fileData, expiresAt: now + DEMO_CACHE_TTL_MS });
+        return fileData;
       }
     } catch {
       // Fallback to built-in sample content.

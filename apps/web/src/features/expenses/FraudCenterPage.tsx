@@ -11,7 +11,8 @@ import {
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   Badge,
   Button,
@@ -69,32 +70,39 @@ export function FraudCenterPage({
   const slow = useSlowLoading(loading, 4000);
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
         const [alertsRes, wlRes] = await Promise.all([
-          expensesApi.listFraudAlerts(),
-          expensesApi.listWatchlist(),
+          expensesApi.listFraudAlerts(signal),
+          expensesApi.listWatchlist(signal),
         ]);
+        if (signal?.aborted) return;
         setAlerts(alertsRes);
         setWatchlist(wlRes.entries);
         writeViewCache(cacheOwner, 'fraud-center', { alerts: alertsRes, watchlist: wlRes.entries });
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg = (err as Error).message || 'Không thể tải dữ liệu Trung tâm Fraud Shield.';
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [cacheOwner, onNotice],
   );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'fraud-center')));
+    if (isViewCacheFresh(cacheOwner, 'fraud-center', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'fraud-center')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const filteredAlerts = useMemo(() => {

@@ -9,7 +9,7 @@ const logging = vi.hoisted(() => ({ logFrontendError: vi.fn() }));
 vi.mock('../auth/auth', () => auth);
 vi.mock('../logging/logger', () => logging);
 
-import { ApiRequestError, mutation, request, uploadFormData } from './transport';
+import { ApiRequestError, isAbortError, mutation, request, uploadFormData } from './transport';
 import { expensesApi, inferInvoiceMimeType, uploadExpenseInvoiceSmart } from './expenses';
 
 beforeEach(() => {
@@ -161,4 +161,58 @@ it('routes browser invoice uploads directly through API multipart endpoint to av
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0][0]).toBe('/api/v1/expenses/exp-99/invoices/upload');
   expect((fetcher.mock.calls[0][1] as RequestInit).body).toBeInstanceOf(FormData);
+});
+
+it('uses 45s timeout for OCR evaluation routes, surfaces 429/400 details, and stays silent on caller abort', async () => {
+  const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ ok: true }))
+    .mockResolvedValueOnce(
+      Response.json(
+        { code: 'RATE_LIMITED', message: 'Bạn đã tạo quá giới hạn. Vui lòng thử lại sau 12 phút.' },
+        { status: 429 },
+      ),
+    )
+    .mockResolvedValueOnce(
+      Response.json(
+        {
+          code: 'VALIDATION_FAILED',
+          message: 'The request could not be processed.',
+          details: [{ field: 'email', message: 'Email không đúng định dạng.' }],
+        },
+        { status: 400 },
+      ),
+    );
+  vi.stubGlobal('fetch', fetcher);
+
+  await request('/demo/samples/SAMPLE_AMOUNT_MISMATCH_PDF/evaluate', { method: 'POST' });
+  expect(timeoutSpy).toHaveBeenCalledWith(45000);
+
+  await expect(request('/demo/sandbox', { method: 'POST' })).rejects.toMatchObject({
+    status: 429,
+    message: 'Bạn đã tạo quá giới hạn. Vui lòng thử lại sau 12 phút.',
+  });
+
+  await expect(request('/admin/users', { method: 'POST', body: '{}' })).rejects.toMatchObject({
+    status: 400,
+    message: 'Email không đúng định dạng.',
+  });
+
+  timeoutSpy.mockRestore();
+
+  const controller = new AbortController();
+  logging.logFrontendError.mockClear();
+  fetcher.mockImplementationOnce((_url: string, init: RequestInit) => {
+    controller.abort();
+    return Promise.reject(init.signal?.reason ?? new DOMException('aborted', 'AbortError'));
+  });
+  let caught: unknown;
+  try {
+    await request('/expenses/dashboard', { signal: controller.signal });
+  } catch (err) {
+    caught = err;
+  }
+  expect(isAbortError(caught)).toBe(true);
+  expect(logging.logFrontendError).not.toHaveBeenCalled();
 });

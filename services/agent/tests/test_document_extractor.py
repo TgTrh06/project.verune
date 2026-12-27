@@ -218,3 +218,92 @@ def test_coordinate_provenance_and_ambiguous_values():
     assert all(b.mapping == "ambiguous" for b in repeated)
     same_value = _assign_field_keys_to_boxes([box("a")], {"totalVnd": 100, "subtotalVnd": 100})
     assert same_value[0].mapping == "ambiguous"
+
+
+def test_smart_skip_bypasses_llm_for_complete_confident_vector_pdf_and_invokes_when_missing():
+    samples = get_demo_samples()
+    pdf_sample = samples["SAMPLE_AMOUNT_MISMATCH_PDF"]
+
+    with (
+        patch("app.reconciliation.document_extractor.default_llm_client.is_live_configured", return_value=True),
+        patch("app.reconciliation.document_extractor.default_llm_client.chat_json") as mock_chat,
+    ):
+        res = extract_document(
+            ExtractDocumentRequest(
+                filename=pdf_sample.descriptor.filename,
+                mimeType=pdf_sample.descriptor.mimeType,
+                docType="invoice_pdf",
+                contentBase64=base64.b64encode(pdf_sample.content).decode("ascii"),
+            )
+        )
+
+    assert res.extractionProvider == "pdfplumber_vector"
+    mock_chat.assert_not_called()
+
+    # Missing core fields must still trigger LLM enrichment
+    img = Image.new("RGB", (600, 300), color=(255, 255, 255))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    mock_dict = {
+        "text": ["MST:", "0312456782"],
+        "conf": ["95", "95"],
+        "left": [40, 120],
+        "top": [40, 40],
+        "width": [60, 120],
+        "height": [24, 24],
+    }
+    with (
+        patch("app.reconciliation.document_extractor.resolve_tesseract_cmd", return_value="/usr/bin/tesseract"),
+        patch("app.reconciliation.document_extractor.get_tesseract_status", return_value=(True, ["eng", "vie"])),
+        patch("app.reconciliation.document_extractor.pytesseract.image_to_data", return_value=mock_dict),
+        patch("app.reconciliation.document_extractor.default_llm_client.is_live_configured", return_value=True),
+        patch(
+            "app.reconciliation.document_extractor.default_llm_client.chat_json",
+            return_value=({"invoiceNumber": "00009999", "totalVnd": 1100000}, "beeknoee"),
+        ) as mock_chat_missing,
+    ):
+        res_missing = extract_document(
+            ExtractDocumentRequest(
+                filename="partial.png",
+                mimeType="image/png",
+                docType="invoice_image",
+                contentBase64=base64.b64encode(buf.getvalue()).decode("ascii"),
+            )
+        )
+
+    mock_chat_missing.assert_called_once()
+    assert res_missing.extractionProvider == "tesseract_ocr+beeknoee"
+    assert res_missing.ocrFields.get("invoiceNumber") == "00009999"
+
+
+def test_llm_client_respects_fast_timeout_and_total_budget(monkeypatch):
+    monkeypatch.setenv("AGENT_LLM_MODE", "auto")
+    monkeypatch.setenv("BEEKNOEE_API_KEY", "k1")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k2")
+    client = ReconciliationLlmClient()
+    assert client.timeout_seconds == 6.0
+    assert client.total_budget_seconds == 9.0
+
+    # When budget is already exhausted before second provider, failover stops immediately.
+    fast_client = ReconciliationLlmClient(timeout_seconds=6.0, total_budget_seconds=1.5)
+    calls = []
+
+    def fake_client_factory(timeout):
+        calls.append(timeout)
+        class _Ctx:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def post(self, *args, **kwargs):
+                raise TimeoutError("slow provider")
+        return _Ctx()
+
+    with (
+        patch("app.reconciliation.llm_client.httpx.Client", side_effect=fake_client_factory),
+        patch("app.reconciliation.llm_client.time.monotonic", side_effect=[0.0, 0.0, 1.4]),
+    ):
+        text, prov = fast_client.chat_completion(system_prompt="s", user_prompt="u")
+
+    assert text is None
+    assert prov == "deterministic"
+    assert len(calls) == 1
+    assert calls[0] <= 6.0

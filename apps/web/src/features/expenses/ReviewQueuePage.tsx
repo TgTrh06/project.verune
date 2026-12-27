@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { invalidateViewCache, readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   ActionMorphPill,
   Badge,
@@ -39,7 +40,7 @@ import {
   type SortDirection,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
-import { useI18n } from '../../shared/i18n';
+import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { formatVnd } from '../../shared/lib/format';
 import { getExpenseStatusMeta } from './expenseStatus';
 
@@ -85,30 +86,37 @@ export function ReviewQueuePage({
   }, []);
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
-        const res = await expensesApi.listExpenses();
+        const res = await expensesApi.listExpenses(undefined, signal);
+        if (signal?.aborted) return;
         setExpenses(res.expenses);
         writeViewCache(cacheOwner, 'review-queue', res.expenses);
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg =
           (err as Error).message ||
-          bi('Không thể tải hàng đợi rà soát.', 'Unable to load review queue.');
+          biText(getLocale(), 'Không thể tải hàng đợi rà soát.', 'Unable to load review queue.');
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [bi, cacheOwner, onNotice],
+    [cacheOwner, onNotice],
   );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'review-queue')));
+    if (isViewCacheFresh(cacheOwner, 'review-queue', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'review-queue')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const buckets = useMemo(() => {

@@ -1193,7 +1193,11 @@ export class ExpensesService {
       });
       return toVendorRecord(created);
     } catch (err) {
-      if (isUniqueError(err)) throw new BusinessError('STATE_CONFLICT');
+      if (isUniqueError(err)) {
+        throw new BusinessError('STATE_CONFLICT', {
+          message: 'Mã số thuế hoặc mã nhà cung cấp này đã tồn tại trong doanh nghiệp.',
+        });
+      }
       throw err;
     }
   }
@@ -1214,7 +1218,11 @@ export class ExpensesService {
       });
       return toVendorRecord(updated);
     } catch (err) {
-      if (isUniqueError(err)) throw new BusinessError('STATE_CONFLICT');
+      if (isUniqueError(err)) {
+        throw new BusinessError('STATE_CONFLICT', {
+          message: 'Mã số thuế hoặc mã nhà cung cấp này đã tồn tại trong doanh nghiệp.',
+        });
+      }
       throw err;
     }
   }
@@ -1242,7 +1250,11 @@ export class ExpensesService {
       });
       return toWatchlistRecord(created);
     } catch (err) {
-      if (isUniqueError(err)) throw new BusinessError('STATE_CONFLICT');
+      if (isUniqueError(err)) {
+        throw new BusinessError('STATE_CONFLICT', {
+          message: 'Mã số thuế này đã có trong danh sách cảnh báo (Watchlist).',
+        });
+      }
       throw err;
     }
   }

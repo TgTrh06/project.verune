@@ -17,13 +17,20 @@ function t(vi: string, en: string): string {
   return biText(getLocale(), vi, en);
 }
 
-function mapStatusMessage(status: number, serverMessage?: string): string {
+function mapStatusMessage(
+  status: number,
+  serverMessage?: string,
+  firstDetailMessage?: string,
+): string {
   if (
-    (status === 400 || status === 403 || status === 409) &&
+    (status === 400 || status === 403 || status === 409 || status === 429) &&
     serverMessage &&
     !/^(The request|Access is not allowed)/i.test(serverMessage)
   ) {
     return serverMessage;
+  }
+  if (status === 400 && firstDetailMessage) {
+    return firstDetailMessage;
   }
   const messages: Record<number, string> = {
     400: t('Kiểm tra lại thông tin bạn vừa nhập.', 'Please check the information you entered.'),
@@ -56,6 +63,11 @@ function mapStatusMessage(status: number, serverMessage?: string): string {
     messages[status] ??
     t('Chưa thể hoàn thành yêu cầu. Vui lòng thử lại.', 'Unable to complete the request. Please try again.')
   );
+}
+
+export function isAbortError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  return (error as { name?: unknown }).name === 'AbortError';
 }
 
 function isTimeoutError(error: unknown): boolean {
@@ -115,7 +127,8 @@ async function executeRequest<T>(
     }
   }
 
-  const timeoutMs = isFormData ? 45000 : 20000;
+  const isLongOcrRoute = /\/(?:evaluate|evaluate-upload|precheck|parse-draft)(?:\?|$)/.test(path);
+  const timeoutMs = isFormData || isLongOcrRoute ? 45000 : 20000;
   const timeoutSignal =
     !options.signal && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
       ? AbortSignal.timeout(timeoutMs)
@@ -132,11 +145,17 @@ async function executeRequest<T>(
   if (response.status === 401) expireSession();
   if (response.status === 204) return undefined as T;
 
-  const parsed = await readJsonSafe<T & { message?: string; code?: string }>(response);
+  const parsed = await readJsonSafe<
+    T & { message?: string; code?: string; details?: Array<{ field?: string; message?: string }> }
+  >(response);
 
   if (!response.ok) {
     const serverMessage = parsed.ok ? parsed.data?.message : undefined;
     const serverCode = parsed.ok ? parsed.data?.code : undefined;
+    const firstDetailMessage =
+      parsed.ok && Array.isArray(parsed.data?.details)
+        ? parsed.data.details.find(d => typeof d?.message === 'string' && d.message.trim())?.message
+        : undefined;
 
     // Automatically recover once from a rotated/stale CSRF token on mutating requests
     if (
@@ -149,7 +168,7 @@ async function executeRequest<T>(
     }
 
     throw new ApiRequestError(
-      mapStatusMessage(response.status, serverMessage),
+      mapStatusMessage(response.status, serverMessage, firstDetailMessage),
       response.status,
       serverCode,
     );
@@ -173,6 +192,10 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   try {
     return await executeRequest<T>(path, options, true);
   } catch (error) {
+    // Caller-initiated AbortController abort (unmount / navigation): rethrow quietly without logging or toast spam.
+    if (options.signal?.aborted) {
+      throw error;
+    }
     let failure: ApiRequestError;
     if (error instanceof ApiRequestError) {
       failure = error;

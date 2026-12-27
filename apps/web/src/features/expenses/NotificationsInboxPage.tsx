@@ -3,7 +3,8 @@ import type { NotificationRecord } from '@verune/contracts';
 import { ArrowRight, Bell, CheckCheck, RefreshCw, Search, Sparkles } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   ActionMorphPill,
   Badge,
@@ -79,29 +80,36 @@ export function NotificationsInboxPage({
   }, []);
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
-        const res = await expensesApi.listNotifications(100);
+        const res = await expensesApi.listNotifications(100, signal);
+        if (signal?.aborted) return;
         setItems(res.notifications);
         setUnreadCount(res.unreadCount);
         writeViewCache(cacheOwner, 'notifications-inbox', res);
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg = (err as Error).message || 'Không thể tải hộp thư thông báo.';
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [cacheOwner, onNotice],
   );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'notifications-inbox')));
+    if (isViewCacheFresh(cacheOwner, 'notifications-inbox', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'notifications-inbox')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   useEffect(() => {
