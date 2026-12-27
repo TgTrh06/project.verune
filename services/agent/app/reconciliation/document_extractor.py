@@ -149,9 +149,9 @@ def parse_invoice_text_fields(raw_text: str) -> tuple[dict[str, Any], list[LineI
             if 1 <= m_i <= 12 and 1 <= d_i <= 31:
                 fields["issueDate"] = f"{y_i:04d}-{m_i:02d}-{d_i:02d}"
 
-    # Tax ID (MST) — supports spaced digits like "0 3 1 2 4 5 6 7 8 2" and bilingual "(Tax code)"
+    # Tax ID (MST) — supports spaced digits like "0 3 1 2 4 5 6 7 8 2", bilingual "(Tax code)", and "MST bên bán/mua"
     mst_value_pat = r"((?:\d\s*){10}(?:-\s*(?:\d\s*){3})?)"
-    mst_label_pat = r"(?:MST|Mã\s*số\s*thuế(?:\s*\(Tax\s*(?:code|ID)\))?|Tax\s*(?:Code|ID))"
+    mst_label_pat = r"(?:MST|Mã\s*số\s*thuế(?:\s*\(Tax\s*(?:code|ID)\))?|Tax\s*(?:Code|ID))(?:\s*(?:bên\s*(?:bán|mua)|người\s*(?:bán|mua)|NCC|seller|buyer))?"
 
     m_seller_mst = re.search(
         rf"(?:Đơn\s*vị\s*bán(?:\s*hàng)?|Người\s*bán|Bên\s*bán|Seller|NCC).*?{mst_label_pat}\s*[:#]?\s*{mst_value_pat}",
@@ -541,6 +541,47 @@ def _llm_normalize_fields(
     return merged, parsed_lines, provider
 
 
+def _needs_llm_enrichment(
+    fields: dict[str, Any],
+    field_confidences: dict[str, float],
+) -> bool:
+    """Smart Skip: only call external LLM/VLM when a core field is missing or low-confidence."""
+    for key in ("invoiceNumber", "invoiceSeries", "issueDate", "sellerTaxCode", "buyerTaxCode"):
+        if not str(fields.get(key) or "").strip():
+            return True
+    subtotal = fields.get("subtotalVnd")
+    vat = fields.get("vatAmountVnd")
+    total = fields.get("totalVnd")
+    if subtotal is None or (isinstance(subtotal, (int, float)) and subtotal <= 0):
+        return True
+    if vat is None:
+        return True
+    if total is None or (isinstance(total, (int, float)) and total <= 0):
+        return True
+    for key in CORE_FIELD_KEYS:
+        if field_confidences.get(key, 0.0) < LOW_CONFIDENCE_THRESHOLD:
+            return True
+    return False
+
+
+def _downscale_image_for_vlm(
+    raw_bytes: bytes,
+    fallback_mime: str = "image/png",
+    max_dim: int = 1280,
+) -> tuple[str, str]:
+    """Resizes large scans to max 1280px JPEG (q=82) to cut VLM upload/inference latency sharply."""
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            oriented = ImageOps.exif_transpose(img).convert("RGB")
+            if max(oriented.size) > max_dim:
+                oriented.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            oriented.save(out, format="JPEG", quality=82, optimize=True)
+            return base64.b64encode(out.getvalue()).decode("ascii"), "image/jpeg"
+    except Exception:
+        return base64.b64encode(raw_bytes).decode("ascii"), fallback_mime
+
+
 def _synthesize_fallback_boxes(fields: dict[str, Any]) -> list[OcrBoundingBox]:
     boxes: list[OcrBoundingBox] = []
     idx = 1
@@ -692,14 +733,19 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
             line_items = table_lines if table_lines else regex_lines
             if line_items and "subtotalVnd" not in fields:
                 fields["subtotalVnd"] = sum(item.lineTotalVnd for item in line_items)
-            fields, llm_lines, llm_provider = _llm_normalize_fields(
-                raw_text=joined_vector,
-                existing_fields=fields,
-            )
-            if llm_lines and not line_items:
-                line_items = llm_lines
             _assign_field_keys_to_boxes(vector_boxes, fields)
             field_confidences = _compute_field_confidences(vector_boxes, fields, 0.95)
+            llm_provider: str | None = None
+            if _needs_llm_enrichment(fields, field_confidences):
+                fields, llm_lines, llm_provider = _llm_normalize_fields(
+                    raw_text=joined_vector,
+                    existing_fields=fields,
+                )
+                if llm_lines and not line_items:
+                    line_items = llm_lines
+                if llm_provider:
+                    _assign_field_keys_to_boxes(vector_boxes, fields)
+                    field_confidences = _compute_field_confidences(vector_boxes, fields, 0.95)
             provider = f"pdfplumber_vector+{llm_provider}" if llm_provider else "pdfplumber_vector"
             return ExtractDocumentResponse(
                 docType=req.docType,
@@ -718,7 +764,7 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
         # Never trust spoofable PDF metadata (subject/keywords).
         ocr_texts: list[str] = []
         ocr_boxes: list[OcrBoundingBox] = []
-        rendered_pages_b64: list[str] = []
+        rendered_pages_bytes: list[bytes] = []
         with fitz.open(stream=raw_bytes, filetype="pdf") as doc:
             for page_idx, page in enumerate(doc, start=1):
                 if page_idx > MAX_SCAN_PDF_PAGES:
@@ -726,7 +772,7 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
                     break
                 pix = page.get_pixmap(dpi=200)
                 img_bytes = pix.tobytes("png")
-                rendered_pages_b64.append(base64.b64encode(img_bytes).decode("ascii"))
+                rendered_pages_bytes.append(img_bytes)
                 with Image.open(io.BytesIO(img_bytes)) as img:
                     ptxt, pboxes, pwarn = _ocr_image_with_pytesseract(img, page=page_idx)
                 if ptxt:
@@ -736,23 +782,6 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
 
         raw_text = unicodedata.normalize("NFC", "\n".join(ocr_texts).strip())
         fields, line_items = parse_invoice_text_fields(raw_text)
-        llm_provider: str | None = None
-        for idx_page, page_b64 in enumerate(rendered_pages_b64):
-            # Stop calling VLM once all key fields are populated
-            if idx_page > 0 and fields.get("totalVnd") and fields.get("invoiceNumber") and fields.get("sellerTaxCode"):
-                break
-            fields, llm_lines, page_llm_provider = _llm_normalize_fields(
-                raw_text=raw_text,
-                existing_fields=fields,
-                image_base64=page_b64,
-                image_mime="image/png",
-            )
-            if page_llm_provider:
-                llm_provider = page_llm_provider
-            if llm_lines and not line_items:
-                line_items = llm_lines
-        if not ocr_boxes and fields:
-            ocr_boxes = _synthesize_fallback_boxes(fields)
         _assign_field_keys_to_boxes(ocr_boxes, fields)
         avg_conf = (
             round(sum(b.confidence for b in ocr_boxes) / len(ocr_boxes), 4)
@@ -760,6 +789,28 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
             else 0.0
         )
         field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72)
+        llm_provider = None
+        if _needs_llm_enrichment(fields, field_confidences):
+            for idx_page, page_bytes in enumerate(rendered_pages_bytes):
+                if idx_page > 0 and not _needs_llm_enrichment(fields, field_confidences):
+                    break
+                vlm_b64, vlm_mime = _downscale_image_for_vlm(page_bytes, fallback_mime="image/png")
+                fields, llm_lines, page_llm_provider = _llm_normalize_fields(
+                    raw_text=raw_text,
+                    existing_fields=fields,
+                    image_base64=vlm_b64,
+                    image_mime=vlm_mime,
+                )
+                if page_llm_provider:
+                    llm_provider = page_llm_provider
+                if llm_lines and not line_items:
+                    line_items = llm_lines
+                _assign_field_keys_to_boxes(ocr_boxes, fields)
+                field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72)
+        if not ocr_boxes and fields:
+            ocr_boxes = _synthesize_fallback_boxes(fields)
+            _assign_field_keys_to_boxes(ocr_boxes, fields)
+            field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72)
         provider = (
             f"pymupdf_tesseract_ocr+{llm_provider}"
             if llm_provider
@@ -784,18 +835,6 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
 
     raw_text = unicodedata.normalize("NFC", raw_text)
     fields, line_items = parse_invoice_text_fields(raw_text)
-    fields, llm_lines, llm_provider = _llm_normalize_fields(
-        raw_text=raw_text,
-        existing_fields=fields,
-        image_base64=req.contentBase64,
-        image_mime=req.mimeType if req.mimeType.startswith("image/") else "image/png",
-    )
-    if llm_lines and not line_items:
-        line_items = llm_lines
-
-    if not ocr_boxes and fields:
-        ocr_boxes = _synthesize_fallback_boxes(fields)
-
     _assign_field_keys_to_boxes(ocr_boxes, fields)
     avg_conf = (
         round(sum(b.confidence for b in ocr_boxes) / len(ocr_boxes), 4)
@@ -803,6 +842,26 @@ def extract_document(req: ExtractDocumentRequest) -> ExtractDocumentResponse:
         else 0.0
     )
     field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72)
+    llm_provider = None
+    if _needs_llm_enrichment(fields, field_confidences):
+        fallback_mime = req.mimeType if req.mimeType.startswith("image/") else "image/png"
+        vlm_b64, vlm_mime = _downscale_image_for_vlm(raw_bytes, fallback_mime=fallback_mime)
+        fields, llm_lines, llm_provider = _llm_normalize_fields(
+            raw_text=raw_text,
+            existing_fields=fields,
+            image_base64=vlm_b64,
+            image_mime=vlm_mime,
+        )
+        if llm_lines and not line_items:
+            line_items = llm_lines
+        if llm_provider:
+            _assign_field_keys_to_boxes(ocr_boxes, fields)
+            field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72)
+
+    if not ocr_boxes and fields:
+        ocr_boxes = _synthesize_fallback_boxes(fields)
+        _assign_field_keys_to_boxes(ocr_boxes, fields)
+        field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72)
     provider = (
         f"tesseract_ocr+{llm_provider}"
         if llm_provider

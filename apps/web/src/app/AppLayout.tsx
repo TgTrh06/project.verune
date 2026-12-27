@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
 import { expensesApi } from '../shared/api/expenses';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../shared/api/viewCache';
 import type { AuthSession } from '../shared/auth/auth';
 import { ToastViewport } from '../shared/components/toast/ToastViewport';
 import { TooltipProvider } from '../shared/components/ui/tooltip';
@@ -36,7 +37,10 @@ export function AppLayout({
   const main = useRef<HTMLElement>(null);
   const { locale, bi } = useI18n();
   const [importantUnread, setImportantUnread] = useState(0);
-  const [badges, setBadges] = useState<SidebarBadges>({});
+  const cacheOwner = `${session.organizationId}:${session.subject}`;
+  const [badges, setBadges] = useState<SidebarBadges>(() => {
+    return readViewCache<SidebarBadges>(cacheOwner, 'sidebar-counts') ?? {};
+  });
   const { compact, toggle, mobileOpen, setMobileOpen } = useSidebarState(session, route.id);
   const items = getNavigationItemsForRole(session.role);
   const current = items.find(item => isNavItemActive(item, route)) ?? items[0];
@@ -47,30 +51,43 @@ export function AppLayout({
   const mobileBottomItems = items.slice(0, 5);
   const leavingMenu = useRef(false);
 
-  const refreshSidebarCounts = useCallback(async () => {
-    try {
-      const counts = await expensesApi.getSidebarCounts();
-      setBadges({
-        reviewQueue: counts.reviewQueueCount,
-        fraudAlerts: counts.fraudAlertCount,
-        vendorActions: counts.vendorActionCount,
-        notifications: counts.unreadNotifications,
-      });
-    } catch {
-      // Quietly ignore transient count refresh failure.
-    }
-  }, []);
+  const refreshSidebarCounts = useCallback(
+    async (force = false, signal?: AbortSignal) => {
+      if (!force && isViewCacheFresh(cacheOwner, 'sidebar-counts', 20_000)) {
+        const cached = readViewCache<SidebarBadges>(cacheOwner, 'sidebar-counts');
+        if (cached) setBadges(cached);
+        return;
+      }
+      try {
+        const counts = await expensesApi.getSidebarCounts(signal);
+        if (signal?.aborted) return;
+        const next: SidebarBadges = {
+          reviewQueue: counts.reviewQueueCount,
+          fraudAlerts: counts.fraudAlertCount,
+          vendorActions: counts.vendorActionCount,
+          notifications: counts.unreadNotifications,
+        };
+        writeViewCache(cacheOwner, 'sidebar-counts', next);
+        setBadges(next);
+      } catch {
+        // Quietly ignore transient or aborted count refresh failure.
+      }
+    },
+    [cacheOwner],
+  );
 
   const handleUnreadChange = useCallback((count: number) => {
     setBadges(prev => (prev.notifications === count ? prev : { ...prev, notifications: count }));
   }, []);
 
   const handleBellActivity = useCallback(() => {
-    void refreshSidebarCounts();
+    void refreshSidebarCounts(true);
   }, [refreshSidebarCounts]);
 
   useEffect(() => {
-    void refreshSidebarCounts();
+    const controller = new AbortController();
+    void refreshSidebarCounts(false, controller.signal);
+    return () => controller.abort();
   }, [route.view, route.id, refreshSidebarCounts]);
 
   useEffect(() => {

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,8 +20,9 @@ class ProviderTarget:
 class ReconciliationLlmClient:
     """OpenAI-compatible failover client: Beeknoee -> OpenRouter -> OpenAI -> deterministic."""
 
-    def __init__(self, timeout_seconds: float = 12.0) -> None:
+    def __init__(self, timeout_seconds: float = 6.0, total_budget_seconds: float = 9.0) -> None:
         self.timeout_seconds = timeout_seconds
+        self.total_budget_seconds = total_budget_seconds
 
     def mode(self) -> str:
         raw = os.getenv("AGENT_LLM_MODE", "auto").strip().lower()
@@ -121,7 +123,13 @@ class ReconciliationLlmClient:
             {"role": "user", "content": user_content},
         ]
 
+        deadline = time.monotonic() + self.total_budget_seconds
+
         for target in providers:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.75:
+                break
+            req_timeout = min(self.timeout_seconds, remaining)
             try:
                 payload: dict[str, Any] = {
                     "model": target.model,
@@ -140,7 +148,7 @@ class ReconciliationLlmClient:
                     headers["HTTP-Referer"] = "https://verune.vercel.app"
                     headers["X-Title"] = "Verune B2B Invoice Reconciliation"
 
-                with httpx.Client(timeout=self.timeout_seconds) as client:
+                with httpx.Client(timeout=req_timeout) as client:
                     resp = client.post(
                         f"{target.base_url}/chat/completions",
                         headers=headers,

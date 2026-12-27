@@ -21,6 +21,7 @@ import {
   updateOrganization,
 } from '../../shared/api/clients/identity';
 import { openApiDocsUrl } from '../../shared/api/expenses';
+import { invalidateViewCache } from '../../shared/api/viewCache';
 import { refreshSession, type AuthSession } from '../../shared/auth/auth';
 import {
   Badge,
@@ -230,6 +231,7 @@ export function CoreSettingsView({
         taxCode: orgTaxCode.trim(),
       });
       setOrg(res.organization);
+      invalidateViewCache();
       await refreshSession();
       onNotice(bi('Đã cập nhật thông tin doanh nghiệp.', 'Enterprise details updated.'));
     } catch (err) {
@@ -258,6 +260,7 @@ export function CoreSettingsView({
         },
       });
       setOrg(res.organization);
+      invalidateViewCache();
       onNotice(bi('Đã lưu chính sách phê duyệt & dung sai đối chiếu.', 'Approval policy & tolerances saved.'));
     } catch (err) {
       onNotice(

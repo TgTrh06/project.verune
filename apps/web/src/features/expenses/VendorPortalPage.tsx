@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi } from '../../shared/api/expenses';
-import { readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   Badge,
   Button,
@@ -53,28 +54,35 @@ export function VendorPortalPage({
   const slow = useSlowLoading(loading, 4000);
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
-        const res = await expensesApi.getVendorPortal();
+        const res = await expensesApi.getVendorPortal(signal);
+        if (signal?.aborted) return;
         setPortal(res);
         writeViewCache(cacheOwner, 'vendor-portal', res);
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg = (err as Error).message || 'Không thể tải tổng quan đối tác.';
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [cacheOwner, onNotice],
   );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'vendor-portal')));
+    if (isViewCacheFresh(cacheOwner, 'vendor-portal', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'vendor-portal')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const kpis = portal?.kpis;

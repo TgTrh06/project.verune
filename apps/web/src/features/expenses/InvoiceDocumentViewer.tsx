@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { expensesApi } from '../../shared/api/expenses';
 import { Badge, Button, CopyButton, Dialog } from '../../shared/components/ui';
-import { useI18n } from '../../shared/i18n';
+import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { formatVnd } from '../../shared/lib/format';
 
 function prettyFormatXml(xml: string): string {
@@ -110,7 +110,13 @@ function PdfCanvasViewer({
         setLoading(false);
       } catch {
         if (!cancelled) {
-          setError(bi('Không thể hiển thị PDF trực tiếp — hãy mở bằng trình duyệt.', 'Unable to render PDF inline — open natively.'));
+          setError(
+            biText(
+              getLocale(),
+              'Không thể hiển thị PDF trực tiếp — hãy mở bằng trình duyệt.',
+              'Unable to render PDF inline — open natively.',
+            ),
+          );
           setLoading(false);
         }
       }
@@ -122,7 +128,7 @@ function PdfCanvasViewer({
       void pdfDocRef.current?.destroy?.();
       pdfDocRef.current = null;
     };
-  }, [bi, expenseId, invoiceId]);
+  }, [expenseId, invoiceId]);
 
   useEffect(() => {
     const doc = pdfDocRef.current;

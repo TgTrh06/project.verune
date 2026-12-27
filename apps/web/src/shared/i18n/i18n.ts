@@ -65,12 +65,22 @@ export function biText(locale: AppLocale, vi: string, en: string): string {
   return locale === 'en' ? en : vi;
 }
 
+const biVi = (vi: string, _en: string) => vi;
+const biEn = (_vi: string, en: string) => en;
+const I18N_VI = Object.freeze({
+  locale: 'vi' as const,
+  isEn: false,
+  setLocale,
+  bi: biVi,
+});
+const I18N_EN = Object.freeze({
+  locale: 'en' as const,
+  isEn: true,
+  setLocale,
+  bi: biEn,
+});
+
 export function useI18n() {
-  const [locale, updateLocale] = useLocale();
-  return {
-    locale,
-    isEn: locale === 'en',
-    setLocale: updateLocale,
-    bi: (vi: string, en: string) => (locale === 'en' ? en : vi),
-  };
+  const [locale] = useLocale();
+  return locale === 'en' ? I18N_EN : I18N_VI;
 }

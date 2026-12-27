@@ -54,7 +54,7 @@ export class IdentityController {
     this.identity.limit(req);
     await this.identity.csrf(req);
     const input = credentialsSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     const account = await this.identity.core.login(input.data.email, input.data.password);
     return this.identity.issue(req, res, account, { includeBearerToken: true });
   }
@@ -72,7 +72,7 @@ export class IdentityController {
     this.identity.limit(req);
     await this.identity.csrf(req);
     const input = forgotPasswordRequestSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     return this.identity.core.requestPasswordReset(input.data.email);
   }
 
@@ -83,7 +83,7 @@ export class IdentityController {
     this.identity.limit(req);
     await this.identity.csrf(req);
     const input = verifyResetCodeSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     const result = await this.identity.core.verifyPasswordResetCode(input.data.email, input.data.code);
     if (!result.valid) {
       res.status(400);
@@ -107,7 +107,7 @@ export class IdentityController {
     this.identity.limit(req);
     await this.identity.csrf(req);
     const input = resetPasswordWithTokenSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     await this.identity.core.resetPasswordWithToken(
       input.data.email,
       input.data.resetToken,
@@ -147,7 +147,7 @@ export class IdentityController {
   @Patch('organization')
   async updateOrganization(@Req() req: Request) {
     const input = updateOrganizationSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     const org = await this.identity.core.updateOrganization(principal(req), input.data);
     return {
       organization: {
@@ -166,7 +166,7 @@ export class IdentityController {
   @Post('admin/users')
   async createUser(@Req() req: Request) {
     const input = createUserSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     const user = await this.identity.core.createOrgUser(principal(req), input.data);
     return { user };
   }
@@ -176,7 +176,7 @@ export class IdentityController {
     const parsedId = idSchema.safeParse(id);
     if (!parsedId.success) throw new BadRequestException();
     const input = updateUserStatusSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     const user = await this.identity.core.updateOrgUserStatus(principal(req), parsedId.data, input.data.status);
     return { user };
   }
@@ -186,7 +186,7 @@ export class IdentityController {
     const parsedId = idSchema.safeParse(id);
     if (!parsedId.success) throw new BadRequestException();
     const input = updateUserRoleSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     const user = await this.identity.core.updateOrgUserRole(principal(req), parsedId.data, input.data.role);
     return { user };
   }
@@ -197,7 +197,7 @@ export class IdentityController {
     const parsedId = idSchema.safeParse(id);
     if (!parsedId.success) throw new BadRequestException();
     const input = resetUserPasswordSchema.safeParse(req.body);
-    if (!input.success) throw new BadRequestException();
+    if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
     await this.identity.core.resetOrgUserPassword(principal(req), parsedId.data, input.data.newPassword);
     return { ok: true };
   }

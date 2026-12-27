@@ -4,7 +4,8 @@ import { Building2, KeyRound, Pencil, Plus, RefreshCw, Search, ShieldAlert, Tras
 import type { AuthSession } from '../../shared/auth/auth';
 import { createAdminUser } from '../../shared/api/clients/identity';
 import { expensesApi } from '../../shared/api/expenses';
-import { invalidateViewCache, readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   AppSelect,
   Badge,
@@ -85,15 +86,16 @@ export function VendorsWatchlistPage({
     setTab(initialTab);
   }, [initialTab]);
 
-  const load = useCallback(async (background = false) => {
+  const load = useCallback(async (background = false, signal?: AbortSignal) => {
     if (background) setRefreshing(true);
     else setLoading(true);
     setError('');
     try {
       const [vRes, wRes] = await Promise.all([
-        expensesApi.listVendors(),
-        expensesApi.listWatchlist(),
+        expensesApi.listVendors(signal),
+        expensesApi.listWatchlist(signal),
       ]);
+      if (signal?.aborted) return;
       setVendors(vRes.vendors);
       setWatchlist(wRes.entries);
       writeViewCache(cacheOwner, 'vendors-watchlist', {
@@ -101,17 +103,23 @@ export function VendorsWatchlistPage({
         watchlist: wRes.entries,
       });
     } catch (err) {
+      if (signal?.aborted || isAbortError(err)) return;
       const msg = (err as Error).message || 'Không thể tải danh sách nhà cung cấp & watchlist.';
       setError(msg);
       onNotice(msg);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [cacheOwner, onNotice]);
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'vendors-watchlist')));
+    if (isViewCacheFresh(cacheOwner, 'vendors-watchlist', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'vendors-watchlist')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const filteredVendors = useMemo(() => {

@@ -63,8 +63,10 @@ export function useAppSession() {
     }
   }, [session, checking, owner, redirect, denied, switched, navigate]);
 
-  const signOut = () =>
-    void logout()
+  const signOut = () => {
+    invalidateViewCache();
+    clearToasts();
+    return void logout()
       .then(() => {
         previousOwner.current = null;
         invalidateViewCache();
@@ -75,6 +77,7 @@ export function useAppSession() {
         setNotice(msg);
         pushToast(msg, 'error');
       });
+  };
 
   const retryConnection = () => setRetry(value => value + 1);
   const authenticated = () => setNotice('');

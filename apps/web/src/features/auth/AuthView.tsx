@@ -510,7 +510,7 @@ export function AuthView({
         <section className="relative flex flex-col justify-between px-7 py-8 sm:px-11 sm:py-10">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[#09181c]/88 backdrop-blur-xl"
+            className="pointer-events-none absolute inset-0 bg-[#09181c]/92 backdrop-blur-sm"
           />
 
           {/* Clean Top Brand Bar: Logo Left + VI/EN Switcher Right */}

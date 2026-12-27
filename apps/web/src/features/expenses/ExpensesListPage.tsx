@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
 import { expensesApi, uploadExpenseInvoiceSmart } from '../../shared/api/expenses';
-import { invalidateViewCache, readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   AppSelect,
   Badge,
@@ -44,7 +45,7 @@ import {
   type SortDirection,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
-import { useI18n } from '../../shared/i18n';
+import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { formatDateVi, formatVnd } from '../../shared/lib/format';
 import { getExpenseStatusMeta } from './expenseStatus';
 
@@ -193,15 +194,18 @@ export function ExpensesListPage({
   const [formErrors, setFormErrors] = useState<{ title?: string; vendorId?: string; total?: string }>({});
 
   const load = useCallback(
-    async (background = false) => {
+    async (background = false, signal?: AbortSignal) => {
       if (background) setRefreshing(true);
       else setLoading(true);
       setError('');
       try {
         const [expRes, vendorRes] = await Promise.all([
-          expensesApi.listExpenses(),
-          isStaff ? expensesApi.listVendors().catch(() => ({ vendors: [] })) : Promise.resolve({ vendors: [] }),
+          expensesApi.listExpenses(undefined, signal),
+          isStaff
+            ? expensesApi.listVendors(signal).catch(() => ({ vendors: [] }))
+            : Promise.resolve({ vendors: [] }),
         ]);
+        if (signal?.aborted) return;
         setExpenses(expRes.expenses);
         setVendors(vendorRes.vendors);
         writeViewCache(cacheOwner, 'expenses-list', {
@@ -212,21 +216,27 @@ export function ExpensesListPage({
           setVendorId(prev => prev || vendorRes.vendors[0].id);
         }
       } catch (err) {
+        if (signal?.aborted || isAbortError(err)) return;
         const msg =
           (err as Error).message ||
-          bi('Không thể tải danh sách chi phí.', 'Unable to load expense records.');
+          biText(getLocale(), 'Không thể tải danh sách chi phí.', 'Unable to load expense records.');
         setError(msg);
         onNotice(msg);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [bi, cacheOwner, isStaff, onNotice],
+    [cacheOwner, isStaff, onNotice],
   );
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'expenses-list')));
+    if (isViewCacheFresh(cacheOwner, 'expenses-list', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'expenses-list')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const toggleSort = (key: ExpenseSortKey) => {

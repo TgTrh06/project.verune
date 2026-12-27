@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { invalidateViewCache, readViewCache, writeViewCache } from './viewCache';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from './viewCache';
 
 describe('Session-scoped SWR viewCache', () => {
   afterEach(() => {
+    vi.useRealTimers();
     invalidateViewCache();
   });
 
@@ -13,6 +14,22 @@ describe('Session-scoped SWR viewCache', () => {
     expect(readViewCache<{ total: number }>('org-1:user-a', 'overview')).toEqual({ total: 4 });
     expect(readViewCache<{ total: number }>('org-1:user-b', 'overview')).toEqual({ total: 9 });
     expect(readViewCache('org-1:user-a', 'missing')).toBeUndefined();
+  });
+
+  it('tracks freshness window without evicting stale entries early', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-27T08:00:00Z'));
+
+    expect(isViewCacheFresh('org-1:user-a', 'overview')).toBe(false);
+    writeViewCache('org-1:user-a', 'overview', { total: 6 });
+    expect(isViewCacheFresh('org-1:user-a', 'overview', 25_000)).toBe(true);
+
+    vi.advanceTimersByTime(26_000);
+    expect(isViewCacheFresh('org-1:user-a', 'overview', 25_000)).toBe(false);
+    expect(readViewCache<{ total: number }>('org-1:user-a', 'overview')).toEqual({ total: 6 });
+
+    invalidateViewCache('org-1:user-a', 'overview');
+    expect(isViewCacheFresh('org-1:user-a', 'overview', 25_000)).toBe(false);
   });
 
   it('supports prefix invalidation, per-owner invalidation, and global clear', () => {

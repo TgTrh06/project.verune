@@ -950,7 +950,10 @@ export class DemoService {
     const key = clientIp || 'unknown';
     const existing = (this.evaluateHits.get(key) ?? []).filter(ts => ts > cutoff);
     if (existing.length >= max) {
-      throw new BusinessError('RATE_LIMITED');
+      const waitSeconds = Math.max(1, Math.ceil((existing[0] + windowMs - now) / 1000));
+      throw new BusinessError('RATE_LIMITED', {
+        message: `Bạn đã chạy thử OCR quá nhanh. Vui lòng thử lại sau ${waitSeconds} giây.`,
+      });
     }
     existing.push(now);
     this.evaluateHits.set(key, existing);
@@ -964,14 +967,17 @@ export class DemoService {
   }
 
   private enforceSandboxRateLimit(clientIp: string): void {
-    const max = this.sandboxDeps?.sandboxRateLimitMax ?? 5;
+    const max = this.sandboxDeps?.sandboxRateLimitMax ?? 12;
     const windowMs = this.sandboxDeps?.sandboxRateLimitWindowMs ?? 15 * 60 * 1000;
     const now = Date.now();
     const cutoff = now - windowMs;
     const key = clientIp || 'unknown';
     const existing = (this.sandboxHits.get(key) ?? []).filter(ts => ts > cutoff);
     if (existing.length >= max) {
-      throw new BusinessError('RATE_LIMITED');
+      const waitMinutes = Math.max(1, Math.ceil((existing[0] + windowMs - now) / 60_000));
+      throw new BusinessError('RATE_LIMITED', {
+        message: `Bạn đã tạo quá giới hạn ${max} Sandbox Demo trong 15 phút. Vui lòng thử lại sau ${waitMinutes} phút.`,
+      });
     }
     existing.push(now);
     this.sandboxHits.set(key, existing);

@@ -10,7 +10,8 @@ import {
   updateAdminUserStatus,
 } from '../../shared/api/clients/identity';
 import { expensesApi } from '../../shared/api/expenses';
-import { invalidateViewCache, readViewCache, writeViewCache } from '../../shared/api/viewCache';
+import { isAbortError } from '../../shared/api/transport';
+import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   AppSelect,
   Badge,
@@ -79,15 +80,16 @@ export function AdminUsersPage({
     { kind: 'status' | 'role'; user: AdminUserSummary } | null
   >(null);
 
-  const load = useCallback(async (background = false) => {
+  const load = useCallback(async (background = false, signal?: AbortSignal) => {
     if (background) setRefreshing(true);
     else setLoading(true);
     setError('');
     try {
       const [uRes, vRes] = await Promise.all([
         listAdminUsers(),
-        expensesApi.listVendors().catch(() => ({ vendors: [] })),
+        expensesApi.listVendors(signal).catch(() => ({ vendors: [] })),
       ]);
+      if (signal?.aborted) return;
       setUsers(uRes.users);
       setVendors(vRes.vendors);
       writeViewCache(cacheOwner, 'admin-users', {
@@ -98,17 +100,23 @@ export function AdminUsersPage({
         setVendorId(prev => prev || vRes.vendors[0].id);
       }
     } catch (err) {
+      if (signal?.aborted || isAbortError(err)) return;
       const msg = (err as Error).message || 'Không thể tải danh sách thành viên.';
       setError(msg);
       onNotice(msg);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [cacheOwner, onNotice]);
 
   useEffect(() => {
-    void load(Boolean(readViewCache(cacheOwner, 'admin-users')));
+    if (isViewCacheFresh(cacheOwner, 'admin-users', 25_000)) return;
+    const controller = new AbortController();
+    void load(Boolean(readViewCache(cacheOwner, 'admin-users')), controller.signal);
+    return () => controller.abort();
   }, [cacheOwner, load]);
 
   const filtered = useMemo(() => {

@@ -35,7 +35,8 @@ export class DemoController {
 
   @Public()
   @Get('samples')
-  async listSamples() {
+  async listSamples(@Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'public, max-age=300');
     const samples = await this.demo.listSamples();
     return { samples };
   }

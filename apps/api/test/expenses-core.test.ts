@@ -821,7 +821,43 @@ describe('Single-Enterprise Expenses, Fraud Shield, SHA-256 Audit Chain & Demo S
     assert.equal((await h.repo.listWatchlist(sandbox.organizationId)).length, 1);
     assert.equal((await h.repo.listAuditEvents(sandbox.organizationId)).length, 1);
     await h.demo.createSandboxOrganization('198.51.100.10');
-    await assert.rejects(() => h.demo.createSandboxOrganization('198.51.100.10'));
+    await assert.rejects(
+      () => h.demo.createSandboxOrganization('198.51.100.10'),
+      (err: unknown) => err instanceof Error && /phút/i.test((err as { safeMessage?: string }).safeMessage ?? ''),
+    );
+
+    // Duplicate vendor MST / watchlist MST return actionable 409 messages
+    const origCreateVendor = h.repo.createVendor.bind(h.repo);
+    h.repo.createVendor = async () => {
+      const err = new Error('duplicate key') as Error & { code: string };
+      err.code = '23505';
+      throw err;
+    };
+    await assert.rejects(
+      () => h.service.createVendor(admin, { name: 'Dup Co', taxCode: '0312456783', email: 'dup@example.vn' }),
+      (err: unknown) => /Mã số thuế/.test((err as { safeMessage?: string }).safeMessage ?? ''),
+    );
+    h.repo.createVendor = origCreateVendor;
+
+    // HttpExpenseAgentClient caches demo samples for 10 minutes
+    const origFetch = globalThis.fetch;
+    let fetchCount = 0;
+    globalThis.fetch = (async () => {
+      fetchCount += 1;
+      return Response.json([DEMO_SAMPLE]);
+    }) as typeof fetch;
+    try {
+      const client = new HttpExpenseAgentClient(readApiConfig({
+        API_AGENT_SERVICE_URL: 'http://127.0.0.1:8090',
+      }));
+      const first = await client.listDemoSamples();
+      const second = await client.listDemoSamples();
+      assert.equal(first.length, 1);
+      assert.equal(second.length, 1);
+      assert.equal(fetchCount, 1);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 
   it('retries extraction 3 times on failure and emits EXTRACTION_FAILED', async () => {

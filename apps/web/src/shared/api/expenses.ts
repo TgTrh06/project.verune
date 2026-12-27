@@ -52,15 +52,20 @@ export interface PresignUploadResponse {
 export const openApiDocsUrl = `${apiUrl.replace(/\/api\/v1\/?$/, '')}/api/docs`;
 
 export const expensesApi = {
-  getDashboard: () => request<DashboardSummary>('/expenses/dashboard'),
-  getSidebarCounts: () => request<SidebarCountsResponse>('/expenses/sidebar-counts'),
-  listFraudAlerts: () => request<FraudAlertsResponse>('/expenses/fraud-alerts'),
-  getReportsSummary: (range?: { from?: string; to?: string }) => {
+  getDashboard: (signal?: AbortSignal) => request<DashboardSummary>('/expenses/dashboard', { signal }),
+  getSidebarCounts: (signal?: AbortSignal) =>
+    request<SidebarCountsResponse>('/expenses/sidebar-counts', { signal }),
+  listFraudAlerts: (signal?: AbortSignal) =>
+    request<FraudAlertsResponse>('/expenses/fraud-alerts', { signal }),
+  getReportsSummary: (range?: { from?: string; to?: string }, signal?: AbortSignal) => {
     const params = new URLSearchParams();
     if (range?.from) params.set('from', range.from);
     if (range?.to) params.set('to', range.to);
     const qs = params.toString();
-    return request<ReportsSummaryResponse>(qs ? `/expenses/reports/summary?${qs}` : '/expenses/reports/summary');
+    return request<ReportsSummaryResponse>(
+      qs ? `/expenses/reports/summary?${qs}` : '/expenses/reports/summary',
+      { signal },
+    );
   },
   reportsExportUrl: (
     format: 'xlsx' | 'vat_csv' | 'vendor_csv' | 'misa_csv',
@@ -71,7 +76,8 @@ export const expensesApi = {
     if (range?.to) params.set('to', range.to);
     return `${apiUrl}/expenses/reports/export?${params.toString()}`;
   },
-  getVendorPortal: () => request<VendorPortalResponse>('/expenses/vendor/portal'),
+  getVendorPortal: (signal?: AbortSignal) =>
+    request<VendorPortalResponse>('/expenses/vendor/portal', { signal }),
   vendorStatementsExportUrl: () => `${apiUrl}/expenses/vendor/statements/export`,
   precheckInvoice: (expenseId: string, file: File) => {
     const form = new FormData();
@@ -90,28 +96,35 @@ export const expensesApi = {
     });
   },
 
-  listVendors: () => request<{ vendors: VendorRecord[] }>('/vendors'),
+  listVendors: (signal?: AbortSignal) =>
+    request<{ vendors: VendorRecord[] }>('/vendors', { signal }),
   createVendor: (input: CreateVendorInput) =>
     mutation<{ vendor: VendorRecord }>('/vendors', 'POST', input),
   updateVendor: (id: string, input: UpdateVendorInput) =>
     mutation<{ vendor: VendorRecord }>(`/vendors/${encodeURIComponent(id)}`, 'PATCH', input),
 
-  listWatchlist: () => request<{ entries: WatchlistEntry[] }>('/watchlist'),
+  listWatchlist: (signal?: AbortSignal) =>
+    request<{ entries: WatchlistEntry[] }>('/watchlist', { signal }),
   createWatchlist: (input: CreateWatchlistInput) =>
     mutation<{ entry: WatchlistEntry }>('/watchlist', 'POST', input),
   deleteWatchlist: (id: string) =>
     mutation<{ ok: boolean }>(`/watchlist/${encodeURIComponent(id)}`, 'DELETE'),
 
-  listAuditEvents: (limit = 100, offset = 0) =>
+  listAuditEvents: (limit = 100, offset = 0, signal?: AbortSignal) =>
     request<{ events: AuditEventRecord[]; total?: number; hasMore?: boolean }>(
       `/audit-events?limit=${limit}&offset=${offset}`,
+      { signal },
     ),
   verifyAuditChain: () => mutation<ChainVerifyResult>('/audit-events/verify', 'POST'),
   auditExportUrl: (format: 'csv' | 'json') => `${apiUrl}/audit-events/export?format=${format}`,
 
-  listExpenses: (status?: ExpenseStatus) =>
-    request<{ expenses: ExpenseRecord[] }>(status ? `/expenses?status=${encodeURIComponent(status)}` : '/expenses'),
-  getExpenseDetail: (id: string) => request<ExpenseDetailResponse>(`/expenses/${encodeURIComponent(id)}`),
+  listExpenses: (status?: ExpenseStatus, signal?: AbortSignal) =>
+    request<{ expenses: ExpenseRecord[] }>(
+      status ? `/expenses?status=${encodeURIComponent(status)}` : '/expenses',
+      { signal },
+    ),
+  getExpenseDetail: (id: string, signal?: AbortSignal) =>
+    request<ExpenseDetailResponse>(`/expenses/${encodeURIComponent(id)}`, { signal }),
   createExpense: (input: CreateExpenseInput) =>
     mutation<{ expense: ExpenseRecord }>('/expenses', 'POST', input),
   updateExpense: (id: string, input: UpdateExpenseInput) =>
@@ -171,17 +184,22 @@ export const expensesApi = {
   addComment: (expenseId: string, input: CreateExpenseCommentInput) =>
     mutation<{ comment: ExpenseCommentRecord }>(`/expenses/${encodeURIComponent(expenseId)}/comments`, 'POST', input),
 
-  listNotifications: (limit = 30) =>
-    request<{ notifications: NotificationRecord[]; unreadCount: number }>(`/notifications?limit=${limit}`),
+  listNotifications: (limit = 30, signal?: AbortSignal) =>
+    request<{ notifications: NotificationRecord[]; unreadCount: number }>(
+      `/notifications?limit=${limit}`,
+      { signal },
+    ),
   markNotificationRead: (id: string) =>
     mutation<{ ok: boolean }>(`/notifications/${encodeURIComponent(id)}/read`, 'PATCH'),
   markAllNotificationsRead: () =>
     mutation<{ ok: boolean; count: number }>('/notifications/read-all', 'POST'),
   notificationsStreamUrl: () => `${apiUrl}/notifications/stream`,
 
-  getDemoConfig: () => request<{ demoMode: boolean; accounts: DemoAccountDescriptor[] }>('/demo/config'),
+  getDemoConfig: (signal?: AbortSignal) =>
+    request<{ demoMode: boolean; accounts: DemoAccountDescriptor[] }>('/demo/config', { signal }),
   createDemoSandbox: () => request<DemoSandboxResponse>('/demo/sandbox', { method: 'POST' }),
-  listDemoSamples: () => request<{ samples: DemoSampleDescriptor[] }>('/demo/samples'),
+  listDemoSamples: (signal?: AbortSignal) =>
+    request<{ samples: DemoSampleDescriptor[] }>('/demo/samples', { signal }),
   downloadDemoSampleUrl: (sampleId: string) => `${apiUrl}/demo/samples/${encodeURIComponent(sampleId)}/download`,
   evaluateDemoSample: (sampleId: string) =>
     request<DemoEvaluateResponse>(`/demo/samples/${encodeURIComponent(sampleId)}/evaluate`, { method: 'POST' }),
