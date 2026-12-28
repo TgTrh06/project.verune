@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hình 1.3 - Chuỗi băm mật mã bất biến SHA-256</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1380px; }
+  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 10px; margin-bottom: 18px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
+  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 12px; color: #475569; margin-top: 2px; }
+  .badge-top { font-size: 11px; font-weight: 700; color: #047857; background: #ECFDF5; border: 1.5px solid #047857; border-radius: 999px; padding: 4px 12px; }
+
+  .section-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #0F2B5B; margin-bottom: 9px; display: flex; align-items: center; gap: 8px; }
+  .pill-ok { background: #047857; color: #FFF; font-size: 9.5px; padding: 2px 8px; border-radius: 999px; }
+  .pill-bad { background: #DC2626; color: #FFF; font-size: 9.5px; padding: 2px 8px; border-radius: 999px; }
+
+  .chain-row { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1fr 48px 1fr; align-items: center; }
+  .block { border: 1.8px solid #0F2B5B; border-radius: 10px; background: #F8FAFC; overflow: hidden; }
+  .block-ok { border-color: #047857; }
+  .block-bad { border-color: #DC2626; background: #FEF2F2; }
+  .block-head { background: #0F2B5B; color: #FFF; padding: 7px 11px; font-size: 11.5px; font-weight: 800; display: flex; justify-content: space-between; }
+  .block-ok .block-head { background: #047857; }
+  .block-bad .block-head { background: #DC2626; }
+  .block-body { padding: 9px 11px; font-size: 10.6px; display: flex; flex-direction: column; gap: 4px; }
+  .kv { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #E2E8F0; padding-bottom: 3px; }
+  .kv:last-child { border-bottom: none; padding-bottom: 0; }
+  .kv span { color: #64748B; font-weight: 600; }
+  .kv code { font-family: Consolas, monospace; font-size: 9.8px; color: #0F172A; font-weight: 700; background: #E2E8F0; padding: 0 4px; border-radius: 3px; }
+  .hash-prev { background: #ECFEFF !important; color: #0E7490 !important; border: 1px solid #A5F3FC; }
+  .hash-ev { background: #EEF2F7 !important; color: #0F2B5B !important; border: 1px solid #CBD5E1; }
+  .hash-bad { background: #FEE2E2 !important; color: #B91C1C !important; border: 1px solid #FCA5A5; }
+
+  .link-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 800; color: #0E7490; font-size: 20px; }
+  .link-col small { font-size: 8.8px; font-weight: 700; color: #047857; text-align: center; }
+  .link-bad { color: #DC2626 !important; }
+  .link-bad small { color: #DC2626 !important; }
+
+  .formula-bar { margin: 16px 0; border: 1.5px solid #0E7490; background: #F0FAFC; border-radius: 10px; padding: 11px 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .formula-text { font-family: Consolas, monospace; font-size: 9.7px; color: #0F2B5B; font-weight: 700; white-space: nowrap; }
+  .lock-note { font-size: 10.6px; color: #334155; background: #FFF; border: 1px solid #A5F3FC; border-radius: 7px; padding: 5px 10px; white-space: nowrap; }
+
+  .tamper-box { border: 1.8px dashed #DC2626; background: #FFF5F5; border-radius: 10px; padding: 14px 16px; }
+  .tamper-grid { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1.25fr; align-items: center; }
+  .verify-card { border: 1.6px solid #0F2B5B; background: #0F172A; color: #E2E8F0; border-radius: 9px; padding: 10px 13px; font-family: Consolas, monospace; font-size: 10.5px; line-height: 1.5; }
+  .verify-title { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 800; color: #FCA5A5; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+
+  .footer { margin-top: 14px; padding-top: 8px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 1 · An toàn dữ liệu &amp; Kiểm toán (hash-chain.ts &amp; audit_events)</div>
+      <div class="title">Cấu trúc Chuỗi băm Mật mã Bất biến SHA-256 (Audit Hash Chain)</div>
+      <div class="subtitle">Chuẩn hóa JSON (canonicalJson) + khóa giao dịch tuần tự pg_advisory_xact_lock chống đứt gãy đồng thời</div>
+    </div>
+    <div class="badge-top">UNIQUE (organization_id, seq)</div>
+  </div>
+
+  <div class="section-label"><span>A. Chuỗi sự kiện hợp lệ (valid = true)</span><span class="pill-ok">VERIFIED</span></div>
+  <div class="chain-row">
+    <div class="block block-ok">
+      <div class="block-head"><span>Sự kiện #1 (Genesis)</span><span>seq = 1</span></div>
+      <div class="block-body">
+        <div class="kv"><span>action</span><code>EXPENSE_CREATED</code></div>
+        <div class="kv"><span>actorRole</span><code>admin</code></div>
+        <div class="kv"><span>prevHash</span><code class="hash-prev">0000…0000 (64×0)</code></div>
+        <div class="kv"><span>eventHash</span><code class="hash-ev">a94f…c21e</code></div>
+      </div>
+    </div>
+    <div class="link-col">→<small>liên kết</small></div>
+    <div class="block block-ok">
+      <div class="block-head"><span>Sự kiện #2</span><span>seq = 2</span></div>
+      <div class="block-body">
+        <div class="kv"><span>action</span><code>INVOICE_UPLOADED</code></div>
+        <div class="kv"><span>actorRole</span><code>vendor</code></div>
+        <div class="kv"><span>prevHash</span><code class="hash-prev">a94f…c21e</code></div>
+        <div class="kv"><span>eventHash</span><code class="hash-ev">7d10…8b44</code></div>
+      </div>
+    </div>
+    <div class="link-col">→<small>liên kết</small></div>
+    <div class="block block-ok">
+      <div class="block-head"><span>Sự kiện #3</span><span>seq = 3</span></div>
+      <div class="block-body">
+        <div class="kv"><span>action</span><code>FIELDS_OVERRIDDEN</code></div>
+        <div class="kv"><span>actorRole</span><code>accountant</code></div>
+        <div class="kv"><span>prevHash</span><code class="hash-prev">7d10…8b44</code></div>
+        <div class="kv"><span>eventHash</span><code class="hash-ev">3e88…f09a</code></div>
+      </div>
+    </div>
+    <div class="link-col">→<small>liên kết</small></div>
+    <div class="block block-ok">
+      <div class="block-head"><span>Sự kiện #N (Head)</span><span>seq = N</span></div>
+      <div class="block-body">
+        <div class="kv"><span>action</span><code>EXPENSE_DECIDED</code></div>
+        <div class="kv"><span>actorRole</span><code>admin</code></div>
+        <div class="kv"><span>prevHash</span><code class="hash-prev">3e88…f09a</code></div>
+        <div class="kv"><span>eventHash</span><code class="hash-ev">headHash</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-bar">
+    <div class="formula-text">eventHash[k] = SHA-256( canonicalJson({ organizationId, seq, actorId, actorRole, action, targetType, targetId, payload, prevHash, createdAtIso }) )</div>
+    <div class="lock-note">Khóa tuần tự theo tổ chức: <strong>pg_advisory_xact_lock(hashtext(orgId))</strong></div>
+  </div>
+
+  <div class="tamper-box">
+    <div class="section-label" style="color:#991B1B;"><span>B. Phát hiện chỉnh sửa trái phép trực tiếp trong PostgreSQL</span><span class="pill-bad">TAMPER DETECTED</span></div>
+    <div class="tamper-grid">
+      <div class="block block-bad">
+        <div class="block-head"><span>Sự kiện #k (Bị sửa SQL)</span><span>seq = k</span></div>
+        <div class="block-body">
+          <div class="kv"><span>payload bị sửa</span><code class="hash-bad">total: 18M → 15M</code></div>
+          <div class="kv"><span>eventHash lưu</span><code class="hash-ev">7d10…8b44 (cũ)</code></div>
+          <div class="kv"><span>recomputed</span><code class="hash-bad">f2c1…91aa (khác!)</code></div>
+          <div class="kv"><span>Kết luận</span><code class="hash-bad">recomputed ≠ stored</code></div>
+        </div>
+      </div>
+      <div class="link-col link-bad">✕<small>gãy chuỗi</small></div>
+      <div class="block">
+        <div class="block-head" style="background:#475569;"><span>Sự kiện #k+1 (Sau đó)</span><span>seq = k+1</span></div>
+        <div class="block-body">
+          <div class="kv"><span>prevHash lưu</span><code class="hash-prev">7d10…8b44</code></div>
+          <div class="kv"><span>Nếu kẻ gian tính lại #k</span><code class="hash-bad">prevHash ≠ newHash</code></div>
+          <div class="kv"><span>Nếu xóa bản ghi #k</span><code class="hash-bad">seq ≠ index + 1</code></div>
+          <div class="kv"><span>Mọi giả mạo</span><code class="hash-bad">Bị phát hiện 100%</code></div>
+        </div>
+      </div>
+      <div class="link-col link-bad">→<small>verify()</small></div>
+      <div class="verify-card">
+        <div class="verify-title">POST /api/v1/audit-events/verify</div>
+{<br>
+&nbsp;&nbsp;<span style="color:#93C5FD">"valid"</span>: <span style="color:#FCA5A5">false</span>,<br>
+&nbsp;&nbsp;<span style="color:#93C5FD">"checkedCount"</span>: <span style="color:#FDE68A">k</span>,<br>
+&nbsp;&nbsp;<span style="color:#93C5FD">"brokenAtSeq"</span>: <span style="color:#FCA5A5">k</span>,<br>
+&nbsp;&nbsp;<span style="color:#93C5FD">"headHash"</span>: <span style="color:#86EFAC">"a94f…c21e"</span><br>
+}
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Hình 1.3. Cơ chế chuỗi băm SHA-256 trên bảng audit_events và quy trình xác minh phát hiện giả mạo dữ liệu.</span>
+    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>

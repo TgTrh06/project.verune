@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hình 1.2 - Hàng đợi bền vững PostgreSQL 17 SKIP LOCKED</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1380px; }
+  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 10px; margin-bottom: 18px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
+  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 12px; color: #475569; margin-top: 2px; }
+  .badge-top { font-size: 11px; font-weight: 700; color: #0F2B5B; background: #EEF2F7; border: 1.5px solid #0F2B5B; border-radius: 999px; padding: 4px 12px; }
+
+  .row { display: grid; grid-template-columns: 205px 34px 235px 34px 270px 34px 245px 34px 225px; align-items: stretch; }
+  .card { border-radius: 10px; border: 1.6px solid #CBD5E1; padding: 12px 13px; background: #F8FAFC; display: flex; flex-direction: column; gap: 6px; }
+  .c-navy { border-color: #0F2B5B; background: #F4F7FC; }
+  .c-teal { border-color: #0E7490; background: #F0FAFC; }
+  .c-amber { border-color: #D97706; background: #FFFBEB; }
+  .c-emerald { border-color: #047857; background: #ECFDF5; }
+  .c-red { border-color: #DC2626; background: #FEF2F2; }
+  .step-tag { display: inline-block; align-self: flex-start; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #FFF; padding: 2px 8px; border-radius: 999px; }
+  .bg-navy { background: #0F2B5B; }
+  .bg-teal { background: #0E7490; }
+  .bg-amber { background: #D97706; }
+  .bg-emerald { background: #047857; }
+  .bg-red { background: #DC2626; }
+  .card h3 { font-size: 13px; font-weight: 800; color: #0F2B5B; line-height: 1.25; }
+  .card p, .card li { font-size: 11px; color: #334155; line-height: 1.4; }
+  .card ul { padding-left: 14px; display: flex; flex-direction: column; gap: 3px; }
+  code { font-family: Consolas, ui-monospace, monospace; font-size: 10.2px; background: #E2E8F0; color: #0F172A; padding: 1px 4px; border-radius: 3px; }
+  .arrow-col { display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #0E7490; }
+
+  .sql-box { margin-top: 16px; border: 1.5px solid #0F2B5B; border-radius: 10px; background: #0F172A; color: #E2E8F0; padding: 13px 16px; }
+  .sql-head { font-size: 10.5px; font-weight: 800; color: #7CE4EE; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+  .sql-code { font-family: Consolas, ui-monospace, monospace; font-size: 11px; line-height: 1.48; white-space: pre; }
+  .kw { color: #93C5FD; font-weight: 700; }
+  .str { color: #86EFAC; }
+  .num { color: #FDE68A; }
+
+  .bottom-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; margin-top: 16px; }
+  .panel { border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 12px 15px; background: #F8FAFC; }
+  .panel h4 { font-size: 12.5px; font-weight: 800; color: #0F2B5B; margin-bottom: 9px; }
+  .states-flow { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; }
+  .st { padding: 6px 10px; border-radius: 8px; font-family: Consolas, monospace; font-size: 11px; font-weight: 700; border: 1.5px solid; text-align: center; min-width: 96px; }
+  .st-q { background: #EEF2F7; border-color: #0F2B5B; color: #0F2B5B; }
+  .st-p { background: #ECFEFF; border-color: #0E7490; color: #0E7490; }
+  .st-r { background: #FFFBEB; border-color: #D97706; color: #B45309; }
+  .st-ok { background: #ECFDF5; border-color: #047857; color: #047857; }
+  .st-f { background: #FEF2F2; border-color: #DC2626; color: #B91C1C; }
+  .s-arr { font-size: 16px; font-weight: 900; color: #64748B; }
+  .note-list { padding-left: 15px; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: #334155; line-height: 1.42; }
+
+  .metrics-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .m-chip { border: 1px solid #CBD5E1; background: #FFF; border-radius: 7px; padding: 6px 10px; font-size: 10.5px; color: #334155; display: flex; justify-content: space-between; align-items: center; }
+  .m-chip strong { color: #0F2B5B; font-family: Consolas, monospace; font-size: 11.5px; }
+
+  .footer { margin-top: 14px; padding-top: 8px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 1 · Thiết kế hạ tầng hàng đợi bất đồng bộ (extraction-queue.service.ts)</div>
+      <div class="title">Kiến trúc Hàng đợi Bền vững PostgreSQL 17 (FOR UPDATE SKIP LOCKED)</div>
+      <div class="subtitle">Xử lý trích xuất hóa đơn bất đồng bộ ACID trong cùng cơ sở dữ liệu — không cần message broker bên ngoài</div>
+    </div>
+    <div class="badge-top">Pool = 2 • Lease = 90s • Max Retry = 3</div>
+  </div>
+
+  <div class="row">
+    <div class="card c-navy">
+      <span class="step-tag bg-navy">Bước 1 · Tiếp nhận</span>
+      <h3>Upload Multipart API</h3>
+      <ul>
+        <li>POST <code>/invoices/upload</code></li>
+        <li>Kiểm tra magic-byte &amp; SHA-256</li>
+        <li>Lưu tệp vào Object Storage</li>
+        <li>Ghi <code>expense_invoices</code></li>
+      </ul>
+    </div>
+    <div class="arrow-col">→</div>
+    <div class="card c-teal">
+      <span class="step-tag bg-teal">Bước 2 · Xếp hàng</span>
+      <h3>Bảng <code>extraction_jobs</code></h3>
+      <ul>
+        <li>Giao dịch ACID chung hóa đơn</li>
+        <li><code>status = 'queued'</code></li>
+        <li><code>attempts = 0 / max = 3</code></li>
+        <li><code>locked_until = NULL</code></li>
+      </ul>
+    </div>
+    <div class="arrow-col">→</div>
+    <div class="card c-amber">
+      <span class="step-tag bg-amber">Bước 3 · Nhận việc</span>
+      <h3>Worker Pool (concurrency=2)</h3>
+      <ul>
+        <li>Quét nhẹ mỗi <code>5s</code> + boot sweep <code>1s</code></li>
+        <li><code>FOR UPDATE SKIP LOCKED</code></li>
+        <li>Cấp khóa thuê <code>locked_until += 90s</code></li>
+        <li>Đánh dấu <code>locked_by = workerId</code></li>
+      </ul>
+    </div>
+    <div class="arrow-col">→</div>
+    <div class="card c-teal">
+      <span class="step-tag bg-teal">Bước 4 · Trích xuất</span>
+      <h3>Python FastAPI Agent</h3>
+      <ul>
+        <li><code>/internal/v1/reconciliation/extract</code></li>
+        <li>XML / PDF Vector / Tesseract OCR</li>
+        <li>Ánh xạ BBox <code>[0..1]</code> + Smart-Skip</li>
+        <li>Chạy Fraud Shield 5 luật luôn bật</li>
+      </ul>
+    </div>
+    <div class="arrow-col">→</div>
+    <div class="card c-emerald">
+      <span class="step-tag bg-emerald">Bước 5 · Hoàn tất</span>
+      <h3>Cập nhật &amp; Đẩy SSE</h3>
+      <ul>
+        <li><code>status = 'completed'</code></li>
+        <li>Ghi <code>bounding_boxes</code> JSONB</li>
+        <li>Lưu <code>audit_events</code> SHA-256</li>
+        <li>Đẩy thông báo SSE tức thời</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sql-box">
+    <div class="sql-head">Câu lệnh nhận tác vụ nguyên tử &amp; tự thu hồi job treo (apps/api/src/modules/expenses/infrastructure/expenses.repository.ts)</div>
+    <div class="sql-code"><span class="kw">WITH</span> next_jobs <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> id <span class="kw">FROM</span> extraction_jobs
+  <span class="kw">WHERE</span> (status = <span class="str">'queued'</span> <span class="kw">AND</span> (locked_until <span class="kw">IS NULL OR</span> locked_until &lt;= NOW()))
+     <span class="kw">OR</span> (status <span class="kw">IN</span> (<span class="str">'processing'</span>, <span class="str">'retrying'</span>) <span class="kw">AND</span> locked_until <span class="kw">IS NOT NULL AND</span> locked_until &lt;= NOW())
+  <span class="kw">ORDER BY</span> created_at <span class="kw">ASC LIMIT</span> ${safeLimit} <span class="kw">FOR UPDATE SKIP LOCKED</span>
+)
+<span class="kw">UPDATE</span> extraction_jobs j
+<span class="kw">SET</span> status = <span class="kw">CASE WHEN</span> j.attempts &gt; <span class="num">0</span> <span class="kw">THEN</span> <span class="str">'retrying'</span> <span class="kw">ELSE</span> <span class="str">'processing'</span> <span class="kw">END</span>,
+    locked_until = NOW() + (${safeLeaseMs} * <span class="kw">INTERVAL</span> <span class="str">'1 millisecond'</span>),
+    locked_by = ${workerId}, started_at = <span class="kw">COALESCE</span>(j.started_at, NOW()), updated_at = NOW()
+<span class="kw">FROM</span> next_jobs <span class="kw">WHERE</span> j.id = next_jobs.id <span class="kw">RETURNING</span> j.*;</div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="panel">
+      <h4>Máy trạng thái tác vụ (extractionJobStatusSchema — 5 trạng thái chính xác)</h4>
+      <div class="states-flow">
+        <div class="st st-q">queued<br><span style="font-size:9px;font-weight:500">mới tạo</span></div>
+        <div class="s-arr">→</div>
+        <div class="st st-p">processing<br><span style="font-size:9px;font-weight:500">khóa 90s</span></div>
+        <div class="s-arr">→</div>
+        <div class="st st-r">retrying<br><span style="font-size:9px;font-weight:500">attempts &lt; 3</span></div>
+        <div class="s-arr">→</div>
+        <div class="st st-ok">completed<br><span style="font-size:9px;font-weight:500">đã đối soát</span></div>
+        <div class="s-arr">/</div>
+        <div class="st st-f">failed<br><span style="font-size:9px;font-weight:500">hết lượt retry</span></div>
+      </div>
+      <div class="metrics-bar">
+        <div class="m-chip"><span>Concurrency</span><strong>2 / inst</strong></div>
+        <div class="m-chip"><span>Lease Timeout</span><strong>90 s</strong></div>
+        <div class="m-chip"><span>Sweep Interval</span><strong>5 s</strong></div>
+        <div class="m-chip"><span>Max Attempts</span><strong>3 lần</strong></div>
+      </div>
+    </div>
+    <div class="panel" style="border-color:#DC2626;background:#FEF2F2;">
+      <h4 style="color:#991B1B;">Cơ chế chịu lỗi &amp; Chống mất tác vụ</h4>
+      <ul class="note-list">
+        <li><strong>Không tranh chấp hàng (Zero Lock Contention):</strong> Hai replica API cùng chạy không nhận trùng cùng 1 dòng nhờ <code>SKIP LOCKED</code>.</li>
+        <li><strong>Tự thu hồi sau khi restart/crash:</strong> Khi hết hạn <code>locked_until</code> (90s), boot sweep tự động nhận lại và đặt <code>retrying</code>.</li>
+        <li><strong>Thử lại thủ công:</strong> Quản trị viên/Kế toán có thể gọi <code>POST /jobs/:jobId/retry</code> khi trạng thái là <code>failed</code>.</li>
+        <li><strong>Bảo vệ chỉ mục:</strong> Chỉ mục kép <code>extraction_jobs_claim_idx(status, locked_until)</code> giữ truy vấn O(log n).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Hình 1.2. Kiến trúc hàng đợi bền vững PostgreSQL 17 (FOR UPDATE SKIP LOCKED) và cơ chế tự thu hồi khóa thuê 90s.</span>
+    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>

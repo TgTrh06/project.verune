@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hình 2.14 - ERD Nhóm 1 (5 bảng Định danh, Bảo mật &amp; Cá nhân hóa)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1380px; }
+  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 10px; margin-bottom: 16px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
+  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 12px; color: #475569; margin-top: 2px; }
+  .badge-top { font-size: 11px; font-weight: 700; color: #0F2B5B; background: #EEF2F7; border: 1.5px solid #0F2B5B; border-radius: 999px; padding: 4px 12px; }
+
+  .stage { position: relative; width: 1316px; height: 590px; }
+  svg.rel { position: absolute; inset: 0; width: 1316px; height: 590px; pointer-events: none; z-index: 1; }
+  .tbl { position: absolute; z-index: 2; border: 1.8px solid #0F2B5B; border-radius: 8px; background: #FFFFFF; overflow: hidden; box-shadow: 0 2px 6px rgba(15,43,91,0.06); }
+  .tbl-teal { border-color: #0E7490; }
+  .tbl-head { background: #0F2B5B; color: #FFF; padding: 7px 11px; font-family: Consolas, monospace; font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .tbl-teal .tbl-head { background: #0E7490; }
+  .tbl-head span.sub { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.5px; font-weight: 600; opacity: .9; }
+  .cols { padding: 4px 0; }
+  .col { display: grid; grid-template-columns: 44px 1fr 96px; gap: 6px; padding: 3.5px 10px; font-size: 10.6px; border-bottom: 1px solid #F1F5F9; align-items: center; }
+  .col:last-child { border-bottom: none; }
+  .k { font-family: Consolas, monospace; font-size: 9px; font-weight: 800; text-align: center; border-radius: 3px; padding: 1px 3px; }
+  .pk { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+  .fk { background: #E0F2FE; color: #075985; border: 1px solid #38BDF8; }
+  .uk { background: #ECFDF5; color: #065F46; border: 1px solid #10B981; }
+  .n { font-family: Consolas, monospace; font-weight: 600; color: #0F172A; }
+  .t { font-family: Consolas, monospace; font-size: 9.7px; color: #475569; text-align: right; }
+  .idx-foot { background: #F8FAFC; border-top: 1px solid #CBD5E1; padding: 5px 10px; font-size: 9.6px; color: #475569; font-family: Consolas, monospace; }
+
+  .rel-lbl { font: 700 10px "Segoe UI", Arial, sans-serif; fill: #0F2B5B; }
+  .footer { margin-top: 12px; padding-top: 8px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 2 · Phân nhóm ERD 1/2 (identity.schema.ts &amp; preferences.schema.ts)</div>
+      <div class="title">Lược đồ ERD Chi tiết — Nhóm 1: Định danh, Bảo mật &amp; Cá nhân hóa (5 Bảng)</div>
+      <div class="subtitle">Hiển thị đầy đủ tên cột, kiểu PostgreSQL 17, khóa PK/FK/UNIQUE và chỉ mục thực tế từ Drizzle ORM</div>
+    </div>
+    <div class="badge-top">Crow's Foot • PostgreSQL 17</div>
+  </div>
+
+  <div class="stage">
+    <!-- Relationship connectors -->
+    <svg class="rel" viewBox="0 0 1316 590" xmlns="http://www.w3.org/2000/svg">
+      <!-- organizations 1 -> N users -->
+      <path d="M350,120 L460,120" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <line x1="360" y1="112" x2="360" y2="128" stroke="#0F2B5B" stroke-width="2"/>
+      <path d="M446,120 L460,112 M446,120 L460,128" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <text x="405" y="110" text-anchor="middle" class="rel-lbl">1 : N (cascade)</text>
+
+      <!-- organizations 1 -> N password_reset_codes -->
+      <path d="M175,212 L175,355 L460,355" fill="none" stroke="#0E7490" stroke-width="1.9" stroke-dasharray="6,3"/>
+      <line x1="167" y1="224" x2="183" y2="224" stroke="#0E7490" stroke-width="2"/>
+      <path d="M446,355 L460,347 M446,355 L460,363" fill="none" stroke="#0E7490" stroke-width="2"/>
+      <text x="315" y="346" text-anchor="middle" class="rel-lbl" fill="#0E7490">1 : N (organization_id)</text>
+
+      <!-- users 1 -> N sessions -->
+      <path d="M815,105 L930,105" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <line x1="825" y1="97" x2="825" y2="113" stroke="#0F2B5B" stroke-width="2"/>
+      <path d="M916,105 L930,97 M916,105 L930,113" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <text x="872" y="95" text-anchor="middle" class="rel-lbl">1 : N</text>
+
+      <!-- users 1 -> 0..1 user_preferences -->
+      <path d="M815,215 L880,215 L880,350 L930,350" fill="none" stroke="#0E7490" stroke-width="2"/>
+      <line x1="825" y1="207" x2="825" y2="223" stroke="#0E7490" stroke-width="2"/>
+      <circle cx="912" cy="350" r="5" fill="#FFF" stroke="#0E7490" stroke-width="2"/>
+      <line x1="922" y1="342" x2="922" y2="358" stroke="#0E7490" stroke-width="2"/>
+      <text x="880" y="205" text-anchor="middle" class="rel-lbl" fill="#0E7490">1 : 0..1</text>
+
+      <!-- users 1 -> N password_reset_codes -->
+      <path d="M635,280 L635,315" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <line x1="627" y1="290" x2="643" y2="290" stroke="#0F2B5B" stroke-width="2"/>
+      <path d="M635,302 L627,315 M635,302 L643,315" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <text x="688" y="302" class="rel-lbl">1 : N (user_id)</text>
+    </svg>
+
+    <!-- Table: organizations -->
+    <div class="tbl" style="left:10px;top:24px;width:340px;">
+      <div class="tbl-head"><span>organizations</span><span class="sub">Doanh nghiệp đơn</span></div>
+      <div class="cols">
+        <div class="col"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+        <div class="col"><span></span><span class="n">name</span><span class="t">text NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">tax_code</span><span class="t">text NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">status</span><span class="t">text ('active')</span></div>
+        <div class="col"><span></span><span class="n">approval_policy</span><span class="t">jsonb ({})</span></div>
+        <div class="col"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
+      </div>
+      <div class="idx-foot">JSONB: tolPct, tolVnd, autoLimit, sodEnabled</div>
+    </div>
+
+    <!-- Note box under organizations -->
+    <div class="tbl tbl-teal" style="left:10px;top:418px;width:340px;">
+      <div class="tbl-head"><span>Tham chiếu chéo sang Nhóm 2</span><span class="sub">SQL FK</span></div>
+      <div class="cols" style="padding:8px 12px;font-size:10.5px;color:#334155;line-height:1.45;">
+        • <code>users.vendor_id → vendors(id)</code> được ràng buộc ở tầng SQL (<code>0001_verune_init.sql</code>) để tránh vòng phụ thuộc giữa hai tệp Drizzle schema.<br>
+        • <code>organizations.id</code> được tham chiếu bởi toàn bộ 9 bảng nghiệp vụ Nhóm 2.
+      </div>
+    </div>
+
+    <!-- Table: users -->
+    <div class="tbl" style="left:460px;top:24px;width:355px;">
+      <div class="tbl-head"><span>users</span><span class="sub">Tài khoản RBAC</span></div>
+      <div class="cols">
+        <div class="col"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+        <div class="col"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid NOT NULL</span></div>
+        <div class="col"><span class="k fk">FK</span><span class="n">vendor_id</span><span class="t">uuid NULL</span></div>
+        <div class="col"><span class="k uk">UK</span><span class="n">email</span><span class="t">text UNIQUE</span></div>
+        <div class="col"><span></span><span class="n">full_name</span><span class="t">text NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">password_hash</span><span class="t">text (scrypt)</span></div>
+        <div class="col"><span></span><span class="n">role</span><span class="t">text NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">status</span><span class="t">text ('active')</span></div>
+        <div class="col"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
+      </div>
+      <div class="idx-foot">IDX: users_org_idx (organization_id)</div>
+    </div>
+
+    <!-- Table: sessions -->
+    <div class="tbl tbl-teal" style="left:930px;top:24px;width:365px;">
+      <div class="tbl-head"><span>sessions</span><span class="sub">Phiên HttpOnly/CSRF</span></div>
+      <div class="cols">
+        <div class="col"><span class="k pk">PK</span><span class="n">token_hash</span><span class="t">text (SHA-256)</span></div>
+        <div class="col"><span class="k fk">FK</span><span class="n">user_id</span><span class="t">uuid NULL</span></div>
+        <div class="col"><span></span><span class="n">csrf_token</span><span class="t">text NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">expires_at</span><span class="t">timestamptz</span></div>
+      </div>
+      <div class="idx-foot">IDX: sessions_expires_at_idx (expires_at)</div>
+    </div>
+
+    <!-- Table: user_preferences -->
+    <div class="tbl tbl-teal" style="left:930px;top:246px;width:365px;">
+      <div class="tbl-head"><span>user_preferences</span><span class="sub">Tùy chọn người dùng</span></div>
+      <div class="cols">
+        <div class="col"><span class="k pk">PF</span><span class="n">user_id</span><span class="t">uuid PK/FK</span></div>
+        <div class="col"><span></span><span class="n">theme</span><span class="t">text ('system')</span></div>
+        <div class="col"><span></span><span class="n">palette</span><span class="t">text ('pine')</span></div>
+        <div class="col"><span></span><span class="n">ocr_confidence_threshold</span><span class="t">integer (85)</span></div>
+        <div class="col"><span></span><span class="n">locale</span><span class="t">text ('vi')</span></div>
+        <div class="col"><span></span><span class="n">updated_at</span><span class="t">timestamptz</span></div>
+      </div>
+      <div class="idx-foot">ON DELETE CASCADE khi xóa tài khoản users</div>
+    </div>
+
+    <!-- Table: password_reset_codes -->
+    <div class="tbl" style="left:460px;top:315px;width:355px;">
+      <div class="tbl-head"><span>password_reset_codes</span><span class="sub">OTP 6 số (khóa 5 lần)</span></div>
+      <div class="cols">
+        <div class="col"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+        <div class="col"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid NOT NULL</span></div>
+        <div class="col"><span class="k fk">FK</span><span class="n">user_id</span><span class="t">uuid NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">code_hash</span><span class="t">text NOT NULL</span></div>
+        <div class="col"><span></span><span class="n">reset_token_hash</span><span class="t">text NULL</span></div>
+        <div class="col"><span></span><span class="n">attempts / max_attempts</span><span class="t">int (0 / 5)</span></div>
+        <div class="col"><span></span><span class="n">expires_at</span><span class="t">timestamptz</span></div>
+        <div class="col"><span></span><span class="n">verified_at</span><span class="t">timestamptz NULL</span></div>
+        <div class="col"><span></span><span class="n">reset_token_expires_at</span><span class="t">timestamptz NULL</span></div>
+        <div class="col"><span></span><span class="n">consumed_at / created_at</span><span class="t">timestamptz</span></div>
+      </div>
+      <div class="idx-foot">IDX: (user_id, created_at) • (expires_at)</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Hình 2.14. Lược đồ Crow's Foot ERD phóng to Nhóm 1 — 5 bảng Định danh, Bảo mật phiên/OTP và Tùy chọn cá nhân.</span>
+    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>
