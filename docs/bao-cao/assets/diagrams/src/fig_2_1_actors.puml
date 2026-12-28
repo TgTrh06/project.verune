@@ -1,0 +1,52 @@
+@startuml fig_2_1_actors
+!include theme.puml
+left to right direction
+skinparam packageStyle rectangle
+
+title Hình 2.1 — Sơ đồ phân cấp tác nhân hệ thống Verune
+
+package "Tác nhân nội bộ doanh nghiệp" #F8FAFC {
+  actor "Kế toán viên\n(Accountant)" as Accountant
+  actor "Quản trị viên\n(Admin)" as Admin
+  Admin -up-|> Accountant : kế thừa quyền\n(Generalization)
+}
+
+package "Tác nhân bên ngoài" #F8FAFC {
+  actor "Nhà cung cấp\n(Vendor)" as Vendor
+  actor "Khách trải nghiệm\n(Demo Sandbox)" as Guest
+}
+
+rectangle "Hệ thống Verune\n(NestJS API + Next.js Web)" as Verune #EFF6FF {
+  usecase "Xác thực & Phiên\n(Cookie + CSRF)" as Auth
+  usecase "Quản lý chi phí,\nOCR & Đối chiếu 8 trường" as Core
+  usecase "Quản trị hệ thống,\nWatchlist, Audit & AI Monitor" as Governance
+  usecase "Cổng hóa đơn NCC\n(Upload v1→v2, Trao đổi)" as Portal
+  usecase "Sandbox ẩn danh\n& Đánh giá mẫu" as Sandbox
+}
+
+actor "Python AI Agent Service\n(FastAPI :8000)" as Agent <<system>> #ECFEFF
+
+Accountant --> Auth
+Accountant --> Core
+Admin --> Governance
+Vendor --> Auth
+Vendor --> Portal
+Guest --> Sandbox
+
+Core ..> Agent : HTTP nội bộ\n(x-agent-internal-secret)
+Sandbox ..> Agent : Trích xuất & Fraud Shield
+
+note bottom of Admin
+  <b>Admin kế thừa toàn bộ nghiệp vụ của Accountant</b>
+  và bổ sung: phê duyệt vượt hạn mức tự duyệt, mở lại/hủy,
+  quản lý người dùng/chính sách SoD, Watchlist, xác minh
+  chuỗi băm SHA-256 Audit & AI Monitor read-only.
+end note
+
+note right of Agent
+  <b>Hệ thống ngoài (Secondary Actor):</b>
+  Chịu trách nhiệm trích xuất lai (XML NĐ123,
+  Vector PDF, OCR + Smart-Skip VLM) và kiểm tra
+  5 luật Fraud Shield luôn bật.
+end note
+@enduml

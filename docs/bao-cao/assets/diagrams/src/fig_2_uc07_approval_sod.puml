@@ -1,0 +1,82 @@
+@startuml fig_2_uc07_approval_sod
+!include theme.puml
+autonumber "<b>[00]</b>"
+
+title Hình 2.9 — Biểu đồ tuần tự UC07: Đề xuất, Kiểm tra SoD / Hạn mức tự duyệt & Phê duyệt / Mở lại
+
+actor "Kế toán viên\n(Accountant)" as Acc
+actor "Quản trị viên\n(Admin)" as Admin
+participant "ExpensesController\n(/api/v1/expenses)" as Ctrl
+participant "ExpensesService" as Svc
+database "PostgreSQL 17\n(organizations, expenses,\nexpense_invoices, audit_events)" as DB
+participant "NotificationEvents\n(SSE)" as SSE
+actor "Nhà cung cấp\n(Vendor)" as Vendor
+
+== Bước 1: Kế toán viên đề xuất phê duyệt ==
+Acc -> Ctrl : POST /api/v1/expenses/:id/propose (note?)
+activate Ctrl
+Ctrl -> Svc : proposeExpense(actor, expenseId, input)
+activate Svc
+Svc -> DB : Kiểm tra status ∈ {matched, mismatch, rejected}\nUPDATE expenses SET status='proposed', proposed_by, proposal_note
+activate DB
+DB --> Svc : ExpenseEntity
+deactivate DB
+Svc -> DB : appendAuditEvent('expense.proposed')
+Svc ->> SSE : publish('EXPENSE_PROPOSED', tới toàn bộ Admin)
+SSE -->> Admin : Thông báo hồ sơ chờ phê duyệt
+Svc --> Ctrl : ExpenseRecord
+deactivate Svc
+Ctrl --> Acc : 200 OK
+deactivate Ctrl
+
+== Bước 2: Phê duyệt / Từ chối (kiểm tra SoD & Hạn mức tự duyệt) ==
+Admin -> Ctrl : POST /api/v1/expenses/:id/decision\n(decision: 'approved'|'rejected', reason?)
+activate Ctrl
+Ctrl -> Svc : decideExpense(actor, expenseId, input)
+activate Svc
+Svc -> DB : Đọc expense, activeInvoice &\norganizations.approval_policy
+activate DB
+DB --> Svc : expense, activeInvoice, policy
+deactivate DB
+
+alt Người gọi là Accountant (kiểm tra hạn mức tự duyệt)
+  alt approved & total ≤ accountantSelfApproveMaxVnd &\nmatchStatus='matched' & fraudFindings=0
+    Svc -> Svc : Cho phép tự phê duyệt trong hạn mức
+  else Vượt hạn mức hoặc có sai lệch/gian lận
+    Svc --> Ctrl : 403 FORBIDDEN (cần Admin phê duyệt)
+  end
+else Kiểm tra Phân tách nhiệm vụ (SoD)
+  alt policy.enforceSeparationOfDuties=true &\ndecision='approved' & proposedBy == actor.id
+    Svc --> Ctrl : 403 FORBIDDEN (người đề xuất không được tự duyệt)
+  else Hợp lệ SoD
+    alt decision='rejected' hoặc có sai lệch/Fraud mà reason < 3 ký tự
+      Svc --> Ctrl : 400 VALIDATION_FAILED\n(bắt buộc nhập lý do tối thiểu 3 ký tự)
+    else Đầy đủ lý do / hồ sơ sạch
+      Svc -> DB : UPDATE expenses SET status=decision,\ndecided_by, decision_reason, decided_at
+      Svc -> DB : appendAuditEvent('expense.approved' | 'expense.rejected')
+      Svc ->> SSE : publish('EXPENSE_DECIDED', tới Vendor & người đề xuất)
+      SSE -->> Vendor : Kết quả duyệt / lý do từ chối
+      SSE -->> Acc : Cập nhật trạng thái hồ sơ đề xuất
+      Svc --> Ctrl : ExpenseRecord
+      Ctrl --> Admin : 200 OK
+    end
+  end
+end
+deactivate Svc
+deactivate Ctrl
+
+== Bước 3 (Tùy chọn): Admin mở lại hồ sơ đã phê duyệt ==
+opt Phát hiện sai sót cần kiểm tra bổ sung
+  Admin -> Ctrl : POST /api/v1/expenses/:id/reopen (reason ≥ 3 ký tự)
+  activate Ctrl
+  Ctrl -> Svc : reopenExpense(actor, expenseId, input)
+  activate Svc
+  Svc -> DB : Khôi phục status (matched/mismatch/assigned),\nghi reopened_at, reopened_reason
+  Svc -> DB : appendAuditEvent('expense.reopened')
+  Svc ->> SSE : publish('EXPENSE_REOPENED', tới Staff & Vendor)
+  Svc --> Ctrl : ExpenseRecord
+  deactivate Svc
+  Ctrl --> Admin : 200 OK
+  deactivate Ctrl
+end
+@enduml

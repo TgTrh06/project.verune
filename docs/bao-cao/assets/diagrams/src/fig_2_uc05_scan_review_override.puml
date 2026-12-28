@@ -1,0 +1,78 @@
+@startuml fig_2_uc05_scan_review_override
+!include theme.puml
+autonumber "<b>[00]</b>"
+
+title Hình 2.7 — Biểu đồ tuần tự UC05: Rà soát Scan Viewer (Bezier 2 chiều) & Ghi đè trường thủ công
+
+actor "Kế toán viên / Admin" as Staff
+participant "Interactive Scan Viewer\n(Next.js Web UI)" as Viewer
+participant "ExpensesController\n(/api/v1/expenses)" as Ctrl
+participant "ExpensesService" as Svc
+database "PostgreSQL 17\n(expenses, expense_invoices,\naudit_events)" as DB
+participant "HttpExpenseAgentClient\n(FastAPI :8000)" as Agent
+
+Staff -> Viewer : Mở chi tiết khoản chi
+activate Viewer
+Viewer -> Ctrl : GET /api/v1/expenses/:id
+activate Ctrl
+Ctrl -> Svc : getExpenseDetail(actor, expenseId)
+activate Svc
+Svc -> DB : Đọc expense, activeInvoice\n(extracted_fields, edited_fields, bounding_boxes)
+activate DB
+DB --> Svc : dữ liệu đầy đủ + fieldConfidences
+deactivate DB
+Svc --> Ctrl : ExpenseDetail
+deactivate Svc
+Ctrl --> Viewer : 200 OK
+deactivate Ctrl
+
+Viewer -> Ctrl : GET /api/v1/expenses/:id/invoices/:invId/file
+activate Ctrl
+Ctrl --> Viewer : 200 OK (stream gốc XML/PDF/Ảnh,\nCSP sandbox + nosniff)
+deactivate Ctrl
+
+Viewer -> Viewer : Vẽ lớp phủ Bounding Box chuẩn hóa [0..1]\n& đường nối Bezier 2 chiều (hover/focus)
+note over Viewer
+  <b>Tương tác hai chiều (2-way Bezier Connectors):</b>
+  • Di chuột/focus ô trường dữ liệu → làm nổi bật bbox trên hóa đơn
+  • Bấm vào bbox trên ảnh/PDF → cuộn & focus đúng ô nhập tương ứng
+  • Hiển thị nhãn màu theo mức độ tin cậy OCR (< 0.85 cần rà soát)
+end note
+
+opt Kế toán viên chỉnh sửa / ghi đè trường trích xuất
+  Staff -> Viewer : Sửa giá trị trường (ví dụ subtotalVnd)\n+ nhập overrideReason
+  Viewer -> Ctrl : PATCH /api/v1/expenses/:id/invoices/:invId/fields
+  activate Ctrl
+  Ctrl -> Svc : editInvoiceFields(actor, expenseId, invId, input)
+  activate Svc
+  Svc -> DB : Kiểm tra hóa đơn đang active &\nkhoản chi chưa approved / cancelled
+  activate DB
+  DB --> Svc : expense + activeInvoice
+  deactivate DB
+
+  Svc -> Svc : Tạo bản ghi override_history\n{ at, actorId, actorRole, reason, changes{before, after} }
+  Svc -> DB : Nạp buyerTaxCode, watchlist,\nexistingHashesAndKeys & approvalPolicy
+  activate DB
+  DB --> Svc : ngữ cảnh đối soát mới nhất
+  deactivate DB
+
+  Svc -> Agent : match(expected, effectiveFields, runFraudShield=true)
+  activate Agent
+  Agent --> Svc : { matchStatus, mismatchReasons, fraudFindings }
+  deactivate Agent
+
+  Svc -> DB : UPDATE expense_invoices\n(edited_fields, override_history, match_status, fraud_findings)
+  Svc -> DB : UPDATE expenses SET status = matched | mismatch
+  Svc -> DB : appendAuditEvent('expense.fields_edited',\n{ editedKeys, changes, overrideReason })
+  activate DB
+  DB --> Svc : AuditEvent (SHA-256 chain)
+  deactivate DB
+
+  Svc --> Ctrl : { expense, invoice }
+  deactivate Svc
+  Ctrl --> Viewer : 200 OK (kết quả đối chiếu lại tức thời)
+  deactivate Ctrl
+  Viewer --> Staff : Cập nhật trạng thái khớp/lệch & lịch sử ghi đè
+end
+deactivate Viewer
+@enduml

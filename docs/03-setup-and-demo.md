@@ -7,33 +7,29 @@ Sao chép `.env.example` và `apps/api/.env.example` khi phát triển cục b�
 | Biến môi trường | Mặc định | Mô tả |
 | --- | --- | --- |
 | `BOOTSTRAP_ORG_NAME` | `Công ty Cổ phần Verune Việt Nam` | Tên doanh nghiệp tự động khởi tạo khi DB trống |
-| `BOOTSTRAP_ORG_TAX_CODE` | `0109998888` | Mã số thuế doanh nghiệp (dùng đối chiếu MST bên mua) |
+| `BOOTSTRAP_ORG_TAX_CODE` | `0109998888` | Mã số thuế doanh nghiệp (đối chiếu MST bên mua) |
 | `BOOTSTRAP_ADMIN_EMAIL` | `admin@verune.vn` | Email Quản trị viên khởi tạo lần đầu |
-| `BOOTSTRAP_ADMIN_PASSWORD` | `VeruneAdmin@2026` | Mật khẩu Quản trị viên ban đầu (nên đổi ngay trên production) |
-| `DEMO_MODE` | `false` (`true` trong Docker Compose) | Khi `true`, tự động seed thêm tài khoản Kế toán/NCC, 2 nhà cung cấp, 1 MST watchlist và 3 khoản chi mẫu |
-| `API_DATABASE_URL` | — | Chuỗi kết nối PostgreSQL 17 |
-| `REDIS_URL` | — | URL Redis cho hàng đợi trích xuất (để trống sẽ tự dùng worker in-process) |
-| `API_AGENT_SERVICE_URL` | `http://127.0.0.1:8090` | Địa chỉ dịch vụ Python OCR & Fraud Shield |
-
-## Khởi tạo doanh nghiệp tự động (Idempotent Bootstrap)
-
-Mỗi khi API khởi động (ngoài môi trường test), `EnterpriseBootstrapService` tự động:
-1. Tái sử dụng doanh nghiệp chính nếu đã tồn tại trong bảng `organizations`, hoặc tạo mới từ `BOOTSTRAP_ORG_*`.
-2. Tạo tài khoản Quản trị viên ban đầu nếu doanh nghiệp chưa có `admin`.
-3. Nếu `DEMO_MODE=true`, khởi tạo thêm dữ liệu mẫu idempotent mà không ghi đè dữ liệu hiện có.
+| `BOOTSTRAP_ADMIN_PASSWORD` | `VeruneAdmin@2026` | Mật khẩu Quản trị viên ban đầu (đổi ngay trên production) |
+| `DEMO_MODE` | `false` (`true` ở môi trường demo) | Khi `true`, seed thêm dữ liệu mẫu idempotent |
+| `API_DATABASE_URL` | — | Chuỗi kết nối PostgreSQL 17 (chứa cả hàng đợi `FOR UPDATE SKIP LOCKED`) |
+| `API_AGENT_SERVICE_URL` | `http://127.0.0.1:8090` | Địa chỉ dịch vụ Python FastAPI OCR & Fraud Shield |
+| `API_AGENT_SERVICE_SECRET` / `AGENT_INTERNAL_SECRET` | — | Khóa xác thực nội bộ bắt buộc (fail-closed) giữa API và Agent |
+| `AGENT_LLM_MODE` | `auto` | `auto` (Smart-Skip + failover LLM) hoặc `deterministic` (tắt LLM ngoài) |
 
 ## Trải nghiệm Sandbox `#demo`
 
-Truy cập `/#demo` (hoặc nhấn **"Trải nghiệm OCR & Fraud Shield (Demo)"** tại màn hình đăng nhập) để chạy thử trực tiếp trên 4 mẫu hóa đơn:
-1. `SAMPLE_CLEAN_XML` — Hóa đơn XML NĐ123 có chữ ký số, khớp chuẩn 8/8 trường.
-2. `SAMPLE_AMOUNT_MISMATCH_PDF` — Hóa đơn PDF lệch tổng tiền thanh toán so với dự kiến.
-3. `SAMPLE_MISSING_SIG_XML` — Hóa đơn XML thiếu thẻ `<DSCKS>`, kích hoạt cảnh báo Fraud Shield.
-4. `SAMPLE_RISKY_MST_SCAN` — Ảnh scan PNG mang MST nằm trong Watchlist rủi ro (`0312345679`).
+Truy cập `/#demo` để trải nghiệm 2 tính năng song song:
+1. **Phòng Lab Quét Tài Liệu Interactive Scan Viewer (`52% / 48%`)**: Kéo thả hóa đơn XML/PDF/ảnh thật hoặc chọn 1 trong 4 mẫu NĐ123 — di chuột vào bất kỳ trường nào để xem tia quét & **dây nối SVG Cubic Bezier 2 chiều** chỉ đúng vị trí trên chứng từ:
+   - `SAMPLE_CLEAN_XML` — Hóa đơn XML NĐ123 có chữ ký số, khớp chuẩn 8/8 trường.
+   - `SAMPLE_AMOUNT_MISMATCH_PDF` — Hóa đơn PDF lệch tổng tiền `+1.650.000đ` với khung tọa độ 8/8.
+   - `SAMPLE_MISSING_SIG_XML` — Hóa đơn XML thiếu thẻ `<DSCKS>` & sai công thức VAT.
+   - `SAMPLE_RISKY_MST_SCAN` — Ảnh scan PNG mang MST sai mod-11 & thuộc Watchlist (`0312345679`).
+2. **Tạo tài khoản Sandbox 1 chạm**: Khởi tạo tức thì tổ chức cô lập kèm 3 vai trò (Admin / Kế toán / NCC), 2 nhà cung cấp, 1 MST Watchlist và **6 hồ sơ mẫu đủ trạng thái** (`EXP-2026-1001..1006`, bao gồm PDF có tọa độ Bounding Box sẵn tại `EXP-2026-1003` và XML có chữ ký số tại `EXP-2026-1001`).
 
 ## Quy trình CI/CD trên nhánh `main`
 
-- Workflow `.github/workflows/ci-cd.yml` chỉ kích hoạt trên push vào `main` (hoặc chạy thủ công `workflow_dispatch`):
-  1. `node-ci`: Lint, kiểm tra ranh giới kiến trúc, Build, Tooling tests, Security Audit, Web Vitest, PG17 migration `0001..0003` và API unit/integration tests.
-  2. `python-ci`: Cài Tesseract (`vie+eng`) và chạy toàn bộ `pytest` cho XML Parser, OCR Extractor và Fraud Shield.
-  3. `deploy`: Deploy song song `agent-service` + `api` lên Railway, đợi `/health/ready`, deploy Frontend lên Vercel production và chạy smoke test kiểm tra 4 mẫu demo, CORS và bảo mật route.
-- Workflow `.github/workflows/e2e.yml`: Chạy Playwright Chromium E2E & Axe WCAG AA theo yêu cầu thủ công (`workflow_dispatch`).
+- Mọi thay đổi phát triển & kiểm thử trên `develop` trước, sau đó merge `--no-ff` vào `main`.
+- Workflow `.github/workflows/ci-cd.yml` tự động thực thi:
+  1. `node-ci`: Lint, kiểm tra ranh giới kiến trúc (Web 131 files + API 69 files), Build, Tooling tests (13/13), Security Audit (0 high/critical), Web Vitest (82/82), PG17 migration `0001→0006` và API unit/integration tests.
+  2. `python-ci`: Cài Tesseract (`vie+eng`), chạy toàn bộ `pytest` và cổng chất lượng **`python -m app.reconciliation.benchmark --strict`** (`Field Accuracy ≥ 95%`, `BBox Coverage ≥ 90%`, `Fraud F1 = 100%`, `p95 < 2.500ms`).
+  3. `deploy`: Deploy song song `agent-service` + `api` lên Railway (tự chạy migration `0006`), đợi `/health/ready`, deploy Frontend lên Vercel Production và chạy smoke test.

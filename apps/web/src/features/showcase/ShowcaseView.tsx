@@ -651,6 +651,7 @@ export function ShowcaseView({
 
               <FileDropzone
                 compact
+                darkSurface
                 data-testid="demo-upload-dropzone"
                 file={uploadedFile}
                 loading={runningId === 'user-upload'}
@@ -736,6 +737,7 @@ export function ShowcaseView({
                 <div className="dark relative z-10 min-w-0 rounded-2xl border border-white/10 bg-[#061317] p-3 text-foreground">
                   {viewerFilename ? (
                     <DocumentScanViewer
+                      darkSurface
                       filename={viewerFilename}
                       mimeType={viewerMime}
                       fileUrl={viewerUrl}

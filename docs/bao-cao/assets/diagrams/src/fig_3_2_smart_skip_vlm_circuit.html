@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hình 3.2 - Cổng Smart-Skip VLM, Targeted Repair & Circuit Breaker 120s</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #FFFFFF;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #0F172A;
+    width: 1380px;
+  }
+  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 2.5px solid #0F2B5B; padding-bottom: 11px; margin-bottom: 18px;
+  }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
+  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 12px; color: #475569; margin-top: 3px; }
+  .meta-pill {
+    font-size: 10.5px; font-weight: 700; color: #B45309; background: #FFFBEB;
+    border: 1.2px solid #D97706; border-radius: 999px; padding: 4px 12px;
+  }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+
+  /* Main Flow Layout */
+  .top-row {
+    display: grid;
+    grid-template-columns: 235px 38px 290px 44px 1fr;
+    align-items: center;
+    gap: 0;
+  }
+  .node {
+    border-radius: 9px;
+    padding: 11px 13px;
+    background: #FFFFFF;
+    border: 1.6px solid #CBD5E1;
+    box-shadow: 0 1px 3px rgba(15,43,91,0.06);
+  }
+  .n-navy { border-color: #0F2B5B; border-top: 4px solid #0F2B5B; background: #F4F7FC; }
+  .n-emerald { border-color: #047857; border-top: 4px solid #047857; background: #ECFDF5; }
+  .n-amber { border-color: #D97706; border-top: 4px solid #D97706; background: #FFFBEB; }
+  .n-teal { border-color: #0E7490; border-top: 4px solid #0E7490; background: #F0FAFC; }
+  .n-crimson { border-color: #DC2626; border-top: 4px solid #DC2626; background: #FEF2F2; }
+
+  .node-tag {
+    display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 2px 7px; border-radius: 4px; color: #FFFFFF; margin-bottom: 5px;
+  }
+  .t-navy { background: #0F2B5B; }
+  .t-em { background: #047857; }
+  .t-am { background: #D97706; }
+  .t-te { background: #0E7490; }
+  .t-cr { background: #DC2626; }
+
+  .node h3 { font-size: 12.6px; font-weight: 800; color: #0F2B5B; margin-bottom: 4px; }
+  .node p { font-size: 10.6px; color: #334155; line-height: 1.42; }
+
+  /* Decision Gate */
+  .gate {
+    background: #FFFBEB;
+    border: 2px solid #D97706;
+    border-radius: 10px;
+    padding: 12px 13px;
+    text-align: center;
+  }
+  .gate h3 { font-size: 12px; font-weight: 800; color: #92400E; margin-bottom: 4px; }
+  .gate code {
+    display: block; font-size: 10px; background: #FFFFFF; border: 1px solid #FCD34D;
+    border-radius: 5px; padding: 3px 6px; color: #0F2B5B; margin: 5px 0; font-weight: 700;
+  }
+  .gate span { font-size: 10.2px; color: #475569; }
+
+  .h-arrow { position: relative; height: 2.2px; background: #0E7490; margin: 0 5px; }
+  .h-arrow::after {
+    content: ""; position: absolute; right: -2px; top: -4.5px;
+    border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent;
+    border-left: 8px solid #0E7490;
+  }
+  .h-arrow-em { background: #047857; }
+  .h-arrow-em::after { border-left-color: #047857; }
+  .h-arrow-am { background: #D97706; }
+  .h-arrow-am::after { border-left-color: #D97706; }
+
+  /* Smart Skip KPI highlight */
+  .skip-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+  }
+  .kpi-big {
+    text-align: center;
+    background: #047857;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 9px 14px;
+    min-width: 140px;
+  }
+  .kpi-big .num { font-size: 22px; font-weight: 900; line-height: 1.05; }
+  .kpi-big .lbl { font-size: 9.8px; font-weight: 600; opacity: 0.92; margin-top: 2px; }
+
+  /* Connector from Gate down to Slow Repair Path */
+  .mid-conn {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    padding-left: 390px;
+    position: relative;
+  }
+
+  /* Slow Path Container */
+  .repair-wrap {
+    border: 1.8px solid #D97706;
+    border-radius: 12px;
+    padding: 14px 16px 15px;
+    background: #FFFDF7;
+  }
+  .repair-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 11px; padding-bottom: 7px; border-bottom: 1px dashed #F59E0B;
+  }
+  .repair-head b { font-size: 13px; color: #92400E; }
+
+  .repair-flow {
+    display: grid;
+    grid-template-columns: 185px 28px 205px 28px 1fr 28px 215px;
+    align-items: stretch;
+  }
+  .center-arr { display: flex; align-items: center; }
+  .center-arr .h-arrow { width: 100%; }
+
+  /* Circuit Breaker Panel */
+  .cb-panel {
+    border: 1.6px solid #DC2626;
+    border-radius: 9px;
+    padding: 10px 11px;
+    background: #FFFFFF;
+  }
+  .cb-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  }
+  .cb-head b { font-size: 11.6px; color: #991B1B; }
+  .cb-chain {
+    display: grid;
+    grid-template-columns: 1fr 16px 1fr 16px 1fr 16px 1fr;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .prov {
+    border: 1.2px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 6px 5px;
+    text-align: center;
+    background: #F8FAFC;
+  }
+  .prov-1 { border-color: #0E7490; background: #ECFEFF; }
+  .prov-2 { border-color: #0E7490; background: #F0FAFC; }
+  .prov-3 { border-color: #0F2B5B; background: #EFF4FA; }
+  .prov-4 { border-color: #047857; background: #ECFDF5; }
+  .prov b { display: block; font-size: 10.5px; color: #0F2B5B; }
+  .prov span { display: block; font-size: 8.6px; color: #475569; margin-top: 2px; line-height: 1.2; }
+  .tiny-arr { text-align: center; font-weight: 900; color: #DC2626; font-size: 12px; }
+
+  .cb-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .cb-stat {
+    background: #FEF2F2; border: 1px solid #FECACA; border-radius: 5px;
+    padding: 4px 6px; font-size: 9.4px; color: #7F1D1D; text-align: center;
+  }
+  .cb-stat b { display: block; color: #DC2626; font-size: 10.4px; }
+
+  /* State machine miniature */
+  .sm-strip {
+    margin-top: 8px;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 9.8px;
+    font-weight: 700;
+  }
+  .sm-badge { padding: 2px 8px; border-radius: 999px; border: 1.2px solid; }
+  .sm-closed { background: #ECFDF5; color: #047857; border-color: #047857; }
+  .sm-open { background: #FEF2F2; color: #DC2626; border-color: #DC2626; }
+
+  /* Bottom Output & Telemetry Merge */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1.35fr 38px 1fr;
+    align-items: center;
+    margin-top: 14px;
+  }
+  .out-navy {
+    background: #0F2B5B; color: #FFFFFF; border-radius: 9px; padding: 11px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .out-navy > div > b { font-size: 12.6px; display: block; margin-bottom: 3px; }
+  .out-navy > div > span { font-size: 10.3px; color: #CBD5E1; }
+  .out-tags { display: flex; gap: 6px; flex-shrink: 0; margin-left: 12px; }
+  .out-tag {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 5px; padding: 4px 9px; font-size: 9.8px; font-weight: 700; white-space: nowrap;
+  }
+  .telemetry-box {
+    background: #F0FAFC; border: 1.6px solid #0E7490; border-radius: 9px;
+    padding: 10px 14px;
+  }
+  .telemetry-box > b { color: #0F2B5B; font-size: 12px; display: block; margin-bottom: 3px; }
+  .telemetry-box p { font-size: 10.2px; color: #334155; line-height: 1.38; }
+
+  .footer {
+    margin-top: 13px; padding-top: 8px; border-top: 1px solid #CBD5E1;
+    display: flex; justify-content: space-between; font-size: 10px; color: #64748B;
+  }
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 3 • Cơ chế dự phòng &amp; tối ưu chi phí LLM (document_extractor.py &amp; llm_client.py)</div>
+      <div class="title">Cổng Smart-Skip VLM, Sửa lỗi Có mục tiêu &amp; Ngắt mạch 120s (Circuit Breaker)</div>
+      <div class="subtitle">Chỉ gọi VLM/LLM cho đúng các trường thiếu hoặc độ tin cậy &lt; 0.85; bảo vệ dữ liệu regex chuẩn &ge; 0.90 và tự động chuyển mạch dự phòng</div>
+    </div>
+    <div class="meta-pill mono">Threshold 0.85 • Lock 0.90 • CB 120s</div>
+  </div>
+
+  <!-- Row 1: Fast Path (Smart Skip) -->
+  <div class="top-row">
+    <div class="node n-navy">
+      <span class="node-tag t-navy">Đầu vào từ Hình 3.1</span>
+      <h3>8 trường lõi &amp; độ tin cậy</h3>
+      <p><span class="mono">invoiceNumber, invoiceSeries, issueDate, sellerTaxCode, buyerTaxCode, subtotalVnd, vatAmountVnd, totalVnd</span> kèm <span class="mono">fieldConfidences</span>.</p>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="gate">
+      <h3>◆ Cổng kiểm tra Smart-Skip</h3>
+      <code class="mono">_missing_or_low_confidence_keys()</code>
+      <span>Kiểm tra từng trường trong 8 trường lõi:<br>thiếu giá trị hoặc <b>conf &lt; 0.85</b>?</span>
+    </div>
+    <div class="h-arrow h-arrow-em"></div>
+    <div class="node n-emerald skip-card">
+      <div>
+        <span class="node-tag t-em">Nhánh nhanh • Tất cả 8/8 trường &ge; 0.85</span>
+        <h3>Smart Skip — Bỏ qua hoàn toàn LLM/VLM</h3>
+        <p>Độ tin cậy đạt chuẩn tất định → trả kết quả ngay lập tức với <b>0 chi phí API bên ngoài</b>, không gửi ảnh hóa đơn ra khỏi hạ tầng, đánh dấu <span class="mono">smartSkipped=true</span>.</p>
+      </div>
+      <div class="kpi-big">
+        <div class="num">100.0%</div>
+        <div class="lbl">Smart Skip Rate<br>(Benchmark 12 ca)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connector down from gate to repair path -->
+  <div style="position:relative;height:44px;">
+    <svg width="1316" height="44" viewBox="0 0 1316 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Vertical from Gate center (235+38+145=418) down to Repair Box -->
+      <line x1="418" y1="0" x2="418" y2="38" stroke="#D97706" stroke-width="2.4"/>
+      <polygon points="412,35 424,35 418,43" fill="#D97706"/>
+      <rect x="430" y="10" width="298" height="22" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/>
+      <text x="579" y="24.5" text-anchor="middle" font-size="10.2" font-weight="700" fill="#B45309">CÓ: thiếu trường hoặc conf &lt; 0.85 (missing_keys &gt; 0)</text>
+      <!-- Dashed emerald bypass on far right from Smart Skip down to Output -->
+      <line x1="1205" y1="0" x2="1205" y2="44" stroke="#047857" stroke-width="2" stroke-dasharray="5,3"/>
+      <rect x="1080" y="10" width="114" height="20" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="1"/>
+      <text x="1137" y="23.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">0 LLM cost → Output</text>
+    </svg>
+  </div>
+
+  <!-- Slow Path: Targeted Repair + Circuit Breaker -->
+  <div class="repair-wrap">
+    <div class="repair-head">
+      <div>
+        <span class="node-tag t-am" style="margin:0 8px 0 0;">Nhánh chậm • Targeted Repair</span>
+        <b>Sửa lỗi có mục tiêu với VLM/LLM đa nhà cung cấp &amp; Bảo vệ Ngắt mạch 120s</b>
+      </div>
+      <span class="mono" style="font-size:10px;color:#92400E;font-weight:700;">Chỉ chạy khi AGENT_LLM_MODE=auto &amp; có API Key</span>
+    </div>
+
+    <div class="repair-flow">
+      <!-- Step 1: Downscale -->
+      <div class="node n-amber">
+        <span class="node-tag t-am">Bước 1 • Nén ảnh</span>
+        <h3>Downscale JPEG</h3>
+        <p><span class="mono">_downscale_image_for_vlm()</span>: xoay EXIF, thu gọn cạnh dài tối đa <b>1280 px</b>, mã hóa <b>JPEG (quality=82)</b> tối ưu băng thông &amp; độ trễ upload.</p>
+      </div>
+      <div class="center-arr"><div class="h-arrow h-arrow-am"></div></div>
+
+      <!-- Step 2: Targeted Prompt -->
+      <div class="node n-teal">
+        <span class="node-tag t-te">Bước 2 • Prompt hẹp</span>
+        <h3>Targeted Repair Prompt</h3>
+        <p>CHỈ yêu cầu LLM trả về JSON cho tập con <span class="mono">missing_or_low_keys</span> kèm OCR text (tối đa 4.000 ký tự). Không yêu cầu trích xuất lại toàn bộ hóa đơn.</p>
+      </div>
+      <div class="center-arr"><div class="h-arrow h-arrow-am"></div></div>
+
+      <!-- Step 3: Per-Provider Circuit Breaker -->
+      <div class="cb-panel">
+        <div class="cb-head">
+          <b>Bước 3 • Per-Provider Circuit Breaker (<span class="mono">ReconciliationLlmClient</span>)</b>
+          <span class="node-tag t-cr" style="margin:0;">HTTP Pool: 10 max / 5 keepalive</span>
+        </div>
+        <div class="cb-chain">
+          <div class="prov prov-1">
+            <b>1. Beeknoee</b>
+            <span class="mono">bee/gpt-6-luna</span>
+            <span>Primary</span>
+          </div>
+          <div class="tiny-arr">→</div>
+          <div class="prov prov-2">
+            <b>2. OpenRouter</b>
+            <span class="mono">deepseek-v4-flash</span>
+            <span>Fallback #1</span>
+          </div>
+          <div class="tiny-arr">→</div>
+          <div class="prov prov-3">
+            <b>3. OpenAI</b>
+            <span class="mono">gpt-4o-mini</span>
+            <span>Fallback #2</span>
+          </div>
+          <div class="tiny-arr">→</div>
+          <div class="prov prov-4">
+            <b>4. Deterministic</b>
+            <span>Trả nguyên kết quả</span>
+            <span>Regex/OCR</span>
+          </div>
+        </div>
+        <div class="cb-meta">
+          <div class="cb-stat"><b>Ngắt sau 2 lỗi</b>HTTP 429 / &ge;500 / timeout</div>
+          <div class="cb-stat"><b>Cooldown 120s</b>Tự bỏ qua khi mạch OPEN</div>
+          <div class="cb-stat"><b>6s / 9s Budget</b>Timeout mỗi gọi / tổng lượt</div>
+        </div>
+        <div class="sm-strip">
+          <span class="sm-badge sm-closed">CLOSED (0–1 lỗi)</span>
+          <span>— 2 lỗi liên tiếp →</span>
+          <span class="sm-badge sm-open">OPEN (120s bỏ qua)</span>
+          <span>— hết 120s &amp; gọi OK →</span>
+          <span class="sm-badge sm-closed">CLOSED (reset = 0)</span>
+        </div>
+      </div>
+
+      <div class="center-arr"><div class="h-arrow"></div></div>
+
+      <!-- Step 4: Lock & Post-validate -->
+      <div class="node n-navy">
+        <span class="node-tag t-navy">Bước 4 • Khóa an toàn</span>
+        <h3>Lock Regex &amp; Hậu kiểm</h3>
+        <p>• <b>Khóa bảo vệ:</b> Cấm ghi đè trường regex đạt <span class="mono">&ge; 0.90</span>.<br>
+           • <b>Hậu kiểm định dạng:</b> ISO date <span class="mono">YYYY-MM-DD</span>, số tiền VND nguyên <span class="mono">&ge; 0</span>, MST <span class="mono">10</span> hoặc <span class="mono">10-3</span> chữ số (ưu tiên MST đúng mod-11).<br>
+           • Gán lại Union BBox nếu LLM bổ sung trường mới.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Merge arrow down -->
+  <div style="position:relative;height:28px;">
+    <svg width="1316" height="28" viewBox="0 0 1316 28" fill="none">
+      <line x1="658" y1="0" x2="658" y2="21" stroke="#0F2B5B" stroke-width="2.2"/>
+      <polygon points="652,18 664,18 658,27" fill="#0F2B5B"/>
+      <line x1="1205" y1="0" x2="1205" y2="21" stroke="#047857" stroke-width="2" stroke-dasharray="5,3"/>
+      <polygon points="1199,18 1211,18 1205,27" fill="#047857"/>
+    </svg>
+  </div>
+
+  <!-- Output + Telemetry -->
+  <div class="bottom-row">
+    <div class="out-navy">
+      <div>
+        <b>Đầu ra cuối cùng • Chuyển tới Đối soát &amp; Lá chắn Gian lận (Hình 3.3)</b>
+        <span>Đầy đủ 8 trường lõi, bảng <span class="mono">fieldConfidences</span>, nguồn <span class="mono">extractionProvider</span> (vd: <span class="mono">tesseract_ocr+beeknoee</span>) &amp; <span class="mono">warnings[]</span></span>
+      </div>
+      <div class="out-tags mono">
+        <span class="out-tag">Zero Hallucination</span>
+        <span class="out-tag">Always Available</span>
+      </div>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="telemetry-box">
+      <b>Ghi vết <span class="mono">AgentTelemetry</span> Ring Buffer</b>
+      <p>Lưu thread-safe <b>200 mẫu độ trễ</b> (tách theo XML / PDF Vector / PDF Scan / Image), <b>30 trace gần nhất</b>, bộ đếm <span class="mono">cacheHits, smartSkips, llmCalls, llmSuccesses</span> &amp; trạng thái Circuit Breaker phục vụ Admin Monitor (<span class="mono">/internal/v1/monitor/metrics</span>).</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>Hình 3.2.</b> Kiến trúc cổng Smart-Skip VLM, Targeted Repair và Circuit Breaker 120s đa nhà cung cấp.</span>
+    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>

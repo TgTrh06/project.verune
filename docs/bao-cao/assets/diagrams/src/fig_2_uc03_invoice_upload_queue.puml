@@ -1,0 +1,91 @@
+@startuml fig_2_uc03_invoice_upload_queue
+!include theme.puml
+skinparam dpi 110
+autonumber "<b>[00]</b>"
+
+title Hình 2.5 — Biểu đồ tuần tự UC03: Nộp hóa đơn đa phiên bản (v1→v2) & Hàng đợi PostgreSQL SKIP LOCKED
+
+actor "Nhà cung cấp / Kế toán" as Uploader
+participant "Next.js Web UI" as Web
+participant "ExpensesController" as Ctrl
+participant "ExpensesService" as Svc
+participant "DocumentStorage\n(S3 / Local)" as Storage
+participant "ExtractionQueueService\n(Lease 90s, Concurrency 2)" as Queue
+database "PostgreSQL 17\n(expenses, expense_invoices,\nextraction_jobs, notifications)" as DB
+participant "HttpExpenseAgentClient\n(FastAPI :8000)" as Agent
+participant "NotificationEvents\n(SSE)" as SSE
+
+Uploader -> Web : Chọn tệp hóa đơn (XML / PDF / JPG / PNG ≤ 25MB)
+activate Web
+Web -> Ctrl : POST /api/v1/expenses/:id/invoices/upload (multipart)
+activate Ctrl
+Ctrl -> Svc : uploadMultipartInvoice(actor, expenseId, file)
+activate Svc
+Svc -> Svc : Kiểm tra rate limit (30/p), MIME\n& Magic Bytes (%PDF-, PNG, JPEG, XML)
+Svc -> Storage : putObject(orgId, scope, filename, buffer)
+activate Storage
+Storage --> Svc : { storageKey, sha256, byteSize, storageBackend }
+deactivate Storage
+
+Svc -> DB : createInvoiceVersion() — v1 → v2\n(version = MAX+1, đánh dấu is_active=true)
+activate DB
+DB --> Svc : ExpenseInvoiceEntity
+deactivate DB
+
+Svc -> DB : UPDATE expenses SET active_invoice_id, status='processing'\nINSERT extraction_jobs (status='queued', max_attempts=3)
+activate DB
+DB --> Svc : job (id)
+deactivate DB
+
+Svc -> Queue : enqueue(orgId, expenseId, invoiceId, jobId)
+activate Queue
+Queue --> Svc : pg:job_xxx (kích drainPostgresQueue)
+deactivate Queue
+
+Svc -> DB : appendAuditEvent('expense.invoice_uploaded')
+Svc ->> SSE : publish('INVOICE_UPLOADED', priority='important')
+Svc --> Ctrl : { invoice, job }
+deactivate Svc
+Ctrl --> Web : 202 Accepted { invoice, job }
+deactivate Ctrl
+Web --> Uploader : Hiển thị v2 đang xử lý trích xuất (processing)
+deactivate Web
+
+== Xử lý nền bền vững: Lease Queue FOR UPDATE SKIP LOCKED ==
+Queue -> DB : SELECT ... FROM extraction_jobs\nWHERE queued OR expired\nFOR UPDATE SKIP LOCKED (90s)
+activate Queue
+activate DB
+DB --> Queue : claimed jobs (tối đa 2 đồng thời)
+deactivate DB
+
+Queue -> Svc : processExtractionJob(payload)
+activate Svc
+loop Thử lại tối đa 3 lần (attempt = 1 → maxAttempts=3)
+  Svc -> DB : UPDATE extraction_jobs SET\nstatus = (attempt==1 ? 'processing' : 'retrying'), attempts=attempt
+  Svc -> Storage : getObject(storageKey, storageBackend)
+  activate Storage
+  Storage --> Svc : raw bytes
+  deactivate Storage
+  Svc -> Agent : extract() + match(runFraudShield=true)
+  activate Agent
+  alt Agent phản hồi thành công
+    Agent --> Svc : 8 trường + boundingBoxes + mismatchReasons + fraudFindings
+    deactivate Agent
+    Svc -> DB : UPDATE expense_invoices (extracted_fields, bounding_boxes,\nmatch_status, fraud_findings)
+    Svc -> DB : UPDATE expenses SET status = matched | mismatch
+    Svc -> DB : UPDATE extraction_jobs SET status='completed', locked_until=NULL
+    Svc ->> SSE : publish('EXTRACTION_COMPLETED', fraudCount, priority='important')
+  else Lỗi kết nối / timeout
+    Agent --> Svc : HTTP 5xx / Timeout
+    Svc -> Svc : Chờ backoff (retryBaseMs × attempt) trước lần thử tiếp theo
+  end
+end
+
+alt Thất bại sau cả 3 lần thử
+  Svc -> DB : UPDATE extraction_jobs\n(status='failed', last_error)
+  Svc -> DB : UPDATE expenses\nSET status='failed'
+  Svc ->> SSE : publish('EXTRACTION_FAILED',\npriority='important')
+end
+deactivate Svc
+deactivate Queue
+@enduml

@@ -1,0 +1,125 @@
+@startuml fig_2_uc01_auth_otp
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Hình 2.3 — Biểu đồ tuần tự UC01: Xác thực phiên (Cookie + CSRF) & Quên mật khẩu OTP 6 chữ số
+
+actor "Người dùng\n(Admin / Kế toán / NCC)" as User
+participant "Next.js Web UI" as Web
+participant "IdentityController\n(/api/v1/auth/*)" as Ctrl
+participant "IdentityService" as Svc
+database "PostgreSQL 17\n(users, sessions,\npassword_reset_codes)" as DB
+participant "IdentityMailer\n(Email OTP)" as Mailer
+
+== Luồng A: Khởi tạo phiên CSRF & Đăng nhập ==
+User -> Web : Truy cập trang đăng nhập
+activate Web
+Web -> Ctrl : GET /api/v1/auth/session
+activate Ctrl
+Ctrl -> Svc : issue() phiên ẩn danh + csrfToken
+activate Svc
+Svc -> DB : INSERT sessions (token_hash, user_id=NULL, csrf_token)
+activate DB
+DB --> Svc : OK
+deactivate DB
+Svc --> Ctrl : session + csrfToken
+deactivate Svc
+Ctrl --> Web : 200 OK (Set-Cookie: HttpOnly; SameSite=Lax)\n+ csrfToken
+deactivate Ctrl
+
+User -> Web : Nhập email, mật khẩu & bấm Đăng nhập
+Web -> Ctrl : POST /api/v1/auth/login (X-CSRF-Token)
+activate Ctrl
+Ctrl -> Ctrl : limit(req) & kiểm tra CSRF + Origin
+Ctrl -> Svc : login(email, password)
+activate Svc
+Svc -> DB : findAccount(email)
+activate DB
+DB --> Svc : AccountRecord (hoặc null)
+deactivate DB
+Svc -> Svc : verifyPassword() (chạy dummy hash nếu không tồn tại)
+alt Xác thực thành công & status = 'active'
+  Svc --> Ctrl : AccountIdentity
+  deactivate Svc
+  Ctrl -> DB : Lưu phiên đã xác thực (TTL 7 ngày)
+  activate DB
+  DB --> Ctrl : OK
+  deactivate DB
+  Ctrl --> Web : 200 OK (HttpOnly Cookie + csrfToken + account)
+  Web --> User : Điều hướng vào không gian làm việc theo vai trò
+else Sai thông tin hoặc tài khoản bị khóa
+  Ctrl --> Web : 401 UNAUTHENTICATED
+  Web --> User : Hiển thị thông báo lỗi an toàn
+end
+deactivate Ctrl
+deactivate Web
+
+== Luồng B: Quên mật khẩu OTP 6 chữ số & Thu hồi toàn bộ phiên ==
+User -> Web : Gửi yêu cầu quên mật khẩu (email)
+activate Web
+Web -> Ctrl : POST /api/v1/auth/forgot-password (X-CSRF-Token)
+activate Ctrl
+Ctrl -> Svc : requestPasswordReset(email)
+activate Svc
+Svc -> DB : findLatestPasswordResetCode(userId)
+activate DB
+DB --> Svc : latestCode (hoặc null)
+deactivate DB
+alt Đang trong thời gian chờ (cooldown < 60 giây)
+  Svc --> Ctrl : { ok: true, cooldownSeconds còn lại }
+  Ctrl --> Web : 200 OK (không lộ trạng thái email)
+else Hợp lệ để phát hành OTP mới
+  Svc -> Svc : Sinh OTP 6 số, băm otp:userId:code (TTL 15p, max 5 lần)
+  Svc -> DB : INSERT password_reset_codes
+  activate DB
+  DB --> Svc : OK
+  deactivate DB
+  Svc ->> Mailer : send(email OTP 6 chữ số)
+  Svc --> Ctrl : { ok: true, cooldownSeconds: 60, expiresInMinutes: 15 }
+  Ctrl --> Web : 200 OK
+end
+deactivate Svc
+deactivate Ctrl
+
+User -> Web : Nhập mã OTP 6 chữ số
+Web -> Ctrl : POST /api/v1/auth/verify-reset-code
+activate Ctrl
+Ctrl -> Svc : verifyPasswordResetCode(email, code)
+activate Svc
+alt OTP sai hoặc hết hạn / quá 5 lần
+  Svc -> DB : incrementPasswordResetAttempts()\n(đủ 5 lần -> consumePasswordResetCode)
+  activate DB
+  DB --> Svc : attempts
+  deactivate DB
+  Svc --> Ctrl : { valid: false, reason, remainingAttempts }
+  Ctrl --> Web : 400 Bad Request
+  Web --> User : Báo lỗi & số lần thử còn lại
+else OTP hợp lệ
+  Svc -> DB : markPasswordResetCodeVerified(resetTokenHash, TTL 10p)
+  activate DB
+  DB --> Svc : OK
+  deactivate DB
+  Svc --> Ctrl : { valid: true, resetToken, expiresInMinutes: 10 }
+  Ctrl --> Web : 200 OK (resetToken)
+  deactivate Svc
+  deactivate Ctrl
+
+  User -> Web : Nhập mật khẩu mới
+  Web -> Ctrl : POST /api/v1/auth/reset-password (resetToken, newPassword)
+  activate Ctrl
+  Ctrl -> Svc : resetPasswordWithToken(...)
+  activate Svc
+  Svc -> DB : consumePasswordResetCode() & updateUserPasswordHash()
+  Svc -> DB : revokeUserSessions(userId) — thu hồi toàn bộ phiên cũ
+  activate DB
+  DB --> Svc : OK
+  deactivate DB
+  Svc --> Ctrl : OK
+  deactivate Svc
+  Ctrl --> Web : 200 OK { ok: true }
+  deactivate Ctrl
+  Web --> User : Yêu cầu đăng nhập lại bằng mật khẩu mới
+end
+deactivate Web
+@enduml

@@ -1,0 +1,88 @@
+@startuml fig_2_uc09_audit_monitor
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Hình 2.11 — Biểu đồ tuần tự UC09: Xác minh chuỗi băm SHA-256 Audit & AI Monitor / Benchmark 12 ca
+
+actor "Quản trị viên\n(Admin)" as Admin
+participant "Trang Audit & AI Monitor\n(Next.js Web UI)" as Web
+participant "VendorsAuditController\n(/api/v1/*)" as Ctrl
+participant "ExpensesService" as Svc
+participant "HashChain\n(SHA-256)" as Hash
+database "PostgreSQL 17\n(audit_events,\nexpense_invoices,\nextraction_jobs)" as DB
+participant "HttpExpenseAgentClient\n→ Python AI Agent" as Agent
+
+== Luồng A: Xác minh tính toàn vẹn chuỗi băm Audit SHA-256 ==
+Admin -> Web : Bấm "Xác minh chuỗi băm"
+activate Web
+Web -> Ctrl : POST /api/v1/audit-events/verify
+activate Ctrl
+Ctrl -> Svc : verifyAuditChain(actor) (chỉ role='admin')
+activate Svc
+Svc -> DB : listAllAuditEventsAsc(orgId) ORDER BY seq ASC
+activate DB
+DB --> Svc : AuditEventEntity[]
+deactivate DB
+
+Svc -> Hash : verifyAuditEventChain(events)
+activate Hash
+loop Với từng bản ghi (index = 0..n-1)
+  Hash -> Hash : Kiểm tra seq == index+1 & prevHash == expectedPrev\n(genesis = 64 ký tự '0')
+  Hash -> Hash : Tính lại SHA-256(canonicalJson(event))\nso sánh với eventHash
+end
+alt Chuỗi toàn vẹn 100%
+  Hash --> Svc : { valid: true, checkedCount, brokenAtSeq: null, headHash }
+  Svc --> Ctrl : 200 OK (valid = true)
+  Ctrl --> Web : Hiển thị huy hiệu "Chuỗi toàn vẹn" + headHash
+else Phát hiện sửa đổi / xóa / chèn trái phép
+  Hash --> Svc : { valid: false, checkedCount, brokenAtSeq, headHash }
+  Svc --> Ctrl : 200 OK (valid = false)
+  Ctrl --> Web : Cảnh báo đỏ vị trí gãy chuỗi (brokenAtSeq)
+end
+deactivate Hash
+deactivate Svc
+deactivate Ctrl
+deactivate Web
+
+== Luồng B: AI Monitor (chỉ đọc) & Benchmark 12 ca ==
+Admin -> Web : Mở trang Quản trị AI Monitor
+activate Web
+Web -> Ctrl : GET /api/v1/admin/agent/monitor
+activate Ctrl
+Ctrl -> Svc : getAgentMonitor(actor) (chỉ role='admin')
+activate Svc
+par Thu thập số liệu song song
+  Svc -> Agent : GET /internal/v1/monitor/metrics
+  activate Agent
+  Agent --> Svc : latency p50/p95, cache hit, smart-skip,\ncircuit breaker, recentTraces
+  deactivate Agent
+else
+  Svc -> DB : getAgentExtractionStats(orgId)
+  activate DB
+  DB --> Svc : firstPassAccuracyPct, overrideCounts,\njobSuccessRatePct, avgJobDurationMs
+  deactivate DB
+end
+Svc --> Ctrl : AgentMonitorMetrics + dbStats
+deactivate Svc
+Ctrl --> Web : 200 OK (chế độ chỉ đọc — Read-Only)
+deactivate Ctrl
+
+opt Chạy kiểm thử đánh giá tự động 12 ca mẫu
+  Admin -> Web : Bấm "Chạy Benchmark 12 ca"
+  Web -> Ctrl : POST /api/v1/admin/agent/benchmark
+  activate Ctrl
+  Ctrl -> Svc : runAgentBenchmark(actor)
+  activate Svc
+  Svc -> Agent : POST /internal/v1/monitor/benchmark
+  activate Agent
+  Agent -> Agent : Chạy 12 ca (XML, Vector,\nScan, Ảnh); chấm Gates:\nAcc≥95%, BBox≥90%,\nFraud F1=1.0, p95≤2.5s
+  Agent --> Svc : BenchmarkReport (gates, byFormat, cases)
+  deactivate Agent
+  Svc --> Ctrl : BenchmarkReport
+  deactivate Svc
+  Ctrl --> Web : 200 OK (báo cáo kết quả từng ca)
+  deactivate Ctrl
+end
+deactivate Web
+@enduml

@@ -1,0 +1,55 @@
+@startuml fig_2_uc06_fraud_shield
+!include theme.puml
+
+title Hình 2.8 — Biểu đồ hoạt động UC06: Đối chiếu 8 trường & 5 luật Fraud Shield luôn bật
+
+|API Service (NestJS)|
+start
+:Thu thập dữ liệu đối soát:\n• 8 trường hiệu lực (extracted + edited)\n• Chi phí dự kiến, MST bên mua/bán\n• Watchlist, danh sách SHA-256 & invoiceKey\n• discountVnd (TTCKTMai), feeVnd (TPhi), hasDigitalSignature;
+
+|Python AI Agent (expense_matcher.py)|
+:Đối chiếu 8 trường lõi theo dung sai\nMIN(tolerancePct%, toleranceVnd);
+note right
+  8 trường: invoiceNumber, invoiceSeries,
+  issueDate, sellerTaxCode, buyerTaxCode,
+  subtotalVnd, vatAmountVnd, totalVnd
+end note
+
+:Kích hoạt **5 luật Fraud Shield luôn bật**\n(runFraudShield = true);
+
+if (1. MST bên bán sai\nkiểm tra mod-11?\n(31,29,23,19,17,13,7,5,3)) then (Sai / nhánh 000)
+  :Ghi nhận **MST_CHECKSUM_INVALID**\n(severity: high);
+else (Hợp lệ)
+endif
+
+if (2. MST bên bán (gốc 10 số)\nnằm trong mst_watchlist?) then (Trùng danh sách)
+  :Ghi nhận **MST_WATCHLIST_HIT**\n(severity: critical);
+else (Không trùng)
+endif
+
+if (3. Sai lệch công thức?\n|sub − disc + fee + VAT − tot| > 2\nVÀ |sub + VAT − tot| > 2) then (Lệch > 2đ)
+  :Ghi nhận **VAT_FORMULA_MISMATCH**\n(severity: high, kèm chiết khấu/phí);
+else (Khớp ≤ 2đ)
+endif
+
+if (4. Hóa đơn XML thiếu\nthẻ chữ ký số <DSCKS>?\n(hasDigitalSignature === false)) then (Thiếu chữ ký)
+  :Ghi nhận **MISSING_DIGITAL_SIGNATURE**\n(severity: high);
+else (Có / không áp dụng)
+endif
+
+if (5. Trùng SHA-256\nHOẶC trùng khóa chuẩn\nMST|KýHiệu|SốHĐ?) then (Trùng lặp)
+  :Ghi nhận **DUPLICATE_INVOICE**\n(severity: critical);
+else (Duy nhất)
+endif
+
+:Kiểm tra cảnh báo tư vấn (advisory warnings):\nMST bán == MST mua, ngày lập tương lai/cũ > 5 năm;
+
+|API Service (NestJS)|
+:Lưu matchStatus, mismatchReasons &\nfraudFindings (JSONB) vào expense_invoices;
+if (Có cảnh báo Fraud Shield?) then (Có)
+  :Hiển thị tại trang Cảnh báo gian lận,\nbắt buộc nhập lý do nếu Admin duyệt;
+else (Sạch)
+  :Đủ điều kiện đề xuất / phê duyệt;
+endif
+stop
+@enduml

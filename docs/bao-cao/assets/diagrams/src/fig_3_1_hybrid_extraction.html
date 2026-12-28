@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hình 3.1 - Pipeline trích xuất tài liệu lai 3 tầng</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #FFFFFF;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #0F172A;
+    width: 1380px;
+  }
+  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 2.5px solid #0F2B5B; padding-bottom: 11px; margin-bottom: 18px;
+  }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
+  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 12px; color: #475569; margin-top: 3px; }
+  .meta-pill {
+    font-size: 10.5px; font-weight: 700; color: #0F2B5B; background: #EFF4FA;
+    border: 1px solid #0F2B5B; border-radius: 999px; padding: 4px 12px;
+  }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+
+  /* Row 1: Ingestion */
+  .top-flow {
+    display: grid;
+    grid-template-columns: 1.05fr 44px 1.25fr 44px 0.95fr;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 12px;
+  }
+  .box {
+    background: #FFFFFF;
+    border: 1.6px solid #0F2B5B;
+    border-radius: 9px;
+    padding: 11px 13px;
+    box-shadow: 0 1px 3px rgba(15,43,91,0.06);
+  }
+  .box-navy { border-top: 4px solid #0F2B5B; background: #F4F7FC; }
+  .box-teal { border-color: #0E7490; border-top: 4px solid #0E7490; background: #F0FAFC; }
+  .box-emerald { border-color: #047857; border-top: 4px solid #047857; background: #ECFDF5; }
+  .box-amber { border-color: #D97706; border-top: 4px solid #D97706; background: #FFFBEB; }
+  .box-title { font-size: 12.5px; font-weight: 800; color: #0F2B5B; margin-bottom: 4px; }
+  .box-body { font-size: 10.7px; color: #334155; line-height: 1.44; }
+  .badge {
+    display: inline-block; font-size: 9.6px; font-weight: 800; padding: 2px 7px;
+    border-radius: 4px; color: #FFFFFF; letter-spacing: 0.03em; margin-bottom: 5px;
+  }
+  .bg-navy { background: #0F2B5B; }
+  .bg-teal { background: #0E7490; }
+  .bg-emerald { background: #047857; }
+  .bg-amber { background: #D97706; }
+
+  .h-arrow {
+    position: relative; height: 2px; background: #0E7490; margin: 0 6px;
+  }
+  .h-arrow::after {
+    content: ""; position: absolute; right: -2px; top: -4.5px;
+    border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent;
+    border-left: 8px solid #0E7490;
+  }
+
+  /* Branch connector SVG */
+  .svg-connector { display: block; width: 100%; height: 42px; }
+
+  /* 3-Tier Branches */
+  .branches {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr 1.4fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .branch {
+    border: 1.6px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 12px 13px;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .br-1 { border-color: #047857; border-top: 5px solid #047857; background: #F7FDF9; }
+  .br-2 { border-color: #0E7490; border-top: 5px solid #0E7490; background: #F4FBFC; }
+  .br-3 { border-color: #D97706; border-top: 5px solid #D97706; background: #FFFCF4; }
+
+  .br-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    padding-bottom: 6px; border-bottom: 1px dashed #CBD5E1;
+  }
+  .br-title { font-size: 13.5px; font-weight: 800; color: #0F2B5B; }
+  .br-sub { font-size: 10.2px; color: #475569; margin-top: 2px; }
+  .conf-pill {
+    font-size: 10.2px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .cp-em { background: #ECFDF5; color: #047857; border: 1.2px solid #047857; }
+  .cp-te { background: #ECFEFF; color: #0E7490; border: 1.2px solid #0E7490; }
+  .cp-am { background: #FFFBEB; color: #B45309; border: 1.2px solid #D97706; }
+
+  .step {
+    background: #FFFFFF;
+    border: 1.1px solid #CBD5E1;
+    border-left: 3.5px solid #0E7490;
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #1E293B;
+  }
+  .step-em { border-left-color: #047857; }
+  .step-am { border-left-color: #D97706; }
+  .step b { color: #0F2B5B; }
+  .step-grid-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  }
+  .br-foot {
+    margin-top: auto;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .bf-em { background: #D1FAE5; color: #065F46; }
+  .bf-te { background: #CFFAFE; color: #155E75; }
+  .bf-am { background: #FEF3C7; color: #92400E; }
+
+  /* Shared Post-Processing */
+  .post-box {
+    border: 1.8px solid #0F2B5B;
+    border-radius: 10px;
+    padding: 13px 16px;
+    background: #F4F7FC;
+  }
+  .post-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .post-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 9px;
+  }
+  .p-card {
+    background: #FFFFFF;
+    border: 1.2px solid #94A3B8;
+    border-top: 3px solid #0F2B5B;
+    border-radius: 7px;
+    padding: 8px 9px;
+  }
+  .p-card-am { border-top-color: #D97706; }
+  .p-card-te { border-top-color: #0E7490; }
+  .p-num {
+    display: inline-block; width: 17px; height: 17px; line-height: 17px;
+    text-align: center; border-radius: 50%; background: #0F2B5B; color: #FFFFFF;
+    font-size: 9.5px; font-weight: 800; margin-right: 4px;
+  }
+  .p-card h4 { font-size: 11px; font-weight: 800; color: #0F2B5B; margin-bottom: 4px; line-height: 1.25; }
+  .p-card p { font-size: 10px; color: #334155; line-height: 1.38; }
+
+  /* Output bar */
+  .output-bar {
+    display: grid;
+    grid-template-columns: 1.5fr 44px 1fr;
+    align-items: center;
+    margin-top: 2px;
+  }
+  .out-card {
+    background: #0F2B5B;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .out-card > div > b { display: block; font-size: 12.4px; margin-bottom: 3px; }
+  .out-card > div > span { font-size: 10.3px; color: #CBD5E1; }
+  .out-chips { display: flex; gap: 6px; }
+  .out-chip {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 5px; padding: 3px 8px; font-size: 9.8px; font-weight: 700; color: #FFFFFF;
+  }
+
+  .cache-hit {
+    background: #ECFDF5; border: 1.5px solid #047857; border-radius: 8px;
+    padding: 9px 12px; font-size: 10.4px; color: #065F46;
+  }
+  .cache-hit > b { display: block; color: #047857; font-size: 11.2px; margin-bottom: 3px; }
+
+  .footer {
+    margin-top: 13px; padding-top: 8px; border-top: 1px solid #CBD5E1;
+    display: flex; justify-content: space-between; font-size: 10px; color: #64748B;
+  }
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 3 • Thiết kế lõi trích xuất tài liệu (document_extractor.py &amp; xml_parser.py)</div>
+      <div class="title">Pipeline Trích xuất Tài liệu Lai 3 Tầng (Hybrid Document Extraction)</div>
+      <div class="subtitle">Tự động định tuyến theo định dạng thực (XML NĐ123 → PDF Vector → PDF Scan / Ảnh), chuẩn hóa 8 trường lõi &amp; tọa độ BBox [0..1]</div>
+    </div>
+    <div class="meta-pill mono">8 Core Fields • LRU 5m/128 • [0..1] Norm</div>
+  </div>
+
+  <!-- Row 1: Ingestion & Cache -->
+  <div class="top-flow">
+    <div class="box box-navy">
+      <span class="badge bg-navy">Đầu vào</span>
+      <div class="box-title">Tệp hóa đơn B2B (Base64)</div>
+      <div class="box-body">XML NĐ123/TT78, PDF Vector, PDF Scan nhiều trang, PNG/JPG. Kiểm tra magic-byte &amp; MIME tại <span class="mono">apps/api</span>.</div>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="box box-teal">
+      <span class="badge bg-teal">Tối ưu hiệu năng</span>
+      <div class="box-title">SHA-256 LRU Cache <span class="mono">(5 phút / 128 mục)</span></div>
+      <div class="box-body">Khóa băm: <span class="mono">(sha256(bytes), docType)</span>. Nếu <b>Cache Hit</b>: trả bản sao sâu (<span class="mono">deepcopy</span>) tức thì (&lt; 2 ms), ghi telemetry <span class="mono">cacheHit=true</span>.</div>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="box box-amber">
+      <span class="badge bg-amber">Bộ định tuyến</span>
+      <div class="box-title">Phân loại nhánh 3 tầng</div>
+      <div class="box-body">Phát hiện phần mở rộng/MIME &amp; mật độ chữ vector (<span class="mono">&ge; 20 ký tự</span>) để chọn bộ trích xuất tất định tối ưu nhất.</div>
+    </div>
+  </div>
+
+  <!-- Branching SVG arrows -->
+  <svg class="svg-connector" viewBox="0 0 1316 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- From router center x=1120 down to horizontal bus y=18 -->
+    <line x1="1120" y1="0" x2="1120" y2="18" stroke="#0E7490" stroke-width="2.2"/>
+    <line x1="185" y1="18" x2="1120" y2="18" stroke="#0E7490" stroke-width="2.2"/>
+    <!-- Branch 1 arrow -->
+    <line x1="185" y1="18" x2="185" y2="36" stroke="#047857" stroke-width="2.2"/>
+    <polygon points="180,33 190,33 185,41" fill="#047857"/>
+    <!-- Branch 2 arrow -->
+    <line x1="572" y1="18" x2="572" y2="36" stroke="#0E7490" stroke-width="2.2"/>
+    <polygon points="567,33 577,33 572,41" fill="#0E7490"/>
+    <!-- Branch 3 arrow -->
+    <line x1="1035" y1="18" x2="1035" y2="36" stroke="#D97706" stroke-width="2.2"/>
+    <polygon points="1030,33 1040,33 1035,41" fill="#D97706"/>
+    <!-- Labels -->
+    <rect x="86" y="6" width="198" height="16" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1"/>
+    <text x="185" y="17.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">Nhánh 1: .xml / invoice_xml</text>
+    <rect x="462" y="6" width="220" height="16" rx="8" fill="#ECFEFF" stroke="#0E7490" stroke-width="1"/>
+    <text x="572" y="17.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0E7490">Nhánh 2: PDF có text (&ge;20 ký tự)</text>
+    <rect x="910" y="6" width="250" height="16" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1"/>
+    <text x="1035" y="17.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">Nhánh 3: PDF Scan / PNG / JPG</text>
+  </svg>
+
+  <!-- 3 Parallel Branches -->
+  <div class="branches">
+    <!-- Branch 1: XML -->
+    <div class="branch br-1">
+      <div class="br-head">
+        <div>
+          <div class="br-title">1. XML NĐ123 / TT78</div>
+          <div class="br-sub mono">xml_nd123_parser (lxml)</div>
+        </div>
+        <span class="conf-pill cp-em">Conf = 1.00</span>
+      </div>
+      <div class="step step-em">
+        <b>Phòng vệ XXE tuyệt đối:</b> Tắt <span class="mono">resolve_entities</span>, <span class="mono">no_network</span>, <span class="mono">load_dtd</span>, <span class="mono">huge_tree=False</span>; quét chặn <span class="mono">&lt;!DOCTYPE|ENTITY&gt;</span> (cả UTF-16).
+      </div>
+      <div class="step step-em">
+        <b>Bóc tách thẻ chuẩn:</b> <span class="mono">TTChung</span> (<span class="mono">SHDon, KHHDon, NLap, KHMSHDon</span>), <span class="mono">NBan/NMua</span>, <span class="mono">&lt;TTCKTMai&gt;</span> (chiết khấu), <span class="mono">&lt;TPhi&gt;</span> (phí khác), bảng dòng hàng.
+      </div>
+      <div class="step step-em">
+        <b>Kiểm tra chữ ký số:</b> Xác minh sự hiện diện thẻ <span class="mono">&lt;DSCKS&gt;</span> / <span class="mono">&lt;Signature&gt;</span> (NBan &amp; CQT) và công thức thuế GTGT dung sai <span class="mono">±2đ</span>.
+      </div>
+      <div class="br-foot bf-em">
+        <span>Không cần OCR / Không cần BBox</span>
+        <span class="mono">p50: 1.67 ms</span>
+      </div>
+    </div>
+
+    <!-- Branch 2: Vector PDF -->
+    <div class="branch br-2">
+      <div class="br-head">
+        <div>
+          <div class="br-title">2. PDF Vector</div>
+          <div class="br-sub mono">pdfplumber_vector</div>
+        </div>
+        <span class="conf-pill cp-te">Conf = 0.95</span>
+      </div>
+      <div class="step">
+        <b>Đọc text &amp; tọa độ gốc:</b> Gọi <span class="mono">extract_text()</span> và <span class="mono">extract_words()</span> lấy hộp từ chính xác (<span class="mono">x0, top, x1, bottom</span>) trên từng trang.
+      </div>
+      <div class="step">
+        <b>Phân tích bảng tự động:</b> <span class="mono">extract_tables()</span> tách dòng hàng (STT, mô tả, ĐVT, SL, đơn giá, thành tiền) nếu bảng &ge; 5 cột.
+      </div>
+      <div class="step">
+        <b>Chuẩn hóa sớm:</b> Chuyển đổi tọa độ về không gian <span class="mono">normalized-top-left [0..1]</span> và gắn cờ <span class="mono">needsReview=false</span>.
+      </div>
+      <div class="br-foot bf-te">
+        <span>Đẩy sang Hậu xử lý chung</span>
+        <span class="mono">p50: 46.89 ms</span>
+      </div>
+    </div>
+
+    <!-- Branch 3: Scan PDF / Raster Image -->
+    <div class="branch br-3">
+      <div class="br-head">
+        <div>
+          <div class="br-title">3. PDF Scan &amp; Ảnh Raster (PNG/JPG)</div>
+          <div class="br-sub mono">pymupdf_tesseract_ocr / tesseract_ocr</div>
+        </div>
+        <span class="conf-pill cp-am">Conf: Động</span>
+      </div>
+      <div class="step-grid-2">
+        <div class="step step-am">
+          <b>PDF → Ảnh (PyMuPDF):</b> Kết xuất <span class="mono">200 DPI</span>. Giới hạn tối đa <b>4 trang</b>. <b>Early-stop</b> ngay khi đủ 8/8 trường &ge; <span class="mono">0.85</span>.
+        </div>
+        <div class="step step-am">
+          <b>Chống Decompression Bomb:</b> Ngưỡng <span class="mono">MAX_IMAGE_PIXELS = 40 MP</span>; ảnh &gt; 25 MP được thu gọn an toàn.
+        </div>
+      </div>
+      <div class="step step-am">
+        <b>Tiền xử lý ảnh (<span class="mono">Pillow</span>):</b> <span class="mono">exif_transpose</span> → nếu cạnh dài <span class="mono">&lt; 1200 px</span> thì <b>upscale LANCZOS</b> (tối đa 2.4x tới 1600px) → xám hóa → <span class="mono">autocontrast(cutoff=1)</span> → <span class="mono">UnsharpMask(r=1.2, 135%, t=3)</span>.
+      </div>
+      <div class="step step-am">
+        <b>Tesseract OCR <span class="mono">vie+eng</span>:</b> Lượt 1 chạy <span class="mono">--oem 3 --psm 6</span> (khối văn bản đồng nhất). Nếu thưa (&lt;12 hộp) hoặc thiếu &ge;3 trường lõi (&le;5/8) → <b>fallback <span class="mono">--psm 4</span></b> (cột biến thiên) và giữ kết quả tốt hơn.
+      </div>
+      <div class="br-foot bf-am">
+        <span>Chuyển text &amp; hộp từ đo được sang Hậu xử lý</span>
+        <span class="mono">p50: 1.24–1.73 s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Converging SVG arrows -->
+  <svg class="svg-connector" viewBox="0 0 1316 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <line x1="572" y1="0" x2="572" y2="18" stroke="#0E7490" stroke-width="2.2"/>
+    <line x1="1035" y1="0" x2="1035" y2="18" stroke="#D97706" stroke-width="2.2"/>
+    <line x1="572" y1="18" x2="1035" y2="18" stroke="#0F2B5B" stroke-width="2.2"/>
+    <line x1="803" y1="18" x2="803" y2="33" stroke="#0F2B5B" stroke-width="2.2"/>
+    <polygon points="798,30 808,30 803,38" fill="#0F2B5B"/>
+    <!-- XML direct bypass dashed arrow down to Output -->
+    <line x1="185" y1="0" x2="185" y2="33" stroke="#047857" stroke-width="2.2" stroke-dasharray="5,3"/>
+    <polygon points="180,30 190,30 185,38" fill="#047857"/>
+    <rect x="75" y="10" width="220" height="16" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1"/>
+    <text x="185" y="21.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">XML có cấu trúc → Đi thẳng tới kết quả</text>
+  </svg>
+
+  <!-- Shared Post-Processing Layer -->
+  <div class="post-box">
+    <div class="post-head">
+      <div>
+        <span class="badge bg-navy" style="margin:0 8px 0 0;">Hậu xử lý dùng chung (Nhánh 2 &amp; Nhánh 3)</span>
+        <b style="font-size:12.5px;color:#0F2B5B;">Chuẩn hóa ngữ nghĩa tiếng Việt &amp; Ánh xạ tọa độ chính xác</b>
+      </div>
+      <span class="mono" style="font-size:10px;color:#475569;font-weight:700;">Regex Lock &ge; 0.90 • Inferred = 0.78</span>
+    </div>
+    <div class="post-grid">
+      <div class="p-card">
+        <h4><span class="p-num">1</span>Line-Aware Spatial Parser</h4>
+        <p>Tách 8 trường lõi hỗ trợ nhãn một dòng &amp; nhiều dòng, MST có khoảng trắng, ngày dài tiếng Việt (<i>Ngày dd tháng mm năm yyyy</i>).</p>
+      </div>
+      <div class="p-card p-card-am">
+        <h4><span class="p-num" style="background:#D97706;">2</span>OCR Digit Cleanup</h4>
+        <p>Khử nhầm ký tự nghiêm ngặt bên trong khe số/MST/ngày: <span class="mono">O/o→0</span>, <span class="mono">l/I/|→1</span>, <span class="mono">S→5</span>, chuẩn hóa ISO <span class="mono">YYYY-MM-DD</span>.</p>
+      </div>
+      <div class="p-card p-card-am">
+        <h4><span class="p-num" style="background:#D97706;">3</span>Suy luận VAT an toàn</h4>
+        <p>Chỉ suy luận khi khớp đúng thuế suất luật định <b>0% / 5% / 8% / 10%</b> (sai số <span class="mono">±2đ</span>). Gắn cờ cảnh báo &amp; độ tin cậy <span class="mono">0.78</span>.</p>
+      </div>
+      <div class="p-card p-card-te">
+        <h4><span class="p-num" style="background:#0E7490;">4</span>Multi-token Union BBox</h4>
+        <p>Gộp nhiều token rời (ngày dài VN, MST tách số) trên cùng dòng thành 1 hộp bao chữ nhật <span class="mono">_union_bbox()</span> duy nhất.</p>
+      </div>
+      <div class="p-card p-card-te">
+        <h4><span class="p-num" style="background:#0E7490;">5</span>Line-Label Disambiguation</h4>
+        <p>Chấm điểm ngữ cảnh nhãn đầu dòng để phân tách trường trùng giá trị tiền (VAT 0%, MST bán/mua, tạm tính vs tổng cộng).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Down arrow to final output -->
+  <div style="display:flex;justify-content:center;align-items:center;height:28px;">
+    <svg width="260" height="28" viewBox="0 0 260 28" fill="none">
+      <line x1="130" y1="0" x2="130" y2="22" stroke="#0F2B5B" stroke-width="2.2"/>
+      <polygon points="124,19 136,19 130,27" fill="#0F2B5B"/>
+    </svg>
+  </div>
+
+  <!-- Final Output -->
+  <div class="output-bar">
+    <div class="out-card">
+      <div>
+        <b>Đầu ra chuẩn hóa: <span class="mono">ExtractDocumentResponse</span></b>
+        <span>Lưu vào <span class="mono">invoice_bounding_boxes</span> (migration <span class="mono">0006</span>) • Cấp cho Cổng Smart-Skip VLM (Hình 3.2)</span>
+      </div>
+      <div class="out-chips mono">
+        <span class="out-chip">OcrBoundingBox[]</span>
+        <span class="out-chip">[0..1]</span>
+        <span class="out-chip">fieldConfidences</span>
+      </div>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="cache-hit">
+      <b>Kiểm chứng thực tế (Production 12 ca)</b>
+      <span>Field Accuracy: <b>98.96%</b> • BBox Coverage: <b>98.21%</b> • PDF Vector &amp; Scan đạt <b>100%</b> ánh xạ BBox.</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>Hình 3.1.</b> Thiết kế pipeline trích xuất tài liệu lai 3 tầng và hậu xử lý chuẩn hóa BBox [0..1] của Verune.</span>
+    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>

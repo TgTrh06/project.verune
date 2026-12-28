@@ -1,77 +1,53 @@
-# Verune — Enterprise Expense & Invoice OCR Platform
+# Verune — Nền tảng Đối chiếu Hóa đơn Điện tử Đầu vào & Phát hiện Gian lận Thanh toán B2B
 
-Nền tảng quản lý chi phí, trích xuất hóa đơn tự động (XML Nghị định 123 / PDF / ảnh scan OCR), phát hiện gian lận **Fraud Shield** và **Sổ nhật ký kiểm toán băm SHA-256** dành riêng cho nội bộ doanh nghiệp.
+> **Đồ án Tốt nghiệp (EPU · 2026):** *Xây dựng nền tảng đối chiếu hóa đơn điện tử đầu vào và phát hiện gian lận thanh toán B2B tích hợp trí tuệ nhân tạo*
 
----
+Verune là nền tảng **Quản trị công nợ phải trả (Accounts Payable)** cho doanh nghiệp bên mua tại Việt Nam, hỗ trợ trọn vẹn vòng đời hóa đơn điện tử chuẩn **Nghị định 123/2020/NĐ-CP & Thông tư 78/2021/TT-BTC** với **Fraud Shield 5 luật luôn bật**, **màn hình quét tài liệu tương tác kèm dây nối SVG Cubic Bezier 2 chiều**, **AI/OCR lai Deterministic-first + Smart-Skip VLM**, **bảng kê GTGT khấu trừ TT80 / xuất Excel MISA**, **chuỗi kiểm toán bất biến SHA-256** và **giám sát AI Monitor + Benchmark 12 ca chuẩn Việt Nam**.
 
-## Tính năng cốt lõi
+- **Production Web:** https://pyneath.vercel.app
+- **Production API & OpenAPI 3.1:** https://api-production-f39495da.up.railway.app/api/docs
 
-1. **Vận hành một doanh nghiệp thống nhất (Single-Enterprise)**:
-   - Không mở đăng ký công khai (`POST /api/v1/auth/register` bị vô hiệu hóa).
-   - Tự động khởi tạo doanh nghiệp và tài khoản Quản trị viên mặc định trên API startup (`EnterpriseBootstrapService`).
-   - Quản trị viên quản lý toàn bộ thành viên nội bộ (`admin`, `accountant`) và tài khoản đối tác (`vendor`), cấp/thu hồi quyền, khóa/mở khóa và đặt lại mật khẩu.
-2. **Quản lý chi phí & Trích xuất 8 trường hóa đơn tự động**:
-   - Tạo khoản chi phí, gán cho nhà cung cấp và tự động thông báo qua in-app SSE + email.
-   - Hỗ trợ nộp hóa đơn XML NĐ123/TT78, PDF, ảnh PNG/JPG với presigned S3 upload hoặc multipart fallback, theo dõi phiên bản (`v1`, `v2`, ...) và hàng đợi trích xuất bất đồng bộ có retry (tối đa 3 lần).
-   - Kế toán rà soát và chỉnh sửa 8 trường trích xuất, đề xuất phê duyệt; Quản trị viên phê duyệt hoặc từ chối yêu cầu nộp lại.
-3. **Fraud Shield tích hợp sẵn (Always-On)**:
-   - Kiểm tra chữ ký số `<DSCKS>` trên hóa đơn XML, đối chiếu công thức thuế GTGT, xác thực checksum mã số thuế Việt Nam (mod-11), phát hiện hóa đơn trùng lặp theo SHA-256 và đối chiếu **Watchlist MST rủi ro**.
-4. **Sổ nhật ký kiểm toán băm SHA-256 (Append-Only Hash Chain)**:
-   - Mọi thao tác tạo/sửa/duyệt chi phí, quản trị nhà cung cấp, watchlist đều được nối chuỗi băm SHA-256 liên tiếp, hỗ trợ xác minh toàn vẹn một chạm và xuất CSV/JSON.
-5. **Sandbox Dùng thử (`#demo`)**:
-   - Cho phép trải nghiệm trực tiếp 4 mẫu hóa đơn (XML khớp chuẩn, PDF lệch số tiền, XML thiếu chữ ký số, ảnh scan MST rủi ro) với OCR 8 trường & Fraud Shield ngay không cần đăng nhập.
+## Kiến trúc & Ngăn xếp Công nghệ
 
----
+| Tầng | Thư mục | Công nghệ chính | Triển khai |
+| --- | --- | --- | --- |
+| **Web Frontend** | `apps/web` | React 19, Vite 7, Tailwind CSS 4, Motion, `pdfjs-dist` (lazy), SVG Bezier Scan Viewer, Song ngữ VI/EN | Vercel Production |
+| **API Modular Monolith** | `apps/api` | NestJS 11, Drizzle ORM, OpenAPI 3.1, Pure-Node OOXML `.xlsx`, SSE thời gian thực | Railway |
+| **AI/OCR Agent** | `services/agent` | Python 3.12, FastAPI, `lxml` (XXE-safe), `pdfplumber`, PyMuPDF, Tesseract `vie+eng`, Smart-Skip VLM, Circuit Breaker `120s`, Cache LRU SHA-256 | Railway |
+| **Shared Contracts** | `packages/contracts` | Zod v4 schemas & TypeScript DTOs dùng chung | Monorepo Workspace |
+| **Dữ liệu & Hàng đợi** | PostgreSQL 17 | **14 bảng chuẩn hóa** (`0001→0006`), hàng đợi bền bỉ `FOR UPDATE SKIP LOCKED`, lưu trữ tệp S3/Local | Railway |
 
-## Kiến trúc Monorepo
+## Điểm nổi bật kỹ thuật & nghiệp vụ
 
-```text
-project.verune/
-├── apps/
-│   ├── web/              # React 19 + Vite 7 + Tailwind CSS v4 (Square UI Mainline theme)
-│   └── api/              # NestJS 11 + Drizzle ORM + PostgreSQL 17 + Redis/In-process Queue
-├── services/
-│   └── agent/            # Python 3.12 + FastAPI + XML NĐ123 Parser + PyMuPDF/Tesseract OCR + Fraud Engine
-├── packages/
-│   └── contracts/        # Zod v4 schemas & shared TypeScript types (@verune/contracts)
-├── docs/                 # Tài liệu kiến trúc, API & hướng dẫn vận hành
-└── .github/workflows/    # CI/CD thống nhất trên nhánh main + E2E thủ công
+1. **Đối chiếu hóa đơn lai 3 định dạng (`XML NĐ123`, `PDF Vector`, `PDF/PNG Scan`)**: Trích xuất đủ 8 trường cốt lõi kèm tọa độ Bounding Box chuẩn hóa `[0..1]`, hỗ trợ tiền xử lý ảnh (upscale `< 1200px`, `autocontrast`, `UnsharpMask`), gộp khung nhiều token (ngày dài tiếng Việt, MST có khoảng trắng) và suy luận VAT an toàn (`0%/5%/8%/10% ±2đ`).
+2. **Interactive Scan Viewer & Dây nối Bezier 2 chiều (`#expenses/:id` & `#demo`)**: Tia quét laser Vero Aqua `1,2s`, lớp phủ 8 trường trên cả **PDF Canvas**, **Ảnh Zoom** và **XML NĐ123**, hover/focus 2 chiều nối trực tiếp bằng SVG Cubic Bezier.
+3. **Fraud Shield 5 luật luôn bật**: `MST_CHECKSUM_INVALID` (mod-11 TT105), `MST_WATCHLIST_HIT`, `VAT_FORMULA_MISMATCH` (hỗ trợ chiết khấu `<TTCKTMai>` & phí `<TPhi>` không báo động giả), `MISSING_DIGITAL_SIGNATURE` (`<DSCKS>`), `DUPLICATE_INVOICE` (SHA-256 + chuẩn hóa số 0 đầu).
+4. **Quy trình Kế toán AP & Kiểm toán doanh nghiệp**: 3 vai trò (`Admin ⊃ Accountant`, `Vendor`), Phân tách nhiệm vụ (SoD), hạn mức tự duyệt, bình luận giải trình, thông báo SSE ưu tiên, **Bảng kê GTGT khấu trừ TT80**, **Tuổi nợ AP Aging**, **Dự báo dòng tiền**, **Xuất Excel MISA (`.xlsx`)**, và **Chuỗi băm SHA-256** chống sửa đổi.
+5. **AI Monitor chỉ đọc (`#settings/monitor`) & Benchmark 12 ca**: Theo dõi sức khỏe Tesseract, Circuit Breakers, tỷ lệ Smart Skip, Cache Hit, độ chính xác lần đầu từ PostgreSQL, 30 trace gần nhất và chạy kiểm định **Benchmark 12 ca chuẩn Việt Nam** trực tiếp 1 chạm (đồng thời gác cổng CI `--strict`).
+
+## Tài liệu dự án
+
+- [01. Kiến trúc hệ thống](docs/01-architecture.md)
+- [02. Đặc tả API & Mô hình dữ liệu 14 bảng](docs/02-api-and-data-model.md)
+- [03. Cài đặt, Vận hành & Demo Sandbox](docs/03-setup-and-demo.md)
+- [Kịch bản Demo Live & Bộ Q&A Phản biện Hội đồng](docs/bao-cao/kich-ban-demo-va-qa-hoi-dong.md)
+- [Slide báo cáo bảo vệ EPU](docs/bao-cao/slide-verune-epu.html)
+
+## Kiểm thử nhanh cục bộ
+
+```powershell
+# Kiểm tra kiểu, ranh giới kiến trúc và build toàn workspace
+pnpm.cmd lint
+pnpm.cmd build
+
+# Chạy kiểm thử Web (Vitest), API và Tooling
+pnpm.cmd --filter @verune/web test
+pnpm.cmd --filter @verune/api test
+pnpm.cmd test:tooling
+
+# Chạy kiểm thử Python Agent & 12-case Benchmark
+$env:PYTHONPATH="services/agent"
+$env:AGENT_LLM_MODE="deterministic"
+pytest services/agent/tests -v
+python -m app.reconciliation.benchmark --strict
 ```
-
----
-
-## Khởi chạy nhanh (Local Development)
-
-### 1. Chạy toàn bộ stack bằng Docker Compose
-
-```bash
-docker compose up --build
-```
-
-- Web UI: `http://127.0.0.1:8080`
-- Core API & OpenAPI Docs: `http://127.0.0.1:8081/api/docs`
-- Mailpit UI (xem email thông báo cục bộ): `http://127.0.0.1:8025`
-- MinIO Console: `http://127.0.0.1:9001`
-
-Tài khoản khởi tạo mặc định (khi `DEMO_MODE=true` trong Docker Compose):
-- Quản trị viên: `admin@verune.vn` / `VeruneAdmin@2026`
-- Kế toán: `accountant@verune.vn` / `VeruneDemo@2026`
-- Nhà cung cấp: `vendor@verune.vn` / `VeruneDemo@2026`
-
-### 2. Chạy phát triển cục bộ không dùng Docker cho App
-
-```bash
-pnpm install
-pnpm build
-pnpm --filter @verune/api db:migrate
-pnpm dev
-```
-
----
-
-## Tài liệu chi tiết
-
-Xem mục lục tại [docs/README.md](docs/README.md):
-- [Kiến trúc hệ thống](docs/01-architecture.md)
-- [Đặc tả API & Mô hình dữ liệu](docs/02-api-and-data-model.md)
-- [Cài đặt, biến môi trường & kịch bản demo](docs/03-setup-and-demo.md)
