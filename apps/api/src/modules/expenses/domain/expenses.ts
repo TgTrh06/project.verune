@@ -13,6 +13,7 @@ import type {
   InvoiceLineItem,
   InvoiceOverrideRecord,
   InvoiceSignatureDetails,
+  OcrBoundingBox,
   NotificationEmailStatus,
   NotificationRecord,
   NotificationType,
@@ -35,6 +36,7 @@ export type {
   InvoiceLineItem,
   InvoiceOverrideRecord,
   InvoiceSignatureDetails,
+  OcrBoundingBox,
   NotificationEmailStatus,
   NotificationRecord,
   NotificationType,
@@ -135,6 +137,7 @@ export interface ExpenseInvoiceEntity {
   signatureValid?: boolean | null;
   signatureDetails?: InvoiceSignatureDetails | null;
   lineItems?: InvoiceLineItem[];
+  boundingBoxes?: OcrBoundingBox[];
   fieldConfidences?: Record<string, number>;
   overrideHistory?: InvoiceOverrideRecord[];
   matchStatus: ExpenseMatchStatus;
@@ -358,6 +361,7 @@ export function toInvoiceRecord(inv: ExpenseInvoiceEntity): ExpenseInvoiceRecord
     signatureValid: inv.signatureValid ?? null,
     signatureDetails: inv.signatureDetails ?? null,
     lineItems: inv.lineItems ?? [],
+    boundingBoxes: inv.boundingBoxes ?? [],
     fieldConfidences: inv.fieldConfidences ?? {},
     overrideHistory: inv.overrideHistory ?? [],
     createdAt: inv.createdAt.toISOString(),

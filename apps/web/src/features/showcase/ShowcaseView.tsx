@@ -29,6 +29,11 @@ import { isAbortError } from '../../shared/api/transport';
 import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import { login } from '../../shared/auth/auth';
 import { VeruneLogo } from '../../shared/components/brand/BrandMark';
+import {
+  DocumentScanViewer,
+  FieldConnectorOverlay,
+  type ScanFieldTone,
+} from '../../shared/components/scan';
 import { ActionMorphPill, type ActionMorphStatus } from '../../shared/components/ui/action-morph-pill';
 import { CopyButton } from '../../shared/components/ui/copy-button';
 import { FileDropzone } from '../../shared/components/ui/file-dropzone';
@@ -128,13 +133,35 @@ export function ShowcaseView({
   const [sandboxError, setSandboxError] = useState('');
   const [loggingInEmail, setLoggingInEmail] = useState<string | null>(null);
 
-  // Interactive 2-column OCR & Fraud lab (+ ephemeral real user upload)
+  // Interactive 2-column OCR & Fraud lab (+ ephemeral real user upload + 2-way Bezier connectors)
   const [selectedId, setSelectedId] = useState<string | null>(
     cachedDemo?.samples[0]?.id ?? null,
   );
   const [runningId, setRunningId] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [result, setResult] = useState<DemoEvaluateResponse | null>(null);
+  const labWorkbenchRef = useRef<HTMLDivElement | null>(null);
+  const labDocAnchorsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const labFieldAnchorsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const [hoveredField, setHoveredField] = useState<string | null>(null);
+  const [pinnedField, setPinnedField] = useState<string | null>(null);
+  const [showScanOverlays, setShowScanOverlays] = useState(true);
+  const [viewportRev, setViewportRev] = useState(0);
+  const [scanNonce, setScanNonce] = useState(0);
+  const activeField = hoveredField ?? pinnedField;
+
+  const registerLabDocAnchor = useCallback((fieldKey: string, el: HTMLElement | null) => {
+    if (el) labDocAnchorsRef.current.set(fieldKey, el);
+    else labDocAnchorsRef.current.delete(fieldKey);
+  }, []);
+  const getLabDocAnchor = useCallback((fieldKey: string) => labDocAnchorsRef.current.get(fieldKey) ?? null, []);
+  const getLabFieldAnchor = useCallback((fieldKey: string) => labFieldAnchorsRef.current.get(fieldKey) ?? null, []);
+  const bumpLabViewport = useCallback(() => setViewportRev(v => v + 1), []);
+  const handleSelectLabDocField = useCallback((fieldKey: string) => {
+    setPinnedField(curr => (curr === fieldKey ? null : fieldKey));
+    const card = labFieldAnchorsRef.current.get(fieldKey);
+    card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
 
   const slowInitial = useSlowLoading(loading, 4000);
   const slowSandbox = useSlowLoading(sandboxStatus === 'loading', 4000);
@@ -251,10 +278,12 @@ export function ShowcaseView({
   const handleEvaluate = async (sampleId: string) => {
     setSelectedId(sampleId);
     setUploadedFile(null);
+    setPinnedField(null);
     setRunningId(sampleId);
     try {
       const evaluated = await expensesApi.evaluateDemoSample(sampleId);
       setResult(evaluated);
+      setScanNonce(n => n + 1);
     } catch (err) {
       onNotice?.(
         err instanceof Error
@@ -269,10 +298,12 @@ export function ShowcaseView({
   const handleUserUpload = async (file: File) => {
     setUploadedFile(file);
     setSelectedId('user-upload');
+    setPinnedField(null);
     setRunningId('user-upload');
     try {
       const evaluated = await expensesApi.evaluateDemoUpload(file);
       setResult(evaluated);
+      setScanNonce(n => n + 1);
       onNotice?.(
         bi(
           `Đã trích xuất tệp "${file.name}" trực tiếp trong bộ nhớ (không lưu trữ).`,
@@ -536,394 +567,461 @@ export function ShowcaseView({
           </div>
         </section>
 
-        {/* Bento Section 2: Interactive 2-Column OCR & Fraud Shield Lab */}
+        {/* Bento Section 2: Compact Top Sample Bar + 52/48 Interactive Scan Workbench with 2-Way Bezier Connectors */}
         <section
-          className="auth-stagger grid gap-5 lg:grid-cols-[44%_minmax(0,1fr)]"
+          className="auth-stagger space-y-4 rounded-[24px] border border-white/14 bg-[#09181c]/92 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-6"
           style={staggerStyle(140)}
+          data-testid="demo-samples-grid"
         >
-          {/* Left Column: Real User Invoice Upload Dropzone + 4 Sample Invoices Selector */}
-          <div
-            data-testid="demo-samples-grid"
-            className="flex flex-col gap-4 rounded-[24px] border border-white/14 bg-[#09181c]/92 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-6"
-          >
-            <div>
-              <h2 className="m-0 text-[17px] font-semibold tracking-tight text-[#f8f7f2]">
-                {bi('Phòng Lab OCR & Fraud Shield', 'OCR & Fraud Shield Lab')}
-              </h2>
-              <p className="m-0 mt-0.5 text-[13px] text-[#9eb6aa]">
-                {bi(
-                  'Kéo thả hóa đơn XML/PDF/ảnh thật của bạn hoặc chọn 1 trong 4 mẫu NĐ123 bên dưới.',
-                  'Drop your own XML/PDF/image invoice or pick any of the 4 Decree 123 samples below.',
-                )}
-              </p>
+          {/* Compact Top Selector Strip + Dropzone */}
+          <div className="flex flex-col gap-3 border-b border-white/10 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="m-0 text-[17px] font-semibold tracking-tight text-[#f8f7f2]">
+                  {bi('Phòng Lab Quét Tài Liệu OCR & Fraud Shield', 'Interactive OCR Scan & Fraud Shield Lab')}
+                </h2>
+                <p className="m-0 mt-0.5 text-[13px] text-[#9eb6aa]">
+                  {bi(
+                    'Chọn mẫu NĐ123 hoặc kéo thả hóa đơn thật — di chuột lên trường để thấy dây nối Bezier chỉ đúng vị trí trên chứng từ.',
+                    'Pick a Decree 123 sample or drop your own invoice — hover any field to trace its exact source position with Bezier connectors.',
+                  )}
+                </p>
+              </div>
+              {activeSample && selectedId !== 'user-upload' && (
+                <a
+                  href={expensesApi.downloadDemoSampleUrl(activeSample.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 text-[12px] font-medium text-[#cfe2d8] no-underline hover:border-white/25 hover:text-white"
+                >
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{bi('Tải mẫu đang xem', 'Download sample')}</span>
+                </a>
+              )}
             </div>
 
-            {/* Ephemeral User Invoice Dropzone */}
-            <FileDropzone
-              compact
-              data-testid="demo-upload-dropzone"
-              file={uploadedFile}
-              loading={runningId === 'user-upload'}
-              onFileSelect={file => void handleUserUpload(file)}
-              onClear={() => setUploadedFile(null)}
-              onError={msg => onNotice?.(msg)}
-              title={bi('Thử kéo thả hóa đơn thật của bạn (XML / PDF / Ảnh)', 'Drop your own invoice (XML / PDF / Image)')}
-              subtitle={bi(
-                'Quét tạm thời trong bộ nhớ — không lưu vào cơ sở dữ liệu',
-                'Scanned ephemerally in memory — never stored on disk or DB',
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_310px]">
+              {loading ? (
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className="skeleton-shimmer h-14 rounded-xl bg-white/[0.06]" />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  {samples.map(sample => {
+                    const cat = CATEGORY_META[sample.category];
+                    const copy = getDemoSampleCopy(sample, locale);
+                    const isSelected = activeSample?.id === sample.id && selectedId !== 'user-upload';
+                    const isRunning = runningId === sample.id;
+                    return (
+                      <button
+                        key={sample.id}
+                        type="button"
+                        disabled={runningId !== null}
+                        onClick={() => void handleEvaluate(sample.id)}
+                        className={cn(
+                          'relative flex cursor-pointer flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-60',
+                          isSelected
+                            ? 'border-[#2ec4d6]/65 bg-[#2ec4d6]/12 text-white'
+                            : 'border-white/12 bg-white/[0.03] text-[#d7edf0] hover:border-white/25 hover:bg-white/[0.07]',
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold">
+                            {isRunning ? (
+                              <Loader2 className="size-3.5 animate-spin text-[#7ce4ee]" aria-hidden="true" />
+                            ) : (
+                              <SampleIcon mimeType={sample.mimeType} />
+                            )}
+                            <span>{formatLabel(sample.mimeType)}</span>
+                          </span>
+                          <span className={cn('rounded-full border px-1.5 py-0.5 text-[10px] font-medium', cat.className)}>
+                            {locale === 'en' ? cat.labelEn : cat.labelVi}
+                          </span>
+                        </div>
+                        <span className="line-clamp-1 w-full text-[12.5px] font-semibold">
+                          {copy.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
-              className="border-white/20 bg-white/[0.04] text-[#f4fafb] hover:border-[#2ec4d6]/60 hover:bg-white/[0.08]"
-            />
+
+              <FileDropzone
+                compact
+                data-testid="demo-upload-dropzone"
+                file={uploadedFile}
+                loading={runningId === 'user-upload'}
+                onFileSelect={file => void handleUserUpload(file)}
+                onClear={() => {
+                  setUploadedFile(null);
+                  if (samples[0]) setSelectedId(samples[0].id);
+                }}
+                onError={msg => onNotice?.(msg)}
+                title={bi('Kéo thả hóa đơn thật (XML / PDF / Ảnh)', 'Drop your own invoice (XML/PDF/Img)')}
+                subtitle={bi('Quét trong bộ nhớ — không lưu trữ', 'Ephemeral scan — never stored')}
+                className="min-h-[60px] border-white/20 bg-white/[0.04] px-3 py-2 text-[#f4fafb] hover:border-[#2ec4d6]/60 hover:bg-white/[0.08]"
+              />
+            </div>
 
             {slowInitial && <SlowLoadingNotice visible={slowInitial} onRetry={() => void loadSamples(true)} />}
             {error && (
               <div
                 role="alert"
-                className="rounded-xl border border-[#ff9da1]/35 bg-[#49252a]/75 p-3.5 text-[13px] text-[#ffd2d6]"
+                className="rounded-xl border border-[#ff9da1]/35 bg-[#49252a]/75 p-3 text-[13px] text-[#ffd2d6]"
               >
                 {error}
               </div>
             )}
+          </div>
 
-            {loading ? (
-              <div className="space-y-2.5">
-                {Array.from({ length: 4 }).map((_, idx) => (
-                  <div key={idx} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                    <div className="skeleton-shimmer h-4 w-40 rounded-md bg-white/10" />
-                    <div className="skeleton-shimmer mt-2 h-3 w-full rounded-md bg-white/10" />
-                    <div className="skeleton-shimmer mt-3 h-8 w-32 rounded-lg bg-white/10" />
+          {/* 52% / 48% Interactive Scan Workbench with 2-way Bezier Connectors */}
+          {(() => {
+            const activeTone: ScanFieldTone = (() => {
+              if (!activeField || !result) return 'ok';
+              if (result.mismatchReasons.some(r => r.field === activeField)) return 'mismatch';
+              const conf = result.fieldConfidences?.[activeField];
+              if (typeof conf === 'number' && conf < 0.85) return 'lowConf';
+              return 'ok';
+            })();
+            const fieldTones: Record<string, ScanFieldTone> = {};
+            if (result) {
+              for (const k of [
+                'invoiceNumber',
+                'invoiceSeries',
+                'issueDate',
+                'sellerTaxCode',
+                'buyerTaxCode',
+                'subtotalVnd',
+                'vatAmountVnd',
+                'totalVnd',
+              ]) {
+                const isMismatch = result.mismatchReasons.some(r => r.field === k);
+                const conf = result.fieldConfidences?.[k];
+                fieldTones[k] = isMismatch
+                  ? 'mismatch'
+                  : typeof conf === 'number' && conf < 0.85
+                    ? 'lowConf'
+                    : 'ok';
+              }
+            }
+            const viewerFilename = uploadedFile && selectedId === 'user-upload'
+              ? uploadedFile.name
+              : result?.sample.filename ?? activeSample?.filename ?? '';
+            const viewerMime = uploadedFile && selectedId === 'user-upload'
+              ? uploadedFile.type || 'application/octet-stream'
+              : result?.sample.mimeType ?? activeSample?.mimeType ?? 'application/xml';
+            const viewerUrl =
+              selectedId !== 'user-upload' && (result?.sample.id ?? activeSample?.id)
+                ? expensesApi.downloadDemoSampleUrl((result?.sample.id ?? activeSample?.id)!)
+                : undefined;
+
+            return (
+              <div
+                ref={labWorkbenchRef}
+                className="relative grid gap-5 lg:grid-cols-[52%_minmax(0,1fr)]"
+              >
+                <FieldConnectorOverlay
+                  containerRef={labWorkbenchRef}
+                  activeField={activeField}
+                  tone={activeTone}
+                  getDocAnchor={getLabDocAnchor}
+                  getFieldAnchor={getLabFieldAnchor}
+                  revision={viewportRev}
+                />
+
+                {/* Left (52%): Interactive Document Scan Viewer */}
+                <div className="dark relative z-10 min-w-0 rounded-2xl border border-white/10 bg-[#061317] p-3 text-foreground">
+                  {viewerFilename ? (
+                    <DocumentScanViewer
+                      filename={viewerFilename}
+                      mimeType={viewerMime}
+                      fileUrl={viewerUrl}
+                      localFile={selectedId === 'user-upload' ? uploadedFile : null}
+                      extractedFields={result?.extractedFields ?? null}
+                      templateCode={result?.templateCode}
+                      taxAuthorityCode={result?.taxAuthorityCode}
+                      vendorName={activeSample ? getDemoSampleCopy(activeSample, locale).title : undefined}
+                      organizationName="Verune Enterprise"
+                      hasDigitalSignature={result?.hasDigitalSignature}
+                      signatureValid={result?.signatureValid}
+                      signatureDetails={result?.signatureDetails}
+                      lineItems={result?.lineItems}
+                      boundingBoxes={result?.boundingBoxes ?? []}
+                      fieldConfidences={result?.fieldConfidences ?? {}}
+                      fieldTones={fieldTones}
+                      activeField={activeField}
+                      pinnedField={pinnedField}
+                      onHoverField={setHoveredField}
+                      onSelectField={handleSelectLabDocField}
+                      showOverlays={showScanOverlays}
+                      onToggleOverlays={() => setShowScanOverlays(v => !v)}
+                      registerDocAnchor={registerLabDocAnchor}
+                      onViewportChange={bumpLabViewport}
+                      scanNonce={scanNonce}
+                    />
+                  ) : (
+                    <div className="flex h-[360px] flex-col items-center justify-center gap-2 text-center text-xs text-[#9cbac1]">
+                      <FlaskConical className="size-8 text-[#7ce4ee]" aria-hidden="true" />
+                      <span>{bi('Chọn 1 mẫu hóa đơn phía trên để bắt đầu quét.', 'Select a sample invoice above to start scanning.')}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right (48%): Extracted 8 Fields + Fraud Shield */}
+                <div className="relative z-10 flex min-w-0 flex-col">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="size-4.5 text-[#7ce4ee]" aria-hidden="true" />
+                      <h3 className="m-0 text-[15.5px] font-semibold tracking-tight text-[#f8f7f2]">
+                        {bi('8 trường trích xuất & Fraud Shield', '8 Extracted Fields & Fraud Shield')}
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {result?.taxAuthorityCode && (
+                        <span className="rounded-full border border-[#89ddb4]/35 bg-[#143528]/80 px-2.5 py-0.5 font-mono text-[11px] text-[#9ee7c3]">
+                          MCCQT
+                        </span>
+                      )}
+                      {result && (
+                        <span className="rounded-full border border-white/14 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[11.5px] text-[#d3b77a]">
+                          {result.extractionProvider}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {samples.map(sample => {
-                  const cat = CATEGORY_META[sample.category];
-                  const copy = getDemoSampleCopy(sample, locale);
-                  const isSelected = activeSample?.id === sample.id && selectedId !== 'user-upload';
-                  const isRunning = runningId === sample.id;
-                  return (
-                    <div
-                      key={sample.id}
-                      className={cn(
-                        'relative rounded-2xl border p-4 transition-colors',
-                        isSelected
-                          ? 'border-[#2ec4d6]/50 bg-white/[0.08]'
-                          : 'border-white/10 bg-white/[0.03] hover:border-white/22 hover:bg-white/[0.055]',
-                      )}
-                    >
-                      {isSelected && (
-                        <m.span
-                          layoutId={prefersReducedMotion ? undefined : 'demo-sample-highlight'}
-                          transition={LAB_SPRING}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-[#2ec4d6]/55"
-                        />
-                      )}
-                      <div className="relative z-10 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedId(sample.id)}
-                            className="inline-flex cursor-pointer items-center gap-2 text-left text-[14px] font-semibold text-[#f8f7f2] hover:text-[#7ce4ee]"
-                          >
-                            <SampleIcon mimeType={sample.mimeType} />
-                            <span>{copy.title}</span>
-                          </button>
+
+                  {slowEval && (
+                    <div className="mb-3">
+                      <SlowLoadingNotice visible={slowEval} />
+                    </div>
+                  )}
+
+                  <AnimatePresence mode="wait" initial={false}>
+                    {runningId ? (
+                      <m.div
+                        key="eval-loading"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={LAB_SPRING}
+                        className="my-auto space-y-4 py-8"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <div className="flex items-center justify-center gap-2.5 text-[14px] font-medium text-[#7ce4ee]">
+                          <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                          <span>
+                            {bi(
+                              'Đang trích xuất 8 trường NĐ123 & quét 5 luật Fraud Shield…',
+                              'Extracting 8 Decree 123 fields & scanning 5 Fraud Shield rules…',
+                            )}
+                          </span>
+                        </div>
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {Array.from({ length: 8 }).map((_, i) => (
+                            <div key={i} className="skeleton-shimmer h-14 rounded-xl bg-white/[0.06]" />
+                          ))}
+                        </div>
+                      </m.div>
+                    ) : result ? (
+                      <m.div
+                        key={`eval-${result.sample.id}-${result.sample.filename}`}
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={LAB_SPRING}
+                        className="space-y-3.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.04] px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <div className="truncate text-[13.5px] font-semibold text-[#f8f7f2]">
+                              {getDemoSampleCopy(result.sample, locale).title}
+                            </div>
+                            <div className="font-mono text-[11.5px] text-[#9eb6aa]">{result.sample.filename}</div>
+                          </div>
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium',
-                              cat.className,
+                              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold',
+                              result.matchStatus === 'matched' && result.fraudFindings.length === 0
+                                ? 'border-[#89ddb4]/40 bg-[#143528] text-[#9ee7c3]'
+                                : 'border-[#ff9da1]/40 bg-[#49252a] text-[#ffadb4]',
                             )}
                           >
-                            {locale === 'en' ? cat.labelEn : cat.labelVi}
+                            {result.matchStatus === 'matched' && result.fraudFindings.length === 0 ? (
+                              <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                            ) : (
+                              <ShieldAlert className="size-3.5" aria-hidden="true" />
+                            )}
+                            <span>
+                              {result.fraudFindings.length > 0
+                                ? bi(`${result.fraudFindings.length} cảnh báo Fraud`, `${result.fraudFindings.length} Fraud alerts`)
+                                : result.matchStatus === 'matched'
+                                  ? bi('Khớp 8/8 trường', '8/8 matched')
+                                  : bi(`Lệch ${result.mismatchReasons.length} trường`, `${result.mismatchReasons.length} variances`)}
+                            </span>
                           </span>
                         </div>
-                        <p className="m-0 text-[13px] leading-relaxed text-[#a8beb3]">{copy.subtitle}</p>
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                          <span className="font-mono text-[12px] text-[#d3b77a] tabular-nums">
-                            {formatLabel(sample.mimeType)} · {formatVnd(sample.expectedTotalVnd, locale)}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <a
-                              href={expensesApi.downloadDemoSampleUrl(sample.id)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-[12px] font-medium text-[#cfe2d8] no-underline hover:border-white/25 hover:text-white"
-                            >
-                              <Download className="size-3.5" aria-hidden="true" />
-                              <span>{bi('Tải tệp', 'Download')}</span>
-                            </a>
-                            <button
-                              type="button"
-                              disabled={runningId !== null}
-                              onClick={() => void handleEvaluate(sample.id)}
-                              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#2ec4d6] px-3 text-[12.5px] font-semibold text-[#052026] transition-[background-color,transform] duration-150 hover:bg-[#4dd2e2] active:scale-[0.98] disabled:opacity-55"
-                            >
-                              {isRunning ? (
-                                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Play className="size-3.5" aria-hidden="true" />
-                              )}
-                              <span>{isRunning ? bi('Đang quét…', 'Scanning…') : bi('Chạy OCR', 'Run OCR')}</span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
-          {/* Right Column: Live OCR 8-Field, Line Items, Signature & Fraud Shield Result Panel */}
-          <div className="flex flex-col rounded-[24px] border border-white/14 bg-[#09181c]/92 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-4.5 text-[#7ce4ee]" aria-hidden="true" />
-                <h2 className="m-0 text-[17px] font-semibold tracking-tight text-[#f8f7f2]">
-                  {bi('Kết quả trích xuất 8 trường & Fraud Shield', '8-Field Extraction & Fraud Shield Results')}
-                </h2>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {result?.taxAuthorityCode && (
-                  <span className="rounded-full border border-[#89ddb4]/35 bg-[#143528]/80 px-2.5 py-0.5 font-mono text-[11px] text-[#9ee7c3]">
-                    MCCQT
-                  </span>
-                )}
-                {result && (
-                  <span className="rounded-full border border-white/14 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[11.5px] text-[#d3b77a]">
-                    {result.extractionProvider}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {slowEval && (
-              <div className="mb-4">
-                <SlowLoadingNotice visible={slowEval} />
-              </div>
-            )}
-
-            <AnimatePresence mode="wait" initial={false}>
-              {runningId ? (
-                <m.div
-                  key="eval-loading"
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                  transition={LAB_SPRING}
-                  className="my-auto space-y-4 py-8"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <div className="flex items-center justify-center gap-2.5 text-[14px] font-medium text-[#7ce4ee]">
-                    <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-                    <span>
-                      {bi(
-                        'Đang trích xuất 8 trường NĐ123 & quét 5 luật Fraud Shield…',
-                        'Extracting 8 Decree 123 fields & scanning 5 Fraud Shield rules…',
-                      )}
-                    </span>
-                  </div>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="skeleton-shimmer h-14 rounded-xl bg-white/[0.06]" />
-                    ))}
-                  </div>
-                </m.div>
-              ) : result ? (
-                <m.div
-                  key={`eval-${result.sample.id}-${result.sample.filename}`}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                  transition={LAB_SPRING}
-                  className="space-y-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-3">
-                    <div>
-                      <div className="text-[14px] font-semibold text-[#f8f7f2]">
-                        {getDemoSampleCopy(result.sample, locale).title}
-                      </div>
-                      <div className="font-mono text-[12px] text-[#9eb6aa]">{result.sample.filename}</div>
-                    </div>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold',
-                        result.matchStatus === 'matched' && result.fraudFindings.length === 0
-                          ? 'border-[#89ddb4]/40 bg-[#143528] text-[#9ee7c3]'
-                          : 'border-[#ff9da1]/40 bg-[#49252a] text-[#ffadb4]',
-                      )}
-                    >
-                      {result.matchStatus === 'matched' && result.fraudFindings.length === 0 ? (
-                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                      ) : (
-                        <ShieldAlert className="size-3.5" aria-hidden="true" />
-                      )}
-                      <span>
-                        {result.fraudFindings.length > 0
-                          ? bi(
-                              `${result.fraudFindings.length} cảnh báo Fraud Shield`,
-                              `${result.fraudFindings.length} Fraud Shield alerts`,
-                            )
-                          : result.matchStatus === 'matched'
-                            ? bi('Khớp toàn bộ 8 trường', 'All 8 fields matched')
-                            : bi(
-                                `Lệch ${result.mismatchReasons.length} trường`,
-                                `${result.mismatchReasons.length} field variances`,
-                              )}
-                      </span>
-                    </span>
-                  </div>
-
-                  {/* 8 Extracted Fields Grid with per-field OCR confidence pills */}
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {[
-                      { key: 'invoiceNumber', label: bi('Số hóa đơn', 'Invoice No.'), value: result.extractedFields.invoiceNumber || '—' },
-                      { key: 'invoiceSeries', label: bi('Ký hiệu hóa đơn', 'Series'), value: result.extractedFields.invoiceSeries || '—' },
-                      { key: 'issueDate', label: bi('Ngày lập', 'Issue Date'), value: result.extractedFields.issueDate || '—' },
-                      { key: 'sellerTaxCode', label: bi('MST bên bán', 'Seller Tax ID'), value: result.extractedFields.sellerTaxCode || '—' },
-                      { key: 'buyerTaxCode', label: bi('MST bên mua', 'Buyer Tax ID'), value: result.extractedFields.buyerTaxCode || '—' },
-                      { key: 'subtotalVnd', label: bi('Tiền trước thuế', 'Subtotal'), value: formatVnd(result.extractedFields.subtotalVnd, locale) },
-                      { key: 'vatAmountVnd', label: bi('Thuế GTGT', 'VAT Amount'), value: formatVnd(result.extractedFields.vatAmountVnd, locale) },
-                      { key: 'totalVnd', label: bi('Tổng thanh toán', 'Grand Total'), value: formatVnd(result.extractedFields.totalVnd, locale) },
-                    ].map(row => {
-                      const conf = result.fieldConfidences?.[row.key];
-                      const confPct = typeof conf === 'number' ? Math.round(conf * 100) : null;
-                      return (
-                        <div
-                          key={row.key}
-                          className="rounded-xl border border-white/10 bg-white/[0.035] px-3.5 py-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#9bb3a7]">
-                            <span>{row.label}</span>
-                            {confPct !== null && (
-                              <span
+                        {/* 8 Interactive Field Cards with 2-way Bezier hover/pin */}
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {[
+                            { key: 'invoiceNumber', label: bi('Số hóa đơn', 'Invoice No.'), value: result.extractedFields.invoiceNumber || '—' },
+                            { key: 'invoiceSeries', label: bi('Ký hiệu hóa đơn', 'Series'), value: result.extractedFields.invoiceSeries || '—' },
+                            { key: 'issueDate', label: bi('Ngày lập', 'Issue Date'), value: result.extractedFields.issueDate || '—' },
+                            { key: 'sellerTaxCode', label: bi('MST bên bán', 'Seller Tax ID'), value: result.extractedFields.sellerTaxCode || '—' },
+                            { key: 'buyerTaxCode', label: bi('MST bên mua', 'Buyer Tax ID'), value: result.extractedFields.buyerTaxCode || '—' },
+                            { key: 'subtotalVnd', label: bi('Tiền trước thuế', 'Subtotal'), value: formatVnd(result.extractedFields.subtotalVnd, locale) },
+                            { key: 'vatAmountVnd', label: bi('Thuế GTGT', 'VAT Amount'), value: formatVnd(result.extractedFields.vatAmountVnd, locale) },
+                            { key: 'totalVnd', label: bi('Tổng thanh toán', 'Grand Total'), value: formatVnd(result.extractedFields.totalVnd, locale) },
+                          ].map(row => {
+                            const conf = result.fieldConfidences?.[row.key];
+                            const confPct = typeof conf === 'number' ? Math.round(conf * 100) : null;
+                            const isCardActive = activeField === row.key;
+                            const tone = fieldTones[row.key] ?? 'ok';
+                            return (
+                              <button
+                                key={row.key}
+                                ref={el => {
+                                  if (el) labFieldAnchorsRef.current.set(row.key, el);
+                                  else labFieldAnchorsRef.current.delete(row.key);
+                                }}
+                                type="button"
+                                data-testid={`demo-field-card-${row.key}`}
+                                onMouseEnter={() => setHoveredField(row.key)}
+                                onMouseLeave={() => setHoveredField(curr => (curr === row.key ? null : curr))}
+                                onClick={() => setPinnedField(curr => (curr === row.key ? null : row.key))}
                                 className={cn(
-                                  'rounded px-1.5 py-0.5 font-mono text-[10.5px]',
-                                  confPct >= 85
-                                    ? 'bg-[#143528]/80 text-[#9ee7c3]'
-                                    : 'bg-[#3c2d17]/80 text-[#ffce86]',
+                                  'cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors',
+                                  isCardActive
+                                    ? tone === 'mismatch'
+                                      ? 'border-[#f43f5e]/80 bg-[#f43f5e]/15'
+                                      : tone === 'lowConf'
+                                        ? 'border-[#f59e0b]/80 bg-[#f59e0b]/15'
+                                        : 'border-[#2ec4d6]/80 bg-[#2ec4d6]/16'
+                                    : 'border-white/10 bg-white/[0.035] hover:border-white/25',
                                 )}
                               >
-                                {confPct}%
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-0.5 font-mono text-[13.5px] font-semibold text-[#f4faf6] tabular-nums">
-                            {row.value}
-                          </div>
+                                <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#9bb3a7]">
+                                  <span>{row.label}</span>
+                                  {confPct !== null && (
+                                    <span
+                                      className={cn(
+                                        'rounded px-1.5 py-0.5 font-mono text-[10.5px]',
+                                        confPct >= 85
+                                          ? 'bg-[#143528]/80 text-[#9ee7c3]'
+                                          : 'bg-[#3c2d17]/80 text-[#ffce86]',
+                                      )}
+                                    >
+                                      {confPct}%
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="mt-0.5 truncate font-mono text-[13px] font-semibold text-[#f4faf6] tabular-nums">
+                                  {row.value}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
-                  </div>
 
-                  {/* Extracted Line Items Preview when available */}
-                  {result.lineItems && result.lineItems.length > 0 && (
-                    <div className="rounded-2xl border border-white/12 bg-white/[0.03] p-3.5">
-                      <div className="mb-2 text-[12.5px] font-semibold text-[#d7edf0]">
-                        {bi(
-                          `Chi tiết hàng hóa / dịch vụ (${result.lineItems.length} dòng)`,
-                          `Extracted Line Items (${result.lineItems.length})`,
-                        )}
-                      </div>
-                      <div className="divide-y divide-white/10 text-[12.5px]">
-                        {result.lineItems.slice(0, 6).map(item => (
-                          <div key={item.lineNo} className="flex items-center justify-between gap-2 py-1.5">
-                            <span className="truncate text-[#e6f4f7]">
-                              {item.lineNo}. {item.description} ({item.quantity} {item.unit})
-                            </span>
-                            <span className="shrink-0 font-mono text-[#7ce4ee] tabular-nums">
-                              {formatVnd(item.lineTotalVnd, locale)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Mismatch Reasons */}
-                  {result.mismatchReasons.length > 0 && (
-                    <div className="space-y-2 rounded-2xl border border-[#d3b77a]/35 bg-[#3c2d17]/45 p-4">
-                      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#ffce86]">
-                        <AlertTriangle className="size-4" aria-hidden="true" />
-                        <span>
-                          {bi('Điểm lệch dữ liệu', 'Data Variances')} ({result.mismatchReasons.length})
-                        </span>
-                      </div>
-                      <ul className="m-0 list-disc space-y-1 pl-5 text-[13px] text-[#f4dfc0]">
-                        {result.mismatchReasons.map((reason, idx) => (
-                          <li key={`${reason.code}-${idx}`}>{getMismatchReasonMessage(reason, locale)}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Fraud Shield Findings */}
-                  {result.fraudFindings.length > 0 && (
-                    <div className="space-y-2 rounded-2xl border border-[#ff9da1]/35 bg-[#49252a]/55 p-4">
-                      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#ffadb4]">
-                        <ShieldAlert className="size-4" aria-hidden="true" />
-                        <span>
-                          {bi('Cảnh báo Fraud Shield', 'Fraud Shield Alerts')} ({result.fraudFindings.length})
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        {result.fraudFindings.map((flag, idx) => (
-                          <div
-                            key={`${flag.code}-${idx}`}
-                            className="rounded-xl border border-white/10 bg-[#07161a]/75 px-3.5 py-2.5 text-[13px]"
-                          >
-                            <div className="flex items-center justify-between gap-2 font-semibold text-[#ffd2d6]">
-                              <span>{locale === 'en' ? getFraudCodeLabel(flag.code, locale) : flag.titleVi}</span>
-                              <span className="font-mono text-[11px] uppercase text-[#ffadb4]">
-                                {flag.severity}
-                              </span>
+                        {result.lineItems && result.lineItems.length > 0 && (
+                          <div className="rounded-2xl border border-white/12 bg-white/[0.03] p-3">
+                            <div className="mb-1.5 text-[12px] font-semibold text-[#d7edf0]">
+                              {bi(`Chi tiết hàng hóa (${result.lineItems.length} dòng)`, `Line Items (${result.lineItems.length})`)}
                             </div>
-                            <p className="m-0 mt-1 text-[#d8b8bc]">{getFraudFlagMessage(flag, locale)}</p>
+                            <div className="divide-y divide-white/10 text-[12px]">
+                              {result.lineItems.slice(0, 4).map(item => (
+                                <div key={item.lineNo} className="flex items-center justify-between gap-2 py-1">
+                                  <span className="truncate text-[#e6f4f7]">
+                                    {item.lineNo}. {item.description} ({item.quantity} {item.unit})
+                                  </span>
+                                  <span className="shrink-0 font-mono text-[#7ce4ee] tabular-nums">
+                                    {formatVnd(item.lineTotalVnd, locale)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </m.div>
-              ) : (
-                <m.div
-                  key="eval-empty"
-                  initial={prefersReducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="my-auto flex flex-col items-center justify-center gap-3 py-12 text-center"
-                >
-                  <div className="grid size-14 place-items-center rounded-2xl border border-white/12 bg-white/[0.04] text-[#7ce4ee]">
-                    <FlaskConical className="size-6" aria-hidden="true" />
-                  </div>
-                  <div className="max-w-sm space-y-1">
-                    <p className="m-0 text-[15px] font-semibold text-[#f6fafb]">
-                      {bi('Sẵn sàng chạy thử OCR & Fraud Shield', 'Ready to test OCR & Fraud Shield')}
-                    </p>
-                    <p className="m-0 text-[13.5px] leading-relaxed text-[#9cbac1]">
-                      {bi(
-                        'Kéo thả hóa đơn XML/PDF/ảnh thật hoặc bấm nút Chạy OCR trên bất kỳ hóa đơn mẫu nào bên trái để xem hệ thống trích xuất 8 trường NĐ123 và phát hiện gian lận theo thời gian thực.',
-                        'Drop your own invoice or click Run OCR on any sample on the left to extract 8 Decree 123 fields and detect fraud in real time.',
-                      )}
-                    </p>
-                  </div>
-                  {activeSample && (
-                    <button
-                      type="button"
-                      onClick={() => void handleEvaluate(activeSample.id)}
-                      className="mt-1 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#2ec4d6] px-5 text-[13.5px] font-semibold text-[#052026] transition-[background-color,transform] hover:bg-[#4dd2e2] active:scale-[0.985]"
-                    >
-                      <Play className="size-3.5" aria-hidden="true" />
-                      <span>{bi('Chạy thử mẫu đầu tiên', 'Run first sample')}</span>
-                    </button>
-                  )}
-                </m.div>
-              )}
-            </AnimatePresence>
-          </div>
+                        )}
+
+                        {result.mismatchReasons.length > 0 && (
+                          <div className="space-y-1.5 rounded-2xl border border-[#d3b77a]/35 bg-[#3c2d17]/45 p-3.5">
+                            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#ffce86]">
+                              <AlertTriangle className="size-4" aria-hidden="true" />
+                              <span>{bi('Điểm lệch dữ liệu', 'Data Variances')} ({result.mismatchReasons.length})</span>
+                            </div>
+                            <ul className="m-0 list-disc space-y-1 pl-5 text-[12.5px] text-[#f4dfc0]">
+                              {result.mismatchReasons.map((reason, idx) => (
+                                <li key={`${reason.code}-${idx}`}>{getMismatchReasonMessage(reason, locale)}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {result.fraudFindings.length > 0 && (
+                          <div className="space-y-1.5 rounded-2xl border border-[#ff9da1]/35 bg-[#49252a]/55 p-3.5">
+                            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#ffadb4]">
+                              <ShieldAlert className="size-4" aria-hidden="true" />
+                              <span>{bi('Cảnh báo Fraud Shield', 'Fraud Shield Alerts')} ({result.fraudFindings.length})</span>
+                            </div>
+                            <div className="space-y-1.5">
+                              {result.fraudFindings.map((flag, idx) => (
+                                <div
+                                  key={`${flag.code}-${idx}`}
+                                  className="rounded-xl border border-white/10 bg-[#07161a]/75 px-3 py-2 text-[12.5px]"
+                                >
+                                  <div className="flex items-center justify-between gap-2 font-semibold text-[#ffd2d6]">
+                                    <span>{locale === 'en' ? getFraudCodeLabel(flag.code, locale) : flag.titleVi}</span>
+                                    <span className="font-mono text-[10.5px] uppercase text-[#ffadb4]">{flag.severity}</span>
+                                  </div>
+                                  <p className="m-0 mt-0.5 text-[#d8b8bc]">{getFraudFlagMessage(flag, locale)}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </m.div>
+                    ) : (
+                      <m.div
+                        key="eval-empty"
+                        initial={prefersReducedMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="my-auto flex flex-col items-center justify-center gap-3 py-10 text-center"
+                      >
+                        <div className="grid size-14 place-items-center rounded-2xl border border-white/12 bg-white/[0.04] text-[#7ce4ee]">
+                          <FlaskConical className="size-6" aria-hidden="true" />
+                        </div>
+                        <div className="max-w-sm space-y-1">
+                          <p className="m-0 text-[15px] font-semibold text-[#f6fafb]">
+                            {bi('Sẵn sàng quét OCR & nối dây Bezier 2 chiều', 'Ready for OCR Scan & 2-Way Bezier Trace')}
+                          </p>
+                          <p className="m-0 text-[13px] leading-relaxed text-[#9cbac1]">
+                            {bi(
+                              'Bấm nút bên dưới để chạy thử mẫu PDF lệch tiền và di chuột lên từng trường để xem dây nối chỉ thẳng vào chứng từ.',
+                              'Click below to scan a sample invoice and hover any field to trace its source location on the document.',
+                            )}
+                          </p>
+                        </div>
+                        {activeSample && (
+                          <button
+                            type="button"
+                            onClick={() => void handleEvaluate(activeSample.id)}
+                            className="mt-1 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#2ec4d6] px-5 text-[13.5px] font-semibold text-[#052026] transition-[background-color,transform] hover:bg-[#4dd2e2] active:scale-[0.985]"
+                          >
+                            <Play className="size-3.5" aria-hidden="true" />
+                            <span>{bi('Chạy thử mẫu đầu tiên', 'Run first sample')}</span>
+                          </button>
+                        )}
+                      </m.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       </main>
     </div>

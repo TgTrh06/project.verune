@@ -1061,7 +1061,11 @@ export class ExpensesService {
         buyerTaxCode,
         currency: expense.currency,
       },
-      extracted: extracted.fields,
+      extracted: {
+        ...extracted.fields,
+        discountVnd: extracted.discountVnd ?? 0,
+        feeVnd: extracted.feeVnd ?? 0,
+      },
       tolerancePct: policy.tolerancePct,
       toleranceVnd: policy.toleranceVnd,
       runFraudShield: true,
@@ -1081,6 +1085,7 @@ export class ExpensesService {
       templateCode: extracted.templateCode ?? null,
       taxAuthorityCode: extracted.taxAuthorityCode ?? null,
       lineItems: extracted.lineItems ?? [],
+      boundingBoxes: extracted.boundingBoxes ?? [],
       fieldConfidences: extracted.fieldConfidences ?? {},
       extractedFields: extracted.fields,
       matchStatus: match.matchStatus,
@@ -1155,6 +1160,7 @@ export class ExpensesService {
       signatureValid: extracted.signatureValid ?? null,
       signatureDetails: extracted.signatureDetails ?? null,
       lineItems: extracted.lineItems ?? [],
+      boundingBoxes: extracted.boundingBoxes ?? [],
       fieldConfidences: extracted.fieldConfidences ?? {},
       extractedFields: extracted.fields,
     };
@@ -1821,7 +1827,11 @@ export class ExpensesService {
             buyerTaxCode,
             currency: expense.currency,
           },
-          extracted: extracted.fields,
+          extracted: {
+            ...extracted.fields,
+            discountVnd: extracted.discountVnd ?? 0,
+            feeVnd: extracted.feeVnd ?? 0,
+          },
           tolerancePct: policy.tolerancePct,
           toleranceVnd: policy.toleranceVnd,
           runFraudShield: true,
@@ -1842,6 +1852,7 @@ export class ExpensesService {
           signatureValid: extracted.signatureValid ?? null,
           signatureDetails: extracted.signatureDetails ?? null,
           lineItems: extracted.lineItems ?? [],
+          boundingBoxes: extracted.boundingBoxes ?? [],
           fieldConfidences: extracted.fieldConfidences ?? {},
           extractionProvider: extracted.provider,
           matchStatus: match.matchStatus,
@@ -2531,5 +2542,62 @@ export class ExpensesService {
   async markAllNotificationsRead(actor: ExpensesPrincipal) {
     const count = await this.repo.markAllNotificationsRead(actor.organizationId, actor.id);
     return { ok: true, count };
+  }
+
+  async getAgentMonitor(actor: ExpensesPrincipal) {
+    if (actor.role !== 'admin') throw new BusinessError('FORBIDDEN');
+    const [agentMetrics, dbStats] = await Promise.all([
+      this.agent.getMonitorMetrics
+        ? this.agent.getMonitorMetrics()
+        : Promise.resolve({
+            status: 'degraded' as const,
+            service: 'verune-invoice-agent',
+            contractVersion: '2.1.0',
+            startedAtIso: null,
+            capturedAtIso: new Date().toISOString(),
+            tesseractAvailable: false,
+            tesseractLanguages: [],
+            llmMode: 'unavailable',
+            llmLiveConfigured: false,
+            circuitBreakers: {},
+            cacheSize: 0,
+            cacheMaxSize: 128,
+            counters: {},
+            cacheHitRatePct: 0,
+            smartSkipRatePct: 0,
+            latencyOverall: { count: 0, avgMs: 0, p50Ms: 0, p95Ms: 0 },
+            latencyByFormat: {},
+            recentTraces: [],
+            errorMessage: 'Agent monitor adapter not configured',
+          }),
+      this.repo.getAgentExtractionStats
+        ? this.repo.getAgentExtractionStats(actor.organizationId)
+        : Promise.resolve({
+            totalInvoices: 0,
+            totalOverrides: 0,
+            invoicesWithoutOverride: 0,
+            firstPassAccuracyPct: 100,
+            fieldOverrideCounts: {},
+            jobTotalCount: 0,
+            jobCompletedCount: 0,
+            jobFailedCount: 0,
+            jobSuccessRatePct: 100,
+            avgJobDurationMs: 0,
+          }),
+    ]);
+    return {
+      ...agentMetrics,
+      dbStats,
+    };
+  }
+
+  async runAgentBenchmark(actor: ExpensesPrincipal) {
+    if (actor.role !== 'admin') throw new BusinessError('FORBIDDEN');
+    if (!this.agent.runBenchmark) {
+      throw new BusinessError('STATE_CONFLICT', {
+        message: 'Bộ chạy Benchmark chưa được kích hoạt trên môi trường này.',
+      });
+    }
+    return this.agent.runBenchmark();
   }
 }

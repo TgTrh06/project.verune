@@ -170,6 +170,21 @@ export const invoiceOverrideRecordSchema = z.object({
 });
 export type InvoiceOverrideRecord = z.infer<typeof invoiceOverrideRecordSchema>;
 
+export const ocrBoundingBoxSchema = z.object({
+  id: z.string(),
+  fieldKey: z.string(),
+  page: z.number().int().positive().default(1),
+  text: z.string(),
+  bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  confidence: z.number().min(0).max(1),
+  needsReview: z.boolean().default(false),
+  source: z.enum(['measured', 'synthetic', 'unknown']).default('unknown'),
+  coordinateSpace: z.literal('normalized-top-left').nullable().optional(),
+  rotation: z.number().int().nullable().optional(),
+  mapping: z.enum(['unique', 'ambiguous', 'unmapped']).default('unmapped'),
+});
+export type OcrBoundingBox = z.infer<typeof ocrBoundingBoxSchema>;
+
 export const expenseCommentSchema = z.object({
   id: idSchema,
   organizationId: idSchema,
@@ -259,6 +274,7 @@ export const expenseInvoiceSchema = z.object({
   signatureValid: z.boolean().nullable().optional(),
   signatureDetails: invoiceSignatureDetailsSchema.nullable().optional(),
   lineItems: z.array(invoiceLineItemSchema).default([]),
+  boundingBoxes: z.array(ocrBoundingBoxSchema).default([]),
   fieldConfidences: z.record(z.string(), z.number().min(0).max(1)).default({}),
   overrideHistory: z.array(invoiceOverrideRecordSchema).default([]),
   matchStatus: expenseMatchStatusSchema,
@@ -472,6 +488,7 @@ export const demoEvaluateResponseSchema = z.object({
   signatureValid: z.boolean().nullable().optional(),
   signatureDetails: invoiceSignatureDetailsSchema.nullable().optional(),
   lineItems: z.array(invoiceLineItemSchema).default([]),
+  boundingBoxes: z.array(ocrBoundingBoxSchema).default([]),
   fieldConfidences: z.record(z.string(), z.number().min(0).max(1)).default({}),
   matchStatus: z.enum(['matched', 'mismatch']),
   mismatchReasons: z.array(expenseMismatchReasonSchema),
@@ -676,6 +693,7 @@ export const invoicePrecheckResponseSchema = z.object({
   templateCode: z.string().nullable().optional(),
   taxAuthorityCode: z.string().nullable().optional(),
   lineItems: z.array(invoiceLineItemSchema).default([]),
+  boundingBoxes: z.array(ocrBoundingBoxSchema).default([]),
   fieldConfidences: z.record(z.string(), z.number().min(0).max(1)).default({}),
   extractedFields: invoiceExtractedFieldsSchema,
   matchStatus: z.enum(['matched', 'mismatch']),
@@ -699,7 +717,133 @@ export const parseExpenseDraftResponseSchema = z.object({
   signatureValid: z.boolean().nullable().optional(),
   signatureDetails: invoiceSignatureDetailsSchema.nullable().optional(),
   lineItems: z.array(invoiceLineItemSchema).default([]),
+  boundingBoxes: z.array(ocrBoundingBoxSchema).default([]),
   fieldConfidences: z.record(z.string(), z.number().min(0).max(1)).default({}),
   extractedFields: invoiceExtractedFieldsSchema,
 });
 export type ParseExpenseDraftResponse = z.infer<typeof parseExpenseDraftResponseSchema>;
+
+export const agentLatencyPercentilesSchema = z.object({
+  count: z.number().int().nonnegative().default(0),
+  avgMs: z.number().nonnegative().default(0),
+  p50Ms: z.number().nonnegative().default(0),
+  p95Ms: z.number().nonnegative().default(0),
+});
+export type AgentLatencyPercentiles = z.infer<typeof agentLatencyPercentilesSchema>;
+
+export const agentCircuitBreakerStateSchema = z.object({
+  status: z.enum(['closed', 'open']).default('closed'),
+  consecutiveFailures: z.number().int().nonnegative().default(0),
+  retryAfterSec: z.number().nonnegative().default(0),
+});
+export type AgentCircuitBreakerState = z.infer<typeof agentCircuitBreakerStateSchema>;
+
+export const agentExtractionTraceSchema = z.object({
+  at: z.string(),
+  filename: z.string(),
+  docType: z.string(),
+  format: z.string(),
+  provider: z.string(),
+  latencyMs: z.number().nonnegative(),
+  cacheHit: z.boolean().default(false),
+  smartSkipped: z.boolean().default(false),
+  fieldsExtracted: z.number().int().nonnegative().default(0),
+  fieldsMappedBbox: z.number().int().nonnegative().default(0),
+  overallConfidence: z.number().min(0).max(1).default(0),
+  warningsCount: z.number().int().nonnegative().default(0),
+});
+export type AgentExtractionTrace = z.infer<typeof agentExtractionTraceSchema>;
+
+export const agentDbExtractionStatsSchema = z.object({
+  totalInvoices: z.number().int().nonnegative(),
+  totalOverrides: z.number().int().nonnegative(),
+  invoicesWithoutOverride: z.number().int().nonnegative(),
+  firstPassAccuracyPct: z.number().min(0).max(100),
+  fieldOverrideCounts: z.record(z.string(), z.number().int().nonnegative()),
+  jobTotalCount: z.number().int().nonnegative(),
+  jobCompletedCount: z.number().int().nonnegative(),
+  jobFailedCount: z.number().int().nonnegative(),
+  jobSuccessRatePct: z.number().min(0).max(100),
+  avgJobDurationMs: z.number().nonnegative(),
+});
+export type AgentDbExtractionStats = z.infer<typeof agentDbExtractionStatsSchema>;
+
+export const agentMonitorMetricsSchema = z.object({
+  status: z.enum(['ok', 'degraded']),
+  service: z.string(),
+  contractVersion: z.string(),
+  startedAtIso: z.string().nullable().optional(),
+  capturedAtIso: z.string(),
+  tesseractAvailable: z.boolean(),
+  tesseractLanguages: z.array(z.string()).default([]),
+  llmMode: z.string(),
+  llmLiveConfigured: z.boolean(),
+  circuitBreakers: z.record(z.string(), agentCircuitBreakerStateSchema).default({}),
+  cacheSize: z.number().int().nonnegative().default(0),
+  cacheMaxSize: z.number().int().nonnegative().default(128),
+  counters: z.record(z.string(), z.number().int().nonnegative()).default({}),
+  cacheHitRatePct: z.number().min(0).max(100).default(0),
+  smartSkipRatePct: z.number().min(0).max(100).default(0),
+  latencyOverall: agentLatencyPercentilesSchema,
+  latencyByFormat: z.record(z.string(), agentLatencyPercentilesSchema).default({}),
+  recentTraces: z.array(agentExtractionTraceSchema).default([]),
+  dbStats: agentDbExtractionStatsSchema,
+  errorMessage: z.string().nullable().optional(),
+});
+export type AgentMonitorMetrics = z.infer<typeof agentMonitorMetricsSchema>;
+
+export const agentBenchmarkCaseResultSchema = z.object({
+  caseId: z.string(),
+  titleVi: z.string(),
+  format: z.enum(['xml', 'pdf_vector', 'pdf_scan', 'image']),
+  filename: z.string(),
+  passed: z.boolean(),
+  fieldsMatched: z.number().int().nonnegative(),
+  fieldsTotal: z.number().int().positive(),
+  bboxFieldsMapped: z.number().int().nonnegative().default(0),
+  bboxApplicable: z.boolean().default(false),
+  expectedFraudCodes: z.array(z.string()).default([]),
+  actualFraudCodes: z.array(z.string()).default([]),
+  expectedMatchStatus: z.enum(['matched', 'mismatch']),
+  actualMatchStatus: z.enum(['matched', 'mismatch']),
+  provider: z.string(),
+  latencyMs: z.number().nonnegative(),
+  mismatchedFields: z.array(z.string()).default([]),
+  warnings: z.array(z.string()).default([]),
+});
+export type AgentBenchmarkCaseResult = z.infer<typeof agentBenchmarkCaseResultSchema>;
+
+export const agentBenchmarkFormatSummarySchema = z.object({
+  format: z.enum(['xml', 'pdf_vector', 'pdf_scan', 'image']),
+  cases: z.number().int().nonnegative(),
+  fieldAccuracyPct: z.number().min(0).max(100),
+  bboxCoveragePct: z.number().min(0).max(100).nullable().optional(),
+  latencyP50Ms: z.number().nonnegative(),
+  latencyP95Ms: z.number().nonnegative(),
+});
+export type AgentBenchmarkFormatSummary = z.infer<typeof agentBenchmarkFormatSummarySchema>;
+
+export const agentBenchmarkReportSchema = z.object({
+  ranAtIso: z.string(),
+  totalCases: z.number().int().nonnegative(),
+  passedCases: z.number().int().nonnegative(),
+  fieldAccuracyPct: z.number().min(0).max(100),
+  bboxCoveragePct: z.number().min(0).max(100),
+  fraudPrecision: z.number().min(0).max(1),
+  fraudRecall: z.number().min(0).max(1),
+  fraudF1: z.number().min(0).max(1),
+  latencyP50Ms: z.number().nonnegative(),
+  latencyP95Ms: z.number().nonnegative(),
+  smartSkipRatePct: z.number().min(0).max(100),
+  byFormat: z.array(agentBenchmarkFormatSummarySchema).default([]),
+  gates: z.object({
+    fieldAccuracyPassed: z.boolean(),
+    bboxCoveragePassed: z.boolean(),
+    fraudF1Passed: z.boolean(),
+    latencyP95Passed: z.boolean(),
+    allPassed: z.boolean(),
+    thresholds: z.record(z.string(), z.number()),
+  }),
+  cases: z.array(agentBenchmarkCaseResultSchema).default([]),
+});
+export type AgentBenchmarkReport = z.infer<typeof agentBenchmarkReportSchema>;

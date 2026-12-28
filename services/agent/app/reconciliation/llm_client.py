@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -18,11 +19,38 @@ class ProviderTarget:
 
 
 class ReconciliationLlmClient:
-    """OpenAI-compatible failover client: Beeknoee -> OpenRouter -> OpenAI -> deterministic."""
+    """OpenAI-compatible failover client with 120s per-provider Circuit Breaker & HTTP pooling."""
 
-    def __init__(self, timeout_seconds: float = 6.0, total_budget_seconds: float = 9.0) -> None:
+    def __init__(
+        self,
+        timeout_seconds: float = 6.0,
+        total_budget_seconds: float = 9.0,
+        circuit_failure_threshold: int = 2,
+        circuit_cooldown_seconds: float = 120.0,
+    ) -> None:
         self.timeout_seconds = timeout_seconds
         self.total_budget_seconds = total_budget_seconds
+        self.circuit_failure_threshold = circuit_failure_threshold
+        self.circuit_cooldown_seconds = circuit_cooldown_seconds
+        self._lock = threading.Lock()
+        self._client: httpx.Client | None = None
+        self._failure_counts: dict[str, int] = {}
+        self._circuit_open_until: dict[str, float] = {}
+
+    def _get_client(self) -> httpx.Client:
+        with self._lock:
+            if self._client is None or self._client.is_closed:
+                self._client = httpx.Client(
+                    limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+                    timeout=self.timeout_seconds,
+                )
+            return self._client
+
+    def close(self) -> None:
+        with self._lock:
+            if self._client is not None and not self._client.is_closed:
+                self._client.close()
+            self._client = None
 
     def mode(self) -> str:
         raw = os.getenv("AGENT_LLM_MODE", "auto").strip().lower()
@@ -87,6 +115,46 @@ class ReconciliationLlmClient:
     def is_live_configured(self) -> bool:
         return len(self._providers()) > 0
 
+    def _is_circuit_open(self, provider_name: str, now: float | None = None) -> bool:
+        ts = time.monotonic() if now is None else now
+        with self._lock:
+            open_until = self._circuit_open_until.get(provider_name, 0.0)
+            return ts < open_until
+
+    def record_failure(self, provider_name: str) -> None:
+        now = time.monotonic()
+        with self._lock:
+            count = self._failure_counts.get(provider_name, 0) + 1
+            self._failure_counts[provider_name] = count
+            if count >= self.circuit_failure_threshold:
+                self._circuit_open_until[provider_name] = now + self.circuit_cooldown_seconds
+
+    def record_success(self, provider_name: str) -> None:
+        with self._lock:
+            self._failure_counts[provider_name] = 0
+            self._circuit_open_until.pop(provider_name, None)
+
+    def reset_circuit_breakers(self) -> None:
+        with self._lock:
+            self._failure_counts.clear()
+            self._circuit_open_until.clear()
+
+    def circuit_breaker_states(self) -> dict[str, dict[str, Any]]:
+        now = time.monotonic()
+        configured = [p.name for p in self._providers()]
+        all_names = list(dict.fromkeys(["beeknoee", "openrouter", "openai", *configured, *self._failure_counts.keys()]))
+        states: dict[str, dict[str, Any]] = {}
+        with self._lock:
+            for name in all_names:
+                open_until = self._circuit_open_until.get(name, 0.0)
+                retry_after = max(0.0, open_until - now)
+                states[name] = {
+                    "status": "open" if retry_after > 0 else "closed",
+                    "consecutiveFailures": self._failure_counts.get(name, 0),
+                    "retryAfterSec": round(retry_after, 1),
+                }
+        return states
+
     def chat_completion(
         self,
         *,
@@ -124,8 +192,11 @@ class ReconciliationLlmClient:
         ]
 
         deadline = time.monotonic() + self.total_budget_seconds
+        client = self._get_client()
 
         for target in providers:
+            if self._is_circuit_open(target.name):
+                continue
             remaining = deadline - time.monotonic()
             if remaining <= 0.75:
                 break
@@ -145,25 +216,30 @@ class ReconciliationLlmClient:
                     "Content-Type": "application/json",
                 }
                 if target.name == "openrouter":
-                    headers["HTTP-Referer"] = "https://verune.vercel.app"
+                    headers["HTTP-Referer"] = "https://pyneath.vercel.app"
                     headers["X-Title"] = "Verune B2B Invoice Reconciliation"
 
-                with httpx.Client(timeout=req_timeout) as client:
-                    resp = client.post(
-                        f"{target.base_url}/chat/completions",
-                        headers=headers,
-                        json=payload,
-                    )
-                    if resp.status_code >= 400:
-                        continue
-                    data = resp.json()
-                    choices = data.get("choices") or []
-                    if not choices:
-                        continue
-                    content = choices[0].get("message", {}).get("content", "")
-                    if isinstance(content, str) and content.strip():
-                        return content.strip(), target.name
+                resp = client.post(
+                    f"{target.base_url}/chat/completions",
+                    headers=headers,
+                    json=payload,
+                    timeout=req_timeout,
+                )
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    self.record_failure(target.name)
+                    continue
+                if resp.status_code >= 400:
+                    continue
+                data = resp.json()
+                choices = data.get("choices") or []
+                if not choices:
+                    continue
+                content = choices[0].get("message", {}).get("content", "")
+                if isinstance(content, str) and content.strip():
+                    self.record_success(target.name)
+                    return content.strip(), target.name
             except Exception:
+                self.record_failure(target.name)
                 continue
 
         return None, "deterministic"

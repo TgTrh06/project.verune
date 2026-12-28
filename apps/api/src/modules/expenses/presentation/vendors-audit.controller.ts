@@ -103,4 +103,15 @@ export class VendorsAuditController {
     res.setHeader('Content-Disposition', 'attachment; filename="verune-audit-events.csv"');
     res.send(csv);
   }
+
+  @Get('admin/agent/monitor')
+  async getAgentMonitor(@Req() req: Request) {
+    return this.expenses.getAgentMonitor(principal(req));
+  }
+
+  @Post('admin/agent/benchmark')
+  @HttpCode(200)
+  async runAgentBenchmark(@Req() req: Request) {
+    return this.expenses.runAgentBenchmark(principal(req));
+  }
 }

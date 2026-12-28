@@ -164,6 +164,7 @@ describe('ExpensesListPage & OverviewPage', () => {
           sha256: 'a'.repeat(64),
           storageKey: 'org/exp-1/HD-001.xml',
           storageBackend: 'local',
+          boundingBoxes: [],
           extractedFields: {
             invoiceNumber: '00001234',
             invoiceSeries: '1C26TMA',

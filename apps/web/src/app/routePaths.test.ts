@@ -30,6 +30,7 @@ describe('routePaths single-enterprise routing', () => {
     expect(resolveHashRoute('#settings/security')).toEqual({ view: 'settings', section: 'security' });
     expect(resolveHashRoute('#settings/account')).toEqual({ view: 'settings', section: 'account' });
     expect(resolveHashRoute('#settings/workspace')).toEqual({ view: 'settings', section: 'workspace' });
+    expect(resolveHashRoute('#settings/monitor')).toEqual({ view: 'settings', section: 'monitor' });
     expect(resolveHashRoute('#register')).toEqual({ view: 'login' });
     expect(resolveHashRoute('#expenses/exp-1234/extra')).toEqual({ view: 'login' });
   });

@@ -36,6 +36,13 @@
       "when": 1798435200000,
       "tag": "0005_ap_workbench_and_reliability",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798521600000,
+      "tag": "0006_invoice_bounding_boxes",
+      "breakpoints": true
     }
   ]
 }

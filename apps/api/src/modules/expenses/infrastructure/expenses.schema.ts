@@ -18,6 +18,7 @@ import type {
   InvoiceLineItem,
   InvoiceOverrideRecord,
   InvoiceSignatureDetails,
+  OcrBoundingBox,
 } from '@verune/contracts';
 import { organizations, users } from '../../identity/infrastructure/identity.schema';
 
@@ -147,6 +148,7 @@ export const expenseInvoices = pgTable(
     signatureValid: boolean('signature_valid'),
     signatureDetails: jsonb('signature_details').$type<InvoiceSignatureDetails | null>(),
     lineItems: jsonb('line_items').$type<InvoiceLineItem[]>().notNull().default([]),
+    boundingBoxes: jsonb('bounding_boxes').$type<OcrBoundingBox[]>().notNull().default([]),
     fieldConfidences: jsonb('field_confidences').$type<Record<string, number>>().notNull().default({}),
     overrideHistory: jsonb('override_history').$type<InvoiceOverrideRecord[]>().notNull().default([]),
     matchStatus: text('match_status').notNull().default('pending'),

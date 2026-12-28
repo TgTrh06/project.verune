@@ -110,6 +110,9 @@ jobs:
       - name: Run pytest suite
         run: PYTHONPATH=services/agent pytest services/agent/tests -v
 
+      - name: Run 12-case Vietnamese invoice benchmark quality gate
+        run: PYTHONPATH=services/agent python -m app.reconciliation.benchmark --strict
+
   deploy:
     name: Deploy Production
     needs: [node-ci, python-ci]
