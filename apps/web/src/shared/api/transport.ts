@@ -127,7 +127,7 @@ async function executeRequest<T>(
     }
   }
 
-  const isLongOcrRoute = /\/(?:evaluate|evaluate-upload|precheck|parse-draft)(?:\?|$)/.test(path);
+  const isLongOcrRoute = /\/(?:evaluate|evaluate-upload|precheck|parse-draft|benchmark)(?:\?|$)/.test(path);
   const timeoutMs = isFormData || isLongOcrRoute ? 45000 : 20000;
   const timeoutSignal =
     !options.signal && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'

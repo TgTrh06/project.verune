@@ -61,6 +61,10 @@ import {
 import { cn } from '../../shared/lib/cn';
 import { formatDateTimeVi, formatVnd, getFraudSeverityMeta, getRoleLabel } from '../../shared/lib/format';
 import { onNotificationArrived } from '../../shared/lib/notificationBus';
+import {
+  FieldConnectorOverlay,
+  type ScanFieldTone,
+} from '../../shared/components/scan';
 import { getExpenseStatusMeta } from './expenseStatus';
 import { InvoiceDocumentViewer } from './InvoiceDocumentViewer';
 
@@ -147,6 +151,37 @@ export function ExpenseDetailPage({
   // Clarification thread
   const [commentBody, setCommentBody] = useState('');
   const [postingComment, setPostingComment] = useState(false);
+
+  // Interactive Scan Viewer + 2-way SVG Bezier connectors
+  const workbenchRef = useRef<HTMLDivElement | null>(null);
+  const docAnchorsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const fieldAnchorsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const [hoveredField, setHoveredField] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [showScanOverlays, setShowScanOverlays] = useState(true);
+  const [viewportRev, setViewportRev] = useState(0);
+  const [pulsedField, setPulsedField] = useState<string | null>(null);
+  const activeField = hoveredField ?? focusedField;
+
+  const registerDocAnchor = useCallback((fieldKey: string, el: HTMLElement | null) => {
+    if (el) docAnchorsRef.current.set(fieldKey, el);
+    else docAnchorsRef.current.delete(fieldKey);
+  }, []);
+  const getDocAnchor = useCallback((fieldKey: string) => docAnchorsRef.current.get(fieldKey) ?? null, []);
+  const getFieldAnchor = useCallback((fieldKey: string) => fieldAnchorsRef.current.get(fieldKey) ?? null, []);
+  const handleSelectDocField = useCallback((fieldKey: string) => {
+    setFocusedField(fieldKey);
+    const input = inputRefs.current.get(fieldKey);
+    if (input) {
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus({ preventScroll: true });
+      input.select?.();
+    }
+    setPulsedField(fieldKey);
+    window.setTimeout(() => setPulsedField(curr => (curr === fieldKey ? null : curr)), 950);
+  }, []);
+  const bumpViewportRev = useCallback(() => setViewportRev(v => v + 1), []);
 
   const draftDirtyRef = useRef(false);
   const [draft, setDraft] = useState<InvoiceExtractedFields>(() =>
@@ -812,51 +847,84 @@ export function ExpenseDetailPage({
           </div>
         )}
 
-        {/* Split Mainline Workbench: Original Document Viewer + 8-Field Verification */}
-        <div className="grid gap-5 lg:grid-cols-2">
-          {/* Left: Rich Document Viewer + Clickable Version Selector */}
-          <Card className="flex flex-col p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FileText className="size-4 text-primary" aria-hidden="true" />
-                <h2 className="m-0 text-sm font-semibold text-foreground">
-                  {bi('Chứng từ gốc', 'Source Document')}
-                </h2>
-                {viewingHistorical && (
-                  <Badge variant="outline">{bi('Bản lịch sử (chỉ đọc)', 'Historical (read-only)')}</Badge>
-                )}
-              </div>
-              {displayInvoice && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="max-w-[180px] truncate" title={displayInvoice.filename}>
-                    {displayInvoice.filename}
-                  </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
-                    v{displayInvoice.version}
-                  </span>
-                  {fileUrl && (
-                    <a
-                      href={fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-foreground hover:text-primary"
-                      title={bi('Tải xuống chứng từ gốc', 'Download original document')}
-                    >
-                      <Download className="size-3.5" aria-hidden="true" />
-                    </a>
+        {/* Split Mainline Workbench: Original Document Viewer + 8-Field Verification + 2-Way Bezier Connectors */}
+        {(() => {
+          const fieldTones: Record<string, ScanFieldTone> = {};
+          for (const f of FIELD_DEFS) {
+            const hasMismatch = mismatchFieldMap.has(f.key);
+            const rawConf = displayInvoice?.fieldConfidences?.[f.key];
+            const isLow = typeof rawConf === 'number' && Math.round(rawConf * 100) < ocrThresholdPct;
+            const ocrOrig = displayInvoice?.extractedFields?.[f.key];
+            const isEdited =
+              displayInvoice?.editedFields &&
+              displayInvoice.editedFields[f.key] !== undefined &&
+              displayInvoice.editedFields[f.key] !== ocrOrig;
+            fieldTones[f.key] = hasMismatch ? 'mismatch' : isLow ? 'lowConf' : isEdited ? 'edited' : 'ok';
+          }
+          const activeTone: ScanFieldTone = activeField ? (fieldTones[activeField] ?? 'ok') : 'ok';
+
+          return (
+            <div ref={workbenchRef} className="relative grid gap-5 lg:grid-cols-2">
+              <FieldConnectorOverlay
+                containerRef={workbenchRef}
+                activeField={activeField}
+                tone={activeTone}
+                getDocAnchor={getDocAnchor}
+                getFieldAnchor={getFieldAnchor}
+                revision={viewportRev}
+              />
+              {/* Left: Rich Document Viewer + Clickable Version Selector */}
+              <Card className="relative z-10 flex flex-col p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <FileText className="size-4 text-primary" aria-hidden="true" />
+                    <h2 className="m-0 text-sm font-semibold text-foreground">
+                      {bi('Chứng từ gốc', 'Source Document')}
+                    </h2>
+                    {viewingHistorical && (
+                      <Badge variant="outline">{bi('Bản lịch sử (chỉ đọc)', 'Historical (read-only)')}</Badge>
+                    )}
+                  </div>
+                  {displayInvoice && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="max-w-[180px] truncate" title={displayInvoice.filename}>
+                        {displayInvoice.filename}
+                      </span>
+                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+                        v{displayInvoice.version}
+                      </span>
+                      {fileUrl && (
+                        <a
+                          href={fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-foreground hover:text-primary"
+                          title={bi('Tải xuống chứng từ gốc', 'Download original document')}
+                        >
+                          <Download className="size-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            {displayInvoice ? (
-              <InvoiceDocumentViewer
-                expenseId={expense.id}
-                invoice={displayInvoice}
-                vendorName={expense.vendorName}
-                organizationName={session.organizationName}
-              />
-            ) : (
+                {displayInvoice ? (
+                  <InvoiceDocumentViewer
+                    expenseId={expense.id}
+                    invoice={displayInvoice}
+                    vendorName={expense.vendorName}
+                    organizationName={session.organizationName}
+                    activeField={activeField}
+                    pinnedField={focusedField}
+                    fieldTones={fieldTones}
+                    onHoverField={setHoveredField}
+                    onSelectField={handleSelectDocField}
+                    showOverlays={showScanOverlays}
+                    onToggleOverlays={() => setShowScanOverlays(v => !v)}
+                    registerDocAnchor={registerDocAnchor}
+                    onViewportChange={bumpViewportRev}
+                  />
+                ) : (
               <div className="my-auto py-2">
                 {!uploadBlocked ? (
                   <FileDropzone
@@ -990,9 +1058,30 @@ export function ExpenseDetailPage({
                   displayInvoice?.editedFields &&
                   displayInvoice.editedFields[field.key] !== undefined &&
                   displayInvoice.editedFields[field.key] !== ocrOriginal;
+                const isActive = activeField === field.key;
+                const isPulsed = pulsedField === field.key;
 
                 return (
-                  <label key={field.key} className="grid gap-1 text-[13px]">
+                  <label
+                    key={field.key}
+                    ref={el => {
+                      if (el) fieldAnchorsRef.current.set(field.key, el);
+                      else fieldAnchorsRef.current.delete(field.key);
+                    }}
+                    data-testid={`field-row-${field.key}`}
+                    onMouseEnter={() => setHoveredField(field.key)}
+                    onMouseLeave={() => setHoveredField(curr => (curr === field.key ? null : curr))}
+                    className={cn(
+                      'grid gap-1 rounded-xl border border-transparent p-1.5 text-[13px] transition-[border-color,background-color,box-shadow] duration-150',
+                      isActive &&
+                        (mismatch
+                          ? 'border-rose/60 bg-rose-soft/35'
+                          : lowConfidence
+                            ? 'border-amber/60 bg-amber-soft/35'
+                            : 'border-primary/60 bg-primary/8'),
+                      isPulsed && 'scan-field-pulse',
+                    )}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-1">
                       <span className="font-medium text-muted-foreground">
                         {locale === 'en' ? field.labelEn : field.labelVi}
@@ -1015,13 +1104,20 @@ export function ExpenseDetailPage({
                       </div>
                     </div>
                     <Input
+                      ref={el => {
+                        if (el) inputRefs.current.set(field.key, el);
+                        else inputRefs.current.delete(field.key);
+                      }}
                       type={field.isNumber ? 'number' : 'text'}
                       disabled={!isStaff || locked || processing || !activeInvoice || viewingHistorical}
                       value={String(value ?? '')}
+                      onFocus={() => setFocusedField(field.key)}
+                      onBlur={() => setFocusedField(curr => (curr === field.key ? null : curr))}
                       className={cn(
                         field.isNumber && 'font-mono tabular-nums',
                         mismatch && 'border-amber/70 bg-amber-soft/20 focus-visible:border-amber',
                         lowConfidence && !mismatch && 'border-amber/50',
+                        isActive && 'ring-1 ring-primary/40',
                       )}
                       onChange={e => {
                         draftDirtyRef.current = true;
@@ -1257,7 +1353,9 @@ export function ExpenseDetailPage({
               </div>
             )}
           </Card>
-        </div>
+            </div>
+          );
+        })()}
 
         {/* Clarification Thread (Accountant <-> Vendor <-> Admin) */}
         <Card className="p-4 sm:p-5" data-testid="clarification-thread">

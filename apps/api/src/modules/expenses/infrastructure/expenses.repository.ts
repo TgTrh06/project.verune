@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type {
+  AgentDbExtractionStats,
   ApprovalPolicy,
   ExpenseMatchStatus,
   ExpenseMismatchReason,
@@ -11,6 +12,7 @@ import type {
   InvoiceLineItem,
   InvoiceOverrideRecord,
   InvoiceSignatureDetails,
+  OcrBoundingBox,
   NotificationEmailStatus,
   NotificationType,
 } from '@verune/contracts';
@@ -150,6 +152,7 @@ function mapInvoice(row: typeof expenseInvoices.$inferSelect): ExpenseInvoiceEnt
     signatureValid: row.signatureValid ?? null,
     signatureDetails: row.signatureDetails ?? null,
     lineItems: row.lineItems ?? [],
+    boundingBoxes: row.boundingBoxes ?? [],
     fieldConfidences: row.fieldConfidences ?? {},
     overrideHistory: row.overrideHistory ?? [],
     matchStatus: row.matchStatus as ExpenseMatchStatus,
@@ -778,6 +781,7 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
       signatureValid: boolean | null;
       signatureDetails: InvoiceSignatureDetails | null;
       lineItems: InvoiceLineItem[];
+      boundingBoxes: OcrBoundingBox[];
       fieldConfidences: Record<string, number>;
       overrideHistory: InvoiceOverrideRecord[];
       matchStatus: ExpenseMatchStatus;
@@ -1053,5 +1057,88 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
       )
       .returning({ id: notifications.id });
     return updated.length;
+  }
+
+  async getAgentExtractionStats(organizationId: string): Promise<AgentDbExtractionStats> {
+    const invRows = await this.uow
+      .reader()
+      .select({
+        overrideHistory: expenseInvoices.overrideHistory,
+      })
+      .from(expenseInvoices)
+      .where(eq(expenseInvoices.organizationId, organizationId));
+
+    const jobRows = await this.uow
+      .reader()
+      .select({
+        status: extractionJobs.status,
+        startedAt: extractionJobs.startedAt,
+        finishedAt: extractionJobs.finishedAt,
+      })
+      .from(extractionJobs)
+      .where(eq(extractionJobs.organizationId, organizationId));
+
+    const fieldOverrideCounts: Record<string, number> = {
+      invoiceNumber: 0,
+      invoiceSeries: 0,
+      issueDate: 0,
+      sellerTaxCode: 0,
+      buyerTaxCode: 0,
+      subtotalVnd: 0,
+      vatAmountVnd: 0,
+      totalVnd: 0,
+    };
+    let totalOverrides = 0;
+    let invoicesWithoutOverride = 0;
+    for (const row of invRows) {
+      const hist = Array.isArray(row.overrideHistory) ? row.overrideHistory : [];
+      if (hist.length === 0) {
+        invoicesWithoutOverride += 1;
+      } else {
+        totalOverrides += hist.length;
+        for (const rec of hist) {
+          for (const key of Object.keys(rec.changes ?? {})) {
+            fieldOverrideCounts[key] = (fieldOverrideCounts[key] ?? 0) + 1;
+          }
+        }
+      }
+    }
+
+    const totalInvoices = invRows.length;
+    const firstPassAccuracyPct =
+      totalInvoices > 0 ? Math.round((invoicesWithoutOverride / totalInvoices) * 10000) / 100 : 100;
+
+    let jobCompletedCount = 0;
+    let jobFailedCount = 0;
+    let durationSum = 0;
+    let durationCount = 0;
+    for (const job of jobRows) {
+      if (job.status === 'completed') jobCompletedCount += 1;
+      else if (job.status === 'failed') jobFailedCount += 1;
+      if (job.startedAt && job.finishedAt) {
+        const ms = job.finishedAt.getTime() - job.startedAt.getTime();
+        if (ms >= 0 && ms < 300_000) {
+          durationSum += ms;
+          durationCount += 1;
+        }
+      }
+    }
+    const terminalCount = jobCompletedCount + jobFailedCount;
+    const jobSuccessRatePct =
+      terminalCount > 0 ? Math.round((jobCompletedCount / terminalCount) * 10000) / 100 : 100;
+    const avgJobDurationMs = durationCount > 0 ? Math.round(durationSum / durationCount) : 0;
+
+    return {
+      totalInvoices,
+      totalOverrides,
+      invoicesWithoutOverride,
+      firstPassAccuracyPct,
+      fieldOverrideCounts,
+      jobTotalCount: jobRows.length,
+      jobCompletedCount,
+      jobFailedCount,
+      jobSuccessRatePct,
+      avgJobDurationMs,
+    };
   }
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { OrganizationRecord } from '@verune/contracts';
 import {
+  Activity,
   Building2,
   CheckCircle2,
   ExternalLink,
@@ -40,9 +41,10 @@ import { cn } from '../../shared/lib/cn';
 import { getRoleLabel } from '../../shared/lib/format';
 import { VIEW_TRANSITION } from '../../shared/lib/motion';
 import { ThemeSettingsSection } from '../../shared/theme/ThemeSelect';
+import { AgentMonitorPanel } from './AgentMonitorPanel';
 import { PreferencesSettings } from './PreferencesSettings';
 
-type SettingsTabId = 'account' | 'appearance' | 'enterprise' | 'ocr' | 'api';
+type SettingsTabId = 'account' | 'appearance' | 'enterprise' | 'ocr' | 'api' | 'monitor';
 const MST_REGEX = /^\d{10}(?:-\d{3})?$/;
 
 export function CoreSettingsView({
@@ -99,6 +101,12 @@ export function CoreSettingsView({
               icon: <Terminal className="size-4" aria-hidden="true" />,
               group: enterpriseGroup,
             },
+            {
+              value: 'monitor' as SettingsTabId,
+              label: bi('Giám sát AI & Benchmark', 'AI Monitor & Benchmark'),
+              icon: <Activity className="size-4" aria-hidden="true" />,
+              group: enterpriseGroup,
+            },
           ]
         : []),
     ];
@@ -116,6 +124,9 @@ export function CoreSettingsView({
       }
       if (section === 'api') {
         return isAdmin ? 'api' : isStaff ? 'enterprise' : 'account';
+      }
+      if (section === 'monitor') {
+        return isAdmin ? 'monitor' : isStaff ? 'enterprise' : 'account';
       }
       return 'account';
     },
@@ -849,6 +860,9 @@ export function CoreSettingsView({
                     </div>
                   </div>
                 </div>
+              )}
+              {activeTab === 'monitor' && isAdmin && (
+                <AgentMonitorPanel onNotice={onNotice} />
               )}
             </m.div>
           </AnimatePresence>

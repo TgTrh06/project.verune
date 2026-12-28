@@ -387,6 +387,22 @@ export function buildOpenApiSpec(serverUrl = '') {
       '/api/v1/audit-events/export': {
         get: { tags: ['Audit Hash Chain'], summary: 'Xuất nhật ký kiểm toán CSV/JSON (Admin)', security: [{ cookieAuth: [] }], responses: { '200': { description: 'Exported file' } } },
       },
+      '/api/v1/admin/agent/monitor': {
+        get: {
+          tags: ['Audit Hash Chain'],
+          summary: 'Giám sát AI Agent chỉ đọc: sức khỏe, Circuit Breaker, độ trễ, Smart Skip, độ chính xác thực tế từ DB và 30 trace gần nhất (Admin)',
+          security: [{ cookieAuth: [] }],
+          responses: { '200': { description: 'Agent monitor telemetry snapshot' }, '403': { description: 'Admin only' } },
+        },
+      },
+      '/api/v1/admin/agent/benchmark': {
+        post: {
+          tags: ['Audit Hash Chain'],
+          summary: 'Chạy bộ Benchmark 12 ca hóa đơn Việt Nam trực tiếp trên AI Agent (Admin)',
+          security: [{ cookieAuth: [] }],
+          responses: { '200': { description: '12-case benchmark report' }, '403': { description: 'Admin only' } },
+        },
+      },
       '/api/v1/notifications': {
         get: { tags: ['Notifications'], summary: 'Danh sách thông báo của người dùng', security: [{ cookieAuth: [] }], responses: { '200': { description: 'Notifications' } } },
       },

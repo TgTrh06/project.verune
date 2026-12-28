@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
 
-from .reconciliation.document_extractor import extract_document, get_tesseract_status
+from .reconciliation.benchmark import BenchmarkReport, run_benchmark_suite
+from .reconciliation.document_extractor import (
+    EXTRACTION_CACHE_MAX_SIZE,
+    extract_document,
+    get_extraction_cache_size,
+    get_tesseract_status,
+)
 from .reconciliation.expense_matcher import (
     ExpenseMatchRequest,
     ExpenseMatchResponse,
@@ -14,11 +20,12 @@ from .reconciliation.models import (
     ExtractDocumentResponse,
 )
 from .reconciliation.sample_generator import DemoSampleDescriptor, get_demo_samples
+from .reconciliation.telemetry import AgentMonitorMetricsResponse, default_telemetry
 from .security import verify_internal_secret
 
 app = FastAPI(
     title="Verune Enterprise Invoice OCR & Fraud Shield Agent",
-    version="2.0.0",
+    version="2.1.0",
 )
 
 
@@ -28,12 +35,40 @@ def health() -> dict:
     return {
         "status": "ok",
         "service": "verune-invoice-agent",
-        "contractVersion": "2.0.0",
+        "contractVersion": "2.1.0",
         "tesseractAvailable": tesseract_ok,
         "tesseractLanguages": langs,
         "llmMode": default_llm_client.mode(),
         "llmLiveConfigured": default_llm_client.is_live_configured(),
+        "circuitBreakers": default_llm_client.circuit_breaker_states(),
     }
+
+
+@app.get(
+    "/internal/v1/monitor/metrics",
+    response_model=AgentMonitorMetricsResponse,
+    dependencies=[Depends(verify_internal_secret)],
+)
+def get_monitor_metrics() -> AgentMonitorMetricsResponse:
+    tesseract_ok, langs = get_tesseract_status()
+    return default_telemetry.snapshot(
+        circuit_breaker_states=default_llm_client.circuit_breaker_states(),
+        tesseract_ok=tesseract_ok,
+        tesseract_langs=langs,
+        llm_mode=default_llm_client.mode(),
+        llm_live_configured=default_llm_client.is_live_configured(),
+        cache_size=get_extraction_cache_size(),
+        cache_max=EXTRACTION_CACHE_MAX_SIZE,
+    )
+
+
+@app.post(
+    "/internal/v1/monitor/benchmark",
+    response_model=BenchmarkReport,
+    dependencies=[Depends(verify_internal_secret)],
+)
+def post_run_benchmark() -> BenchmarkReport:
+    return run_benchmark_suite()
 
 
 @app.post(

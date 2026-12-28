@@ -1364,4 +1364,17 @@ describe('Single-Enterprise Expenses, Fraud Shield, SHA-256 Audit Chain & Demo S
     assert.equal(page2.events.length, 2);
     assert.notEqual(page1.events[0].id, page2.events[0].id);
   });
+
+  it('enforces Admin-only RBAC on AI Monitor and 12-case Benchmark endpoints', async () => {
+    const h = makeHarness();
+    await assert.rejects(() => h.service.getAgentMonitor(accountant));
+    await assert.rejects(() => h.service.getAgentMonitor(vendorA));
+    await assert.rejects(() => h.service.runAgentBenchmark(accountant));
+    await assert.rejects(() => h.service.runAgentBenchmark(vendorA));
+
+    const monitor = await h.service.getAgentMonitor(admin);
+    assert.equal(monitor.service, 'verune-invoice-agent');
+    assert.ok(monitor.dbStats);
+    assert.equal(typeof monitor.dbStats.firstPassAccuracyPct, 'number');
+  });
 });

@@ -1,4 +1,7 @@
 import type {
+  AgentBenchmarkReport,
+  AgentDbExtractionStats,
+  AgentMonitorMetrics,
   ApprovalPolicy,
   DemoSampleDescriptor,
   ExpenseMatchStatus,
@@ -10,6 +13,7 @@ import type {
   InvoiceLineItem,
   InvoiceOverrideRecord,
   InvoiceSignatureDetails,
+  OcrBoundingBox,
   NotificationEmailStatus,
   NotificationType,
 } from '@verune/contracts';
@@ -150,6 +154,7 @@ export interface ExpensesRepository {
   listExpenses(organizationId: string, filter?: { vendorId?: string; status?: ExpenseStatus }): Promise<ExpenseEntity[]>;
   listActiveInvoicesWithFraud(organizationId: string): Promise<ExpenseInvoiceEntity[]>;
   listAllOrgInvoices(organizationId: string): Promise<ExpenseInvoiceEntity[]>;
+  getAgentExtractionStats?(organizationId: string): Promise<AgentDbExtractionStats>;
   getExpense(organizationId: string, expenseId: string): Promise<ExpenseEntity | undefined>;
   updateExpense(
     organizationId: string,
@@ -204,6 +209,7 @@ export interface ExpensesRepository {
       signatureValid: boolean | null;
       signatureDetails: InvoiceSignatureDetails | null;
       lineItems: InvoiceLineItem[];
+      boundingBoxes: OcrBoundingBox[];
       fieldConfidences: Record<string, number>;
       overrideHistory: InvoiceOverrideRecord[];
       matchStatus: ExpenseMatchStatus;
@@ -286,7 +292,10 @@ export interface ExpenseExtractResult {
   sellerBankAccount?: string | null;
   sellerBankName?: string | null;
   lineItems?: InvoiceLineItem[];
+  boundingBoxes?: OcrBoundingBox[];
   fieldConfidences?: Record<string, number>;
+  discountVnd?: number;
+  feeVnd?: number;
 }
 
 export interface ExpenseMatchResult {
@@ -314,7 +323,7 @@ export interface ExpenseAgentPort {
       buyerTaxCode: string;
       currency: string;
     };
-    extracted: InvoiceExtractedFields;
+    extracted: InvoiceExtractedFields & { discountVnd?: number; feeVnd?: number };
     tolerancePct?: number;
     toleranceVnd?: number;
     runFraudShield: boolean;
@@ -326,6 +335,8 @@ export interface ExpenseAgentPort {
   }): Promise<ExpenseMatchResult>;
   listDemoSamples(): Promise<DemoSampleDescriptor[]>;
   downloadDemoSample(sampleId: string): Promise<{ filename: string; mimeType: string; content: Buffer } | undefined>;
+  getMonitorMetrics?(): Promise<Omit<AgentMonitorMetrics, 'dbStats'>>;
+  runBenchmark?(): Promise<AgentBenchmarkReport>;
 }
 
 export const EXPENSE_AGENT = Symbol('EXPENSE_AGENT');

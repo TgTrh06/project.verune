@@ -1,4 +1,6 @@
 import type {
+  AgentBenchmarkReport,
+  AgentMonitorMetrics,
   AuditEventRecord,
   BatchExpenseActionInput,
   BatchExpenseActionResult,
@@ -211,6 +213,11 @@ export const expensesApi = {
       body: form,
     });
   },
+
+  getAdminAgentMonitor: (signal?: AbortSignal) =>
+    request<AgentMonitorMetrics>('/admin/agent/monitor', { signal }),
+  runAdminAgentBenchmark: () =>
+    mutation<AgentBenchmarkReport>('/admin/agent/benchmark', 'POST'),
 };
 
 const INVOICE_EXT_MIME_MAP: Record<string, string> = {

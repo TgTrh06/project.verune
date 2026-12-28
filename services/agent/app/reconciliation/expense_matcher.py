@@ -1,37 +1,54 @@
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from .models import FraudFlag
+from .telemetry import default_telemetry
 
 
 def _normalize_tax_code(raw: str | None) -> str:
-    return (raw or "").strip().replace(" ", "")
+    return re.sub(r"[\s]", "", (raw or "").strip())
+
+
+def _normalize_invoice_number(raw: str | None) -> str:
+    cleaned = re.sub(r"\s+", "", (raw or "").strip()).upper()
+    if cleaned.isdigit():
+        return cleaned.lstrip("0") or "0"
+    return cleaned
+
+
+def _normalize_invoice_series(raw: str | None) -> str:
+    return re.sub(r"\s+", "", (raw or "").strip()).upper()
+
+
+def _normalize_invoice_key(raw_key: str) -> str:
+    parts = [p.strip() for p in (raw_key or "").split("|")]
+    if len(parts) != 3:
+        return (raw_key or "").strip().upper()
+    mst, series, num = parts
+    return f"{_normalize_tax_code(mst)}|{_normalize_invoice_series(series)}|{_normalize_invoice_number(num)}"
 
 
 def _validate_vn_mst(tax_code: str) -> bool:
     cleaned = re.sub(r"\s+", "", (tax_code or "").strip())
-    if re.fullmatch(r"\d{10}", cleaned):
-        base = cleaned
-    elif re.fullmatch(r"\d{10}-\d{3}", cleaned):
-        base, branch = cleaned.split("-")
-        if branch == "000":
-            return False
-    else:
+    if not re.fullmatch(r"\d{10}(?:-\d{3})?", cleaned):
         return False
+    parts = cleaned.split("-")
+    if len(parts) == 2 and parts[1] == "000":
+        return False
+    base = parts[0]
+    digits = [int(c) for c in base]
     weights = [31, 29, 23, 19, 17, 13, 7, 5, 3]
-    total = sum(int(base[i]) * weights[i] for i in range(9))
-    rem = total % 11
-    if rem == 0:
-        return False
-    expected = 10 - rem
-    return int(base[9]) == expected
+    total = sum(d * w for d, w in zip(digits[:9], weights))
+    check = 10 - (total % 11)
+    return digits[9] == check
 
 
-class ExpenseExpectedInput(BaseModel):
+class ExpectedExpenseInput(BaseModel):
     code: str = ""
     expectedSubtotalVnd: int = Field(ge=0)
     expectedVatVnd: int = Field(default=0, ge=0)
@@ -41,29 +58,36 @@ class ExpenseExpectedInput(BaseModel):
     currency: str = "VND"
 
 
-class ExpenseExtractedFields(BaseModel):
+class ExtractedExpenseInvoiceInput(BaseModel):
     invoiceNumber: str = ""
     invoiceSeries: str = ""
     issueDate: str = ""
     sellerTaxCode: str = ""
     buyerTaxCode: str = ""
     subtotalVnd: int = 0
+    discountVnd: int = 0
+    feeVnd: int = 0
     vatAmountVnd: int = 0
     totalVnd: int = 0
+
+
+# Backward-compatible aliases for existing tests and callers
+ExpenseExpectedInput = ExpectedExpenseInput
+ExpenseExtractedFields = ExtractedExpenseInvoiceInput
 
 
 class ExpenseMismatchReason(BaseModel):
     code: str
     field: str
-    expected: str | int | None = None
-    actual: str | int | None = None
+    expected: Any = None
+    actual: Any = None
     deltaVnd: int | None = None
     messageVi: str
 
 
 class ExpenseMatchRequest(BaseModel):
-    expected: ExpenseExpectedInput
-    extracted: ExpenseExtractedFields
+    expected: ExpectedExpenseInput
+    extracted: ExtractedExpenseInvoiceInput
     tolerancePct: float = Field(default=2.0, ge=0.0)
     toleranceVnd: int = Field(default=50000, ge=0)
     runFraudShield: bool = False
@@ -78,6 +102,7 @@ class ExpenseMatchResponse(BaseModel):
     matchStatus: Literal["matched", "mismatch"]
     mismatchReasons: list[ExpenseMismatchReason] = Field(default_factory=list)
     fraudFindings: list[FraudFlag] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
     withinTolerance: bool = True
     deltaTotalVnd: int = 0
     fieldsChecked: int = 8
@@ -90,28 +115,50 @@ def _is_within_tolerance(expected: int, actual: int, tol_pct: float, tol_vnd: in
     if expected == 0:
         return delta <= tol_vnd
     pct_cap = abs(expected) * (tol_pct / 100.0)
-    if tol_vnd > 0 and tol_pct > 0:
-        effective_cap = min(float(tol_vnd), pct_cap)
-    else:
-        effective_cap = max(float(tol_vnd), pct_cap)
+    effective_cap = min(tol_vnd, pct_cap) if tol_vnd > 0 and tol_pct > 0 else max(tol_vnd, pct_cap)
     return delta <= effective_cap
 
 
+def _check_advisory_warnings(ext: ExtractedExpenseInvoiceInput, act_seller: str, act_buyer: str) -> list[str]:
+    warnings: list[str] = []
+    if act_seller and act_buyer and act_seller == act_buyer:
+        warnings.append(
+            f"Cảnh báo nghiệp vụ: MST bên bán trùng MST bên mua ({act_seller}). Cần xác minh chứng từ nội bộ."
+        )
+    raw_date = (ext.issueDate or "").strip()
+    m_iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", raw_date)
+    if m_iso:
+        try:
+            inv_date = date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
+            today = date.today()
+            if inv_date > today + timedelta(days=3):
+                warnings.append(
+                    f"Cảnh báo ngày lập: Ngày hóa đơn ({raw_date}) nằm trong tương lai quá 3 ngày so với hiện tại."
+                )
+            elif inv_date < today - timedelta(days=365 * 5):
+                warnings.append(
+                    f"Cảnh báo ngày lập: Ngày hóa đơn ({raw_date}) cũ hơn 5 năm, vui lòng kiểm tra tính hợp lệ khấu trừ."
+                )
+        except ValueError:
+            warnings.append(f"Cảnh báo ngày lập: Giá trị ngày '{raw_date}' không hợp lệ theo lịch.")
+    return warnings
+
+
 def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
+    """Reconciles the 8 required fields against an expected expense within tolerance."""
     exp = req.expected
     ext = req.extracted
     reasons: list[ExpenseMismatchReason] = []
     fraud_findings: list[FraudFlag] = []
 
-    # Mandatory presence checks among the 8 core invoice fields
     if not ext.invoiceNumber.strip():
         reasons.append(
             ExpenseMismatchReason(
                 code="MISSING_INVOICE_NUMBER",
                 field="invoiceNumber",
                 expected="Bắt buộc",
-                actual=None,
-                messageVi="Thiếu số hóa đơn trên chứng từ trích xuất.",
+                actual="",
+                messageVi="Thiếu số hóa đơn.",
             )
         )
     if not ext.invoiceSeries.strip():
@@ -120,8 +167,8 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                 code="MISSING_INVOICE_SERIES",
                 field="invoiceSeries",
                 expected="Bắt buộc",
-                actual=None,
-                messageVi="Thiếu ký hiệu hóa đơn trên chứng từ trích xuất.",
+                actual="",
+                messageVi="Thiếu ký hiệu hóa đơn.",
             )
         )
     if not ext.issueDate.strip():
@@ -130,8 +177,8 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                 code="MISSING_ISSUE_DATE",
                 field="issueDate",
                 expected="Bắt buộc",
-                actual=None,
-                messageVi="Thiếu ngày lập hóa đơn trên chứng từ trích xuất.",
+                actual="",
+                messageVi="Thiếu ngày lập hóa đơn.",
             )
         )
 
@@ -145,44 +192,44 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                 field="sellerTaxCode",
                 expected=exp_seller,
                 actual=act_seller,
-                messageVi=f"MST bên bán trên hóa đơn ({act_seller}) không khớp nhà cung cấp ({exp_seller}).",
+                messageVi=f"MST bên bán ({act_seller}) không khớp nhà cung cấp ({exp_seller}).",
             )
         )
-    elif exp_seller and not act_seller:
+    elif not act_seller:
         reasons.append(
             ExpenseMismatchReason(
                 code="MISSING_SELLER_TAX_CODE",
                 field="sellerTaxCode",
-                expected=exp_seller,
-                actual=None,
-                messageVi="Không trích xuất được MST bên bán.",
+                expected=exp_seller or "Bắt buộc",
+                actual="",
+                messageVi="Thiếu mã số thuế bên bán.",
             )
         )
 
     exp_buyer = _normalize_tax_code(exp.buyerTaxCode)
     act_buyer = _normalize_tax_code(ext.buyerTaxCode)
-    if exp_buyer and not act_buyer:
+    if not act_buyer:
         reasons.append(
             ExpenseMismatchReason(
                 code="MISSING_BUYER_TAX_CODE",
                 field="buyerTaxCode",
-                expected=exp_buyer,
-                actual=None,
-                messageVi=f"Không trích xuất được MST bên mua (yêu cầu khớp {exp_buyer}).",
+                expected=exp_buyer or "Bắt buộc",
+                actual="",
+                messageVi="Thiếu mã số thuế bên mua (doanh nghiệp).",
             )
         )
-    elif exp_buyer and act_buyer and exp_buyer != act_buyer:
+    elif exp_buyer and act_buyer != exp_buyer:
         reasons.append(
             ExpenseMismatchReason(
                 code="BUYER_TAX_CODE_MISMATCH",
                 field="buyerTaxCode",
                 expected=exp_buyer,
                 actual=act_buyer,
-                messageVi=f"MST bên mua trên hóa đơn ({act_buyer}) không khớp doanh nghiệp ({exp_buyer}).",
+                messageVi=f"MST bên mua ({act_buyer}) không khớp doanh nghiệp ({exp_buyer}).",
             )
         )
 
-    # Amounts (2% / 50.000đ tolerance)
+    # Amounts (strict tolerance check using MIN(pct, vnd))
     if not _is_within_tolerance(exp.expectedSubtotalVnd, ext.subtotalVnd, req.tolerancePct, req.toleranceVnd):
         delta = ext.subtotalVnd - exp.expectedSubtotalVnd
         reasons.append(
@@ -192,7 +239,7 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                 expected=exp.expectedSubtotalVnd,
                 actual=ext.subtotalVnd,
                 deltaVnd=delta,
-                messageVi=f"Tiền trước thuế ({ext.subtotalVnd:,}đ) lệch dự kiến ({exp.expectedSubtotalVnd:,}đ) vượt dung sai.",
+                messageVi=f"Tiền trước thuế ({ext.subtotalVnd:,}đ) lệch dự kiến ({exp.expectedSubtotalVnd:,}đ).",
             )
         )
 
@@ -205,7 +252,7 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                 expected=exp.expectedVatVnd,
                 actual=ext.vatAmountVnd,
                 deltaVnd=delta,
-                messageVi=f"Tiền thuế GTGT ({ext.vatAmountVnd:,}đ) lệch dự kiến ({exp.expectedVatVnd:,}đ) vượt dung sai.",
+                messageVi=f"Tiền thuế GTGT ({ext.vatAmountVnd:,}đ) lệch dự kiến ({exp.expectedVatVnd:,}đ).",
             )
         )
 
@@ -222,7 +269,7 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
             )
         )
 
-    # Optional Fraud Shield adapter
+    # Always-on Fraud Shield (exact 5 canonical rule codes)
     if req.runFraudShield:
         if act_seller and not _validate_vn_mst(act_seller):
             fraud_findings.append(
@@ -245,22 +292,32 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                     evidence={"sellerTaxCode": act_seller},
                 )
             )
-        if (ext.subtotalVnd != 0 or ext.vatAmountVnd != 0 or ext.totalVnd != 0) and abs(
-            (ext.subtotalVnd + ext.vatAmountVnd) - ext.totalVnd
-        ) > 2:
-            fraud_findings.append(
-                FraudFlag(
-                    code="VAT_FORMULA_MISMATCH",
-                    severity="high",
-                    titleVi="Sai lệch công thức tiền hàng + VAT ≠ tổng tiền",
-                    detailVi=f"{ext.subtotalVnd:,} + {ext.vatAmountVnd:,} ≠ {ext.totalVnd:,}.",
-                    evidence={
-                        "subtotalVnd": ext.subtotalVnd,
-                        "vatAmountVnd": ext.vatAmountVnd,
-                        "totalVnd": ext.totalVnd,
-                    },
+        if ext.subtotalVnd != 0 or ext.vatAmountVnd != 0 or ext.totalVnd != 0 or ext.discountVnd != 0 or ext.feeVnd != 0:
+            net_expected = ext.subtotalVnd - ext.discountVnd + ext.feeVnd + ext.vatAmountVnd
+            plain_expected = ext.subtotalVnd + ext.vatAmountVnd
+            matches_net = abs(net_expected - ext.totalVnd) <= 2
+            matches_plain = abs(plain_expected - ext.totalVnd) <= 2
+            if not matches_net and not matches_plain:
+                detail_formula = (
+                    f"{ext.subtotalVnd:,} - {ext.discountVnd:,} + {ext.feeVnd:,} + {ext.vatAmountVnd:,} ≠ {ext.totalVnd:,}."
+                    if (ext.discountVnd or ext.feeVnd)
+                    else f"{ext.subtotalVnd:,} + {ext.vatAmountVnd:,} ≠ {ext.totalVnd:,}."
                 )
-            )
+                fraud_findings.append(
+                    FraudFlag(
+                        code="VAT_FORMULA_MISMATCH",
+                        severity="high",
+                        titleVi="Sai lệch công thức tiền hàng + VAT ≠ tổng tiền",
+                        detailVi=detail_formula,
+                        evidence={
+                            "subtotalVnd": ext.subtotalVnd,
+                            "discountVnd": ext.discountVnd,
+                            "feeVnd": ext.feeVnd,
+                            "vatAmountVnd": ext.vatAmountVnd,
+                            "totalVnd": ext.totalVnd,
+                        },
+                    )
+                )
         if req.hasDigitalSignature is False:
             fraud_findings.append(
                 FraudFlag(
@@ -271,8 +328,13 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                     evidence={},
                 )
             )
-        inv_key = f"{act_seller}|{ext.invoiceSeries.strip()}|{ext.invoiceNumber.strip()}" if act_seller and ext.invoiceNumber.strip() else ""
-        if (req.sha256 and req.sha256 in req.existingDocHashes) or (inv_key and inv_key in req.existingInvoiceKeys):
+        inv_key = (
+            f"{act_seller}|{_normalize_invoice_series(ext.invoiceSeries)}|{_normalize_invoice_number(ext.invoiceNumber)}"
+            if act_seller and ext.invoiceNumber.strip()
+            else ""
+        )
+        normalized_existing_keys = {_normalize_invoice_key(k) for k in req.existingInvoiceKeys if k}
+        if (req.sha256 and req.sha256 in req.existingDocHashes) or (inv_key and inv_key in normalized_existing_keys):
             fraud_findings.append(
                 FraudFlag(
                     code="DUPLICATE_INVOICE",
@@ -283,11 +345,15 @@ def match_expense_invoice(req: ExpenseMatchRequest) -> ExpenseMatchResponse:
                 )
             )
 
+    advisory_warnings = _check_advisory_warnings(ext, act_seller, act_buyer)
+    default_telemetry.record_match(fraud_count=len(fraud_findings))
+
     match_status: Literal["matched", "mismatch"] = "matched" if not reasons else "mismatch"
     return ExpenseMatchResponse(
         matchStatus=match_status,
         mismatchReasons=reasons,
         fraudFindings=fraud_findings,
+        warnings=advisory_warnings,
         withinTolerance=not reasons,
         deltaTotalVnd=delta_total,
         fieldsChecked=8,

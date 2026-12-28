@@ -1,11 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type {
+  AgentBenchmarkReport,
+  AgentMonitorMetrics,
   DemoSampleDescriptor,
   ExpenseMismatchReason,
   FraudFlag,
   InvoiceExtractedFields,
   InvoiceLineItem,
   InvoiceSignatureDetails,
+  OcrBoundingBox,
 } from '@verune/contracts';
 import { API_CONFIG, type ApiConfig } from '../../../platform/config/api-config';
 import type {
@@ -172,6 +175,7 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         ocrFields?: Record<string, unknown>;
         xmlParsedFields?: Record<string, unknown> | null;
         lineItems?: InvoiceLineItem[];
+        boundingBoxes?: OcrBoundingBox[];
         fieldConfidences?: Record<string, number>;
         signatureDetails?: InvoiceSignatureDetails | null;
       };
@@ -186,6 +190,7 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         : Array.isArray(xml?.lineItems)
           ? (xml.lineItems as InvoiceLineItem[])
           : [];
+      const boundingBoxes = Array.isArray(data.boundingBoxes) ? data.boundingBoxes : [];
 
       return {
         provider: data.extractionProvider ?? 'agent-service',
@@ -206,6 +211,9 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         sellerBankAccount: merged.sellerBankAccount ? String(merged.sellerBankAccount) : null,
         sellerBankName: merged.sellerBankName ? String(merged.sellerBankName) : null,
         lineItems,
+        boundingBoxes,
+        discountVnd: Math.round(Number(merged.discountVnd ?? 0) || 0),
+        feeVnd: Math.round(Number(merged.feeVnd ?? 0) || 0),
         fieldConfidences:
           data.fieldConfidences && typeof data.fieldConfidences === 'object' ? data.fieldConfidences : {},
         fields: {
@@ -239,7 +247,7 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
       buyerTaxCode: string;
       currency: string;
     };
-    extracted: InvoiceExtractedFields;
+    extracted: InvoiceExtractedFields & { discountVnd?: number; feeVnd?: number };
     tolerancePct?: number;
     toleranceVnd?: number;
     runFraudShield: boolean;
@@ -350,6 +358,54 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
     };
   }
 
+  async getMonitorMetrics(): Promise<Omit<AgentMonitorMetrics, 'dbStats'>> {
+    const url = new URL('/internal/v1/monitor/metrics', this.config.API_AGENT_SERVICE_URL);
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: this.headers(),
+        signal: AbortSignal.timeout(Math.min(this.config.API_AGENT_TIMEOUT_MS, 8000)),
+      });
+      if (!res.ok) throw new Error(`Agent monitor HTTP ${res.status}`);
+      return (await res.json()) as Omit<AgentMonitorMetrics, 'dbStats'>;
+    } catch (err) {
+      return {
+        status: 'degraded',
+        service: 'verune-invoice-agent',
+        contractVersion: '2.1.0',
+        startedAtIso: null,
+        capturedAtIso: new Date().toISOString(),
+        tesseractAvailable: false,
+        tesseractLanguages: [],
+        llmMode: 'unavailable',
+        llmLiveConfigured: false,
+        circuitBreakers: {},
+        cacheSize: 0,
+        cacheMaxSize: 128,
+        counters: {},
+        cacheHitRatePct: 0,
+        smartSkipRatePct: 0,
+        latencyOverall: { count: 0, avgMs: 0, p50Ms: 0, p95Ms: 0 },
+        latencyByFormat: {},
+        recentTraces: [],
+        errorMessage: err instanceof Error ? err.message : 'Unable to reach AI agent telemetry endpoint',
+      };
+    }
+  }
+
+  async runBenchmark(): Promise<AgentBenchmarkReport> {
+    const url = new URL('/internal/v1/monitor/benchmark', this.config.API_AGENT_SERVICE_URL);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: this.headers(),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!res.ok) {
+      throw new Error(`Agent benchmark HTTP ${res.status}`);
+    }
+    return (await res.json()) as AgentBenchmarkReport;
+  }
+
   private extractLocalFallback(input: {
     filename: string;
     docType: 'invoice_xml' | 'invoice_pdf' | 'invoice_image';
@@ -434,7 +490,7 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
       vendorTaxCode: string;
       buyerTaxCode: string;
     };
-    extracted: InvoiceExtractedFields;
+    extracted: InvoiceExtractedFields & { discountVnd?: number; feeVnd?: number };
     tolerancePct?: number;
     toleranceVnd?: number;
     runFraudShield: boolean;
@@ -540,16 +596,19 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
           evidence: { sellerTaxCode: ext.sellerTaxCode },
         });
       }
+      const disc = ext.discountVnd ?? 0;
+      const fee = ext.feeVnd ?? 0;
       if (
-        (ext.subtotalVnd !== 0 || ext.vatAmountVnd !== 0 || ext.totalVnd !== 0) &&
+        (ext.subtotalVnd !== 0 || ext.vatAmountVnd !== 0 || ext.totalVnd !== 0 || disc !== 0 || fee !== 0) &&
+        Math.abs(ext.subtotalVnd - disc + fee + ext.vatAmountVnd - ext.totalVnd) > 2 &&
         Math.abs(ext.subtotalVnd + ext.vatAmountVnd - ext.totalVnd) > 2
       ) {
         fraudFindings.push({
           code: 'VAT_FORMULA_MISMATCH',
           severity: 'high',
           titleVi: 'Sai lệch công thức tiền trước thuế + VAT != tổng thanh toán',
-          detailVi: `${ext.subtotalVnd} + ${ext.vatAmountVnd} != ${ext.totalVnd}`,
-          evidence: { subtotalVnd: ext.subtotalVnd, vatAmountVnd: ext.vatAmountVnd, totalVnd: ext.totalVnd },
+          detailVi: `${ext.subtotalVnd} - ${disc} + ${fee} + ${ext.vatAmountVnd} != ${ext.totalVnd}`,
+          evidence: { subtotalVnd: ext.subtotalVnd, discountVnd: disc, feeVnd: fee, vatAmountVnd: ext.vatAmountVnd, totalVnd: ext.totalVnd },
         });
       }
       if (input.hasDigitalSignature === false) {
@@ -561,10 +620,20 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
           evidence: {},
         });
       }
-      const key = `${ext.sellerTaxCode.trim()}|${ext.invoiceSeries.trim()}|${ext.invoiceNumber.trim()}`;
+      const normNum = (v: string) => {
+        const clean = v.trim().toUpperCase();
+        return /^\d+$/.test(clean) ? clean.replace(/^0+/, '') || '0' : clean;
+      };
+      const normKey = (k: string) => {
+        const parts = k.split('|');
+        if (parts.length !== 3) return k.trim().toUpperCase();
+        return `${parts[0].trim()}|${parts[1].trim().toUpperCase()}|${normNum(parts[2])}`;
+      };
+      const key = `${ext.sellerTaxCode.trim()}|${ext.invoiceSeries.trim().toUpperCase()}|${normNum(ext.invoiceNumber)}`;
+      const existingNorm = (input.existingInvoiceKeys ?? []).map(normKey);
       if (
         (input.sha256 && (input.existingDocHashes ?? []).includes(input.sha256)) ||
-        (ext.invoiceNumber && (input.existingInvoiceKeys ?? []).includes(key))
+        (ext.invoiceNumber && existingNorm.includes(key))
       ) {
         fraudFindings.push({
           code: 'DUPLICATE_INVOICE',

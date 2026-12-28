@@ -288,18 +288,22 @@ def test_llm_client_respects_fast_timeout_and_total_budget(monkeypatch):
     fast_client = ReconciliationLlmClient(timeout_seconds=6.0, total_budget_seconds=1.5)
     calls = []
 
-    def fake_client_factory(timeout):
-        calls.append(timeout)
-        class _Ctx:
-            def __enter__(self): return self
-            def __exit__(self, *args): return False
-            def post(self, *args, **kwargs):
+    def fake_client_factory(**kwargs):
+        class _Pooled:
+            is_closed = False
+
+            def post(self, *args, **post_kwargs):
+                calls.append(post_kwargs.get("timeout", kwargs.get("timeout")))
                 raise TimeoutError("slow provider")
-        return _Ctx()
+
+            def close(self):
+                self.is_closed = True
+
+        return _Pooled()
 
     with (
         patch("app.reconciliation.llm_client.httpx.Client", side_effect=fake_client_factory),
-        patch("app.reconciliation.llm_client.time.monotonic", side_effect=[0.0, 0.0, 1.4]),
+        patch("app.reconciliation.llm_client.time.monotonic", side_effect=[0.0, 0.0, 0.0, 1.4, 1.4, 1.4]),
     ):
         text, prov = fast_client.chat_completion(system_prompt="s", user_prompt="u")
 

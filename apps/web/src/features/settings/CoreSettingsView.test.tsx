@@ -36,7 +36,7 @@ describe('CoreSettingsView vertical folder tabs', () => {
     setLocale('vi');
   });
 
-  it('renders 5 vertical folder tabs with groups for Admin', () => {
+  it('renders 6 vertical folder tabs with groups for Admin (including AI Monitor)', () => {
     const html = renderToStaticMarkup(
       <CoreSettingsView session={adminSession} onNotice={vi.fn()} />,
     );
@@ -49,9 +49,10 @@ describe('CoreSettingsView vertical folder tabs', () => {
     expect(html).toContain('data-testid="settings-tab-enterprise"');
     expect(html).toContain('data-testid="settings-tab-ocr"');
     expect(html).toContain('data-testid="settings-tab-api"');
+    expect(html).toContain('data-testid="settings-tab-monitor"');
   });
 
-  it('renders 4 vertical folder tabs for Accountant (hiding API Integration)', () => {
+  it('renders 4 vertical folder tabs for Accountant (hiding API Integration and AI Monitor)', () => {
     const html = renderToStaticMarkup(
       <CoreSettingsView session={accountantSession} onNotice={vi.fn()} />,
     );
@@ -60,6 +61,7 @@ describe('CoreSettingsView vertical folder tabs', () => {
     expect(html).toContain('data-testid="settings-tab-enterprise"');
     expect(html).toContain('data-testid="settings-tab-ocr"');
     expect(html).not.toContain('data-testid="settings-tab-api"');
+    expect(html).not.toContain('data-testid="settings-tab-monitor"');
   });
 
   it('renders 2 vertical folder tabs for Vendor (personal tabs only)', () => {
@@ -71,6 +73,7 @@ describe('CoreSettingsView vertical folder tabs', () => {
     expect(html).not.toContain('data-testid="settings-tab-enterprise"');
     expect(html).not.toContain('data-testid="settings-tab-ocr"');
     expect(html).not.toContain('data-testid="settings-tab-api"');
+    expect(html).not.toContain('data-testid="settings-tab-monitor"');
   });
 
   it('renders sliding LanguageControl variants cleanly', () => {
