@@ -35,8 +35,43 @@ describe('AppSidebar & PublicStageShell Ocean Teal craft', () => {
     expect(html).toContain('data-sidebar-accent-bar="true"');
     expect(html).toContain('data-sidebar-group-heading="true"');
     expect(html).toContain('Vận hành');
-    expect(html).toContain('Kiểm soát &amp; Báo cáo');
+    expect(html).toContain('Kiểm soát');
     expect(html).toContain('Quản trị');
+    expect(html).not.toContain('Kiểm soát &amp; Báo cáo');
+    for (const label of [
+      'Tổng quan',
+      'Hóa đơn',
+      'Rà soát',
+      'Fraud Shield',
+      'Báo cáo GTGT',
+      'Nhà cung cấp',
+      'Kiểm toán',
+      'Thành viên',
+      'Thông báo',
+      'Hướng dẫn',
+      'Cài đặt',
+    ]) {
+      expect(html).toContain(label);
+    }
+  });
+
+  it('keeps all navigation tab titles concise, ampersand-free, and searchable with legacy terms', () => {
+    const roles = ['admin', 'accountant', 'vendor'] as const;
+    const allItems = roles.flatMap(role => getNavigationItemsForRole(role));
+
+    for (const item of allItems) {
+      expect(item.label).not.toContain('&');
+      expect(item.labelEn).not.toContain('&');
+      expect(item.group ?? '').not.toContain('&');
+      expect(item.groupEn ?? '').not.toContain('&');
+      expect(item.label.length).toBeLessThanOrEqual(14);
+      expect(item.labelEn.length).toBeLessThanOrEqual(14);
+    }
+
+    const joinedKeywords = allItems.map(item => item.searchKeywords ?? '').join(' ');
+    for (const legacyTerm of ['watchlist', 'nd123', 'bang ke', 'phan quyen', 'hang doi', 'nhat ky']) {
+      expect(joinedKeywords).toContain(legacyTerm);
+    }
   });
 
   it('renders PublicStageShell with persistent Ocean Teal backdrop across login and demo views', () => {

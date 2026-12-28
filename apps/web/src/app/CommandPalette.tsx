@@ -241,7 +241,7 @@ export function CommandPalette({
             ? 'Account & System'
             : 'Tài khoản & hệ thống',
         hash: item.hash,
-        keywords: `${item.label} ${item.labelEn} ${item.key} ${item.group ?? ''} ${item.groupEn ?? ''}`,
+        keywords: `${item.label} ${item.labelEn} ${item.key} ${item.group ?? ''} ${item.groupEn ?? ''} ${item.searchKeywords ?? ''}`,
         icon: 'nav',
       };
       if (matches(entry)) list.push(entry);

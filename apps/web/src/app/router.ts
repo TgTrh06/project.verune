@@ -28,13 +28,13 @@ export interface NavItem {
   view: View;
   label: string;
   labelEn: string;
-  sidebarLabelVi?: string;
   mobileLabelVi?: string;
   mobileLabelEn?: string;
   icon: LucideIcon;
   group?: string;
   groupEn?: string;
   badgeKey?: SidebarBadgeKey;
+  searchKeywords?: string;
 }
 
 export function getNavItemLabel(item: NavItem, locale: AppLocale): string {
@@ -42,8 +42,7 @@ export function getNavItemLabel(item: NavItem, locale: AppLocale): string {
 }
 
 export function getMobileNavItemLabel(item: NavItem, locale: AppLocale): string {
-  if (locale === 'en') return item.mobileLabelEn ?? item.labelEn;
-  return item.mobileLabelVi ?? item.label.split(' & ')[0].split(' đối tác')[0];
+  return locale === 'en' ? (item.mobileLabelEn ?? item.labelEn) : (item.mobileLabelVi ?? item.label);
 }
 
 export function getNavItemGroup(item: NavItem, locale: AppLocale): string | undefined {
@@ -61,126 +60,133 @@ const OVERVIEW_STAFF_ITEM: NavItem = {
   icon: LayoutDashboard,
   group: 'Vận hành',
   groupEn: 'Operations',
+  searchKeywords: 'dashboard tong quan',
 };
 
 const OVERVIEW_VENDOR_ITEM: NavItem = {
   key: 'overview',
   hash: 'overview',
   view: 'overview',
-  label: 'Tổng quan đối tác',
-  labelEn: 'Partner Overview',
+  label: 'Tổng quan',
+  labelEn: 'Overview',
   mobileLabelVi: 'Tổng quan',
   mobileLabelEn: 'Overview',
   icon: LayoutDashboard,
-  group: 'Cổng đối tác',
-  groupEn: 'Partner Portal',
+  group: 'Đối tác',
+  groupEn: 'Partner',
+  searchKeywords: 'tong quan doi tac partner portal',
 };
 
 const EXPENSES_STAFF_ITEM: NavItem = {
   key: 'expenses',
   hash: 'expenses',
   view: 'expenses',
-  label: 'Chi phí & Hóa đơn',
-  labelEn: 'Expenses & Invoices',
+  label: 'Hóa đơn',
+  labelEn: 'Invoices',
   mobileLabelVi: 'Hóa đơn',
   mobileLabelEn: 'Invoices',
   icon: ReceiptText,
   group: 'Vận hành',
   groupEn: 'Operations',
+  searchKeywords: 'chi phi hoa don expenses invoices',
 };
 
 const EXPENSES_VENDOR_ITEM: NavItem = {
   key: 'expenses',
   hash: 'expenses',
   view: 'expenses',
-  label: 'Chi phí được giao',
-  labelEn: 'Assigned Expenses',
+  label: 'Khoản chi',
+  labelEn: 'Expenses',
   icon: ReceiptText,
-  group: 'Cổng đối tác',
-  groupEn: 'Partner Portal',
+  group: 'Đối tác',
+  groupEn: 'Partner',
   badgeKey: 'vendorActions',
+  searchKeywords: 'chi phi duoc giao assigned expenses',
 };
 
 const REVIEW_QUEUE_ITEM: NavItem = {
   key: 'review-queue',
   hash: 'review-queue',
   view: 'review-queue',
-  label: 'Hàng đợi rà soát',
-  labelEn: 'Review Queue',
+  label: 'Rà soát',
+  labelEn: 'Review',
   mobileLabelVi: 'Rà soát',
   mobileLabelEn: 'Review',
   icon: ClipboardCheck,
   group: 'Vận hành',
   groupEn: 'Operations',
   badgeKey: 'reviewQueue',
+  searchKeywords: 'hang doi ra soat review queue doi chieu',
 };
 
 const FRAUD_CENTER_STAFF_ITEM: NavItem = {
   key: 'fraud-center',
   hash: 'fraud-center',
   view: 'fraud-center',
-  label: 'Trung tâm Fraud Shield',
-  labelEn: 'Fraud Shield Center',
-  sidebarLabelVi: 'Trung tâm rủi ro',
+  label: 'Fraud Shield',
+  labelEn: 'Fraud Shield',
   mobileLabelVi: 'Fraud',
   mobileLabelEn: 'Fraud',
   icon: ShieldAlert,
-  group: 'Kiểm soát & Báo cáo',
-  groupEn: 'Controls & Reports',
+  group: 'Kiểm soát',
+  groupEn: 'Controls',
   badgeKey: 'fraudAlerts',
+  searchKeywords: 'trung tam fraud shield rui ro gian lan alerts',
 };
 
 const REPORTS_ITEM: NavItem = {
   key: 'reports',
   hash: 'reports',
   view: 'reports',
-  label: 'Báo cáo & Bảng kê GTGT',
-  labelEn: 'Reports & VAT Ledger',
-  sidebarLabelVi: 'Báo cáo thuế',
+  label: 'Báo cáo GTGT',
+  labelEn: 'VAT Reports',
   mobileLabelVi: 'Báo cáo',
   mobileLabelEn: 'Reports',
   icon: BarChart3,
-  group: 'Kiểm soát & Báo cáo',
-  groupEn: 'Controls & Reports',
+  group: 'Kiểm soát',
+  groupEn: 'Controls',
+  searchKeywords: 'bao cao bang ke gtgt thue tt80 vat ledger ap aging',
 };
 
 const VENDOR_SUBMIT_ITEM: NavItem = {
   key: 'vendor-submit',
   hash: 'vendor-submit',
   view: 'vendor-submit',
-  label: 'Nộp nhanh & Kiểm tra NĐ123',
-  labelEn: 'Quick Submit & NĐ123',
+  label: 'Nộp hóa đơn',
+  labelEn: 'Quick Submit',
   mobileLabelVi: 'Nộp nhanh',
   mobileLabelEn: 'Submit',
   icon: FileUp,
-  group: 'Cổng đối tác',
-  groupEn: 'Partner Portal',
+  group: 'Đối tác',
+  groupEn: 'Partner',
   badgeKey: 'vendorActions',
+  searchKeywords: 'nop nhanh kiem tra nd123 nđ123 tai len upload xml pdf',
 };
 
 const VENDOR_STATEMENTS_ITEM: NavItem = {
   key: 'vendor-statements',
   hash: 'vendor-statements',
   view: 'vendor-statements',
-  label: 'Đối soát & Lịch sử HĐ',
-  labelEn: 'Statements & History',
+  label: 'Đối soát',
+  labelEn: 'Statements',
   mobileLabelVi: 'Đối soát',
   mobileLabelEn: 'Statements',
   icon: FileSpreadsheet,
-  group: 'Cổng đối tác',
-  groupEn: 'Partner Portal',
+  group: 'Đối tác',
+  groupEn: 'Partner',
+  searchKeywords: 'doi soat lich su hoa don history statements',
 };
 
 const VENDORS_ITEM: NavItem = {
   key: 'vendors',
   hash: 'vendors',
   view: 'vendors',
-  label: 'Nhà cung cấp & Watchlist',
-  labelEn: 'Vendors & Watchlist',
-  sidebarLabelVi: 'Nhà cung cấp',
+  label: 'Nhà cung cấp',
+  labelEn: 'Vendors',
   icon: Building2,
   group: 'Quản trị',
-  groupEn: 'Administration',
+  groupEn: 'Admin',
+  searchKeywords: 'nha cung cap watchlist ncc mst',
 };
 
 const VENDORS_ACCOUNTANT_ITEM: NavItem = {
@@ -192,50 +198,54 @@ const VENDORS_ACCOUNTANT_ITEM: NavItem = {
   icon: Building2,
   group: 'Vận hành',
   groupEn: 'Operations',
+  searchKeywords: 'nha cung cap watchlist ncc mst',
 };
 
 const AUDIT_ITEM: NavItem = {
   key: 'audit',
   hash: 'audit',
   view: 'audit',
-  label: 'Nhật ký kiểm toán',
+  label: 'Kiểm toán',
   labelEn: 'Audit Log',
   icon: ShieldCheck,
   group: 'Quản trị',
-  groupEn: 'Administration',
+  groupEn: 'Admin',
+  searchKeywords: 'nhat ky kiem toan audit log sha256',
 };
 
 const USERS_ITEM: NavItem = {
   key: 'users',
   hash: 'users',
   view: 'users',
-  label: 'Thành viên & Phân quyền',
-  labelEn: 'Members & Roles',
-  sidebarLabelVi: 'Thành viên',
+  label: 'Thành viên',
+  labelEn: 'Members',
   icon: Users,
   group: 'Quản trị',
-  groupEn: 'Administration',
+  groupEn: 'Admin',
+  searchKeywords: 'thanh vien phan quyen users members roles',
 };
 
 const NOTIFICATIONS_ITEM: NavItem = {
   key: 'notifications',
   hash: 'notifications',
   view: 'notifications',
-  label: 'Hộp thư thông báo',
+  label: 'Thông báo',
   labelEn: 'Notifications',
   mobileLabelVi: 'Thông báo',
   mobileLabelEn: 'Alerts',
   icon: Bell,
   badgeKey: 'notifications',
+  searchKeywords: 'hop thu thong bao inbox alerts',
 };
 
 const GUIDE_ITEM: NavItem = {
   key: 'guide',
   hash: 'guide',
   view: 'guide',
-  label: 'Hướng dẫn & NĐ123',
-  labelEn: 'Guide & Decree 123',
+  label: 'Hướng dẫn',
+  labelEn: 'Guide',
   icon: BookOpen,
+  searchKeywords: 'huong dan nd123 nđ123 decree 123 fraud rules',
 };
 
 const SETTINGS_ITEM: NavItem = {
@@ -247,6 +257,7 @@ const SETTINGS_ITEM: NavItem = {
   mobileLabelVi: 'Cài đặt',
   mobileLabelEn: 'Settings',
   icon: Settings,
+  searchKeywords: 'cai dat cau hinh settings preferences security',
 };
 
 export const adminNavigationItems: NavItem[] = [
