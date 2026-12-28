@@ -1,0 +1,71 @@
+@startuml fig_2_uc08_reports_misa
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Hình 2.10 — Biểu đồ tuần tự UC08: Báo cáo thuế GTGT TT80, Công nợ AP & Xuất MISA XLSX / CSV
+
+actor "Kế toán viên / Admin" as Staff
+participant "Trang Báo cáo\n(Next.js Web UI)" as Web
+participant "ExpensesController\n(/api/v1/expenses/reports/*)" as Ctrl
+participant "ExpensesService" as Svc
+database "PostgreSQL 17\n(expenses, expense_invoices,\nvendors)" as DB
+participant "XlsxExporter\n(Pure-Node OOXML\nzlib + CRC32)" as Xlsx
+
+Staff -> Web : Chọn kỳ báo cáo (from – to)\nvà mở trang Báo cáo
+activate Web
+Web -> Ctrl : GET /api/v1/expenses/reports/summary?from&to
+activate Ctrl
+Ctrl -> Svc : getReportsSummary(actor, { from, to })
+activate Svc
+Svc -> DB : Truy vấn expenses, active invoices, vendors theo orgId
+activate DB
+DB --> Svc : dữ liệu hóa đơn & khoản chi
+deactivate DB
+
+Svc -> Svc : Lọc kỳ theo ngày hóa đơn (NLap, UTC+7)\nhoặc createdAt nếu chưa trích xuất
+Svc -> Svc : Phân loại điều kiện khấu trừ **TT80**:\n• approved & không có fraud critical → deductible\n• cancelled / rejected / fraud critical → ineligible\n• còn lại → pending
+Svc -> Svc : Tổng hợp **AP Aging** (hiện tại, quá hạn 1–30, 31–60, 60+ ngày)\nvà **Cashflow Forecast** (quá hạn, 7, 14, 30, >30 ngày)
+Svc --> Ctrl : ReportsSummaryResponse\n(totals, byVendor, vatRegister, apAging, cashflowForecast)
+deactivate Svc
+Ctrl --> Web : 200 OK
+deactivate Ctrl
+Web --> Staff : Hiển thị KPI thuế khấu trừ, biểu đồ tuổi nợ & dự báo dòng tiền
+deactivate Web
+
+alt Xuất sổ làm việc Excel MISA chuẩn TT80 (.xlsx)
+  Staff -> Web : Bấm "Xuất Excel MISA (.xlsx)"
+  activate Web
+  Web -> Ctrl : GET /api/v1/expenses/reports/export?format=xlsx&from&to
+  activate Ctrl
+  Ctrl -> Svc : exportReportsXlsx(actor, { from, to })
+  activate Svc
+  Svc -> Svc : getReportsSummary(actor, range)
+  Svc -> Xlsx : generateReportsXlsx(summary)
+  activate Xlsx
+  Xlsx -> Xlsx : Khử formula injection\n(=,+,-,@,\\t,\\r); sinh XML\nstyles & freeze header
+  Xlsx -> Xlsx : Nén ZIP node:zlib\n+ CRC32 (pure-Node,\nkhông thư viện ngoài)
+  Xlsx --> Svc : Buffer (.xlsx OOXML)
+  deactivate Xlsx
+  Svc --> Ctrl : Buffer
+  deactivate Svc
+  Ctrl --> Web : 200 OK (Content-Type: spreadsheetml.sheet)\nfilename="verune-bao-cao-tt80-misa.xlsx"
+  deactivate Ctrl
+  Web --> Staff : Tải xuống tệp Excel đa sheet
+  deactivate Web
+else Xuất tệp CSV (misa_csv / vat_csv / vendor_csv)
+  Staff -> Web : Chọn định dạng CSV & tải về
+  activate Web
+  Web -> Ctrl : GET /api/v1/expenses/reports/export?format=misa_csv
+  activate Ctrl
+  Ctrl -> Svc : exportReportsCsv(actor, format, { from, to })
+  activate Svc
+  Svc -> Svc : Thêm UTF-8 BOM (\uFEFF), escapeCsvCell()\nÁnh xạ TK Nợ 642 / TK Thuế 1331 / TK Có 331
+  Svc --> Ctrl : chuỗi CSV UTF-8
+  deactivate Svc
+  Ctrl --> Web : 200 OK (text/csv; charset=utf-8)
+  deactivate Ctrl
+  Web --> Staff : Tải xuống tệp CSV tương thích MISA / Excel
+  deactivate Web
+end
+@enduml

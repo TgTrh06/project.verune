@@ -1,42 +1,33 @@
 # 01. Kiến trúc hệ thống Verune
 
-## Tổng quan kiến trúc
+Verune được xây dựng theo kiến trúc **Modular Monolith 4 tầng** dành cho **1 doanh nghiệp bên mua (Single-Enterprise B2B Accounts Payable)**, ưu tiên tính nhất quán dữ liệu, bảo mật fail-closed, tốc độ phản hồi nhanh và khả năng quan sát định lượng.
 
-Verune được xây dựng theo mô hình **Modular Monolith** (NestJS API) kết hợp **Python OCR & Fraud Shield Microservice** (FastAPI) và **React SPA** (Vite + Tailwind CSS v4 theo phong cách Square UI Mainline).
+## Tổng quan 4 tầng kiến trúc
 
-```text
-[Browser / React SPA]
-       │ HTTPS + Cookie (VERUNE_SESSION) + X-XSRF-TOKEN
-       ▼
-[NestJS Core API (apps/api)]
-  ├── modules/identity      (Auth, Sessions, Organization Profile, Enterprise User Management)
-  ├── modules/expenses      (Expenses, Invoices, Vendors, Watchlist, Audit Hash Chain, Notifications, Demo)
-  └── modules/preferences   (OCR Confidence Threshold, Locale, Theme Preferences)
-       │
-       ├──► PostgreSQL 17 (Drizzle ORM — 11 core tables)
-       ├──► S3 / MinIO / Local Storage (Presigned PUT + Multipart fallback)
-       ├──► Redis Queue (or built-in in-process async worker with 3 retries)
-       └──► Python Agent Service (services/agent)
-              ├── NĐ123/TT78 XML Parser + <DSCKS> Digital Signature check
-              ├── PyMuPDF + Tesseract OCR (vie+eng) + optional Vision-LLM fallback
-              └── 8-Field Matcher + Fraud Shield Rule Engine
-```
+1. **Tầng trình diễn (`apps/web` — Vercel Production)**
+   - React 19 + Vite 7 + Tailwind CSS 4 + Motion + Song ngữ **VI/EN** (frozen singleton `I18N_VI`/`I18N_EN`).
+   - Chia gói tối ưu: gói khởi đầu `#login` chỉ **`~59,7 kB` gzip** (`< 100 KB`); `pdfjs-dist`, `DocumentScanViewer` và `FieldConnectorOverlay` được tải động (lazy).
+   - **SWR View Cache** (`25s` freshness) kết hợp `AbortController` và thông báo **SSE thời gian thực**.
+   - **Interactive Scan Viewer** dùng chung cho cả `#expenses/:id` và `#demo` Workbench `52/48` (PDF Canvas, Ảnh Zoom và XML NĐ123 có dây nối **SVG Cubic Bezier 2 chiều**).
 
-## Ranh giới kiến trúc (Enforced by CI)
+2. **Tầng API lõi & điều phối (`apps/api` — Railway)**
+   - NestJS 11 chia mô-đun rõ ràng (`identity`, `preferences`, `expenses`) được kiểm chứng bằng `apps/api/scripts/check-boundaries.cjs`.
+   - Upload chứng từ **đi qua endpoint multipart xác thực của API** (`POST /api/v1/expenses/:id/invoices/upload`) để loại bỏ lỗi CORS từ S3 bên thứ ba, kiểm tra magic bytes và băm SHA-256 phía máy chủ.
+   - **Phân tách nhiệm vụ (SoD)**, hạn mức tự duyệt Kế toán, quy trình đặt lại mật khẩu **OTP 6 số** (anti-enumeration + khóa sau 5 lần sai).
+   - **Xuất báo cáo Pure-Node OOXML `.xlsx`** (không CVE từ thư viện ngoài) gồm Bảng kê GTGT TT80, Tuổi nợ AP Aging và mẫu định khoản MISA CSV.
 
-- **Backend (`apps/api/scripts/check-boundaries.cjs`)**:
-  - `domain/` và `application/` không được phụ thuộc trực tiếp vào framework NestJS, Drizzle ORM hay Express.
-  - Mọi giao tiếp liên module phải đi qua `public-api.ts` (ports/symbols).
-  - Các quyền đọc bảng chéo module được khai báo tường minh trong `apps/api/scripts/schema-access.json` và cấm tuyệt đối ghi chéo bảng chủ sở hữu khác.
-- **Frontend (`apps/web/scripts/check-boundaries.cjs`)**:
-  - `shared/` không được import từ `features/` hoặc `app/`.
-  - `features/*` chỉ giao tiếp với nhau qua `public-api.ts`, không import ngược từ `app/`.
-  - Kiểm tra không tồn tại vòng lặp import runtime (zero cycles).
+3. **Tầng tác tử AI/OCR (`services/agent` — Railway)**
+   - Python 3.12 + FastAPI bảo vệ bằng `x-agent-internal-secret` (fail-closed HTTP `503` khi thiếu cấu hình).
+   - **Pipeline trích xuất lai 3 tầng (Deterministic-first)**:
+     - **XML NĐ123/TT78**: `lxml` chống XXE, đọc chữ ký số `<DSCKS>`, chiết khấu `<TTCKTMai>` và phí `<TPhi>`.
+     - **PDF Vector**: `pdfplumber` bóc tách text, bảng hàng hóa và tọa độ từng từ chuẩn hóa `[0..1]`.
+     - **PDF/Ảnh Scan**: PyMuPDF `200 DPI` (dừng sớm đa trang tối đa 4 trang), chặn ảnh bom `40 MP`, phóng to ảnh nhỏ `< 1200px` (`LANCZOS`), `autocontrast` + `UnsharpMask`, Tesseract `vie+eng` (`--oem 3 --psm 6`, dự phòng `--psm 4`).
+   - **Smart-Skip VLM + Circuit Breaker `120s`**: Bỏ qua LLM hoàn toàn khi đủ 8 trường `≥ 0,85`; khi thiếu/mờ mới gửi yêu cầu sửa lỗi có mục tiêu (targeted repair) qua pool `httpx.Client` (`Beeknoee → OpenRouter → OpenAI → Deterministic`, ngân sách `6s/9s`), khóa không ghi đè regex `≥ 0,90` và hậu kiểm định dạng trước khi nhận.
+   - **SHA-256 LRU Cache** (`TTL 5 phút`, tối đa `128` mẫu) và **AgentTelemetry** (ring buffer `200` mẫu độ trễ, `30` trace gần nhất).
+   - **Fraud Shield 5 luật luôn bật**: `MST_CHECKSUM_INVALID`, `MST_WATCHLIST_HIT`, `VAT_FORMULA_MISMATCH` (`TTCKTMai`/`TPhi`-aware), `MISSING_DIGITAL_SIGNATURE`, `DUPLICATE_INVOICE` (SHA-256 + chuẩn hóa số 0 đầu).
 
-## Luồng xử lý hóa đơn bất đồng bộ
-
-1. Kế toán hoặc Quản trị viên tạo khoản chi phí (`assigned`) gắn với một nhà cung cấp đã đăng ký.
-2. Nhà cung cấp (hoặc nhân sự nội bộ) tải hóa đơn XML/PDF/PNG lên (`processing`), tạo bản ghi phiên bản `v1` và đẩy job vào hàng đợi.
-3. Worker gọi `services/agent` để trích xuất 8 trường dữ liệu hóa đơn (`invoiceNumber`, `invoiceSeries`, `issueDate`, `sellerTaxCode`, `buyerTaxCode`, `subtotalVnd`, `vatAmountVnd`, `totalVnd`) và chạy **Fraud Shield** (kiểm tra chữ ký số, MST mod-11, Watchlist, công thức VAT, trùng lặp SHA-256).
-4. Kết quả cập nhật trạng thái khoản chi (`matched` / `mismatch` / `failed`), ghi nhận sự kiện vào **chuỗi băm SHA-256** và bắn thông báo thời gian thực qua SSE + email.
-5. Kế toán có thể chỉnh sửa dữ liệu OCR (tự động đối chiếu lại) và đề xuất duyệt (`proposed`); Quản trị viên phê duyệt (`approved`, khóa chỉnh sửa) hoặc từ chối (`rejected`, cho phép nộp bản `v2`).
+4. **Tầng dữ liệu & hàng đợi (PostgreSQL 17 + Object Storage)**
+   - **14 bảng chuẩn hóa** qua migration `0001→0006`.
+   - **Hàng đợi trích xuất bền bỉ `FOR UPDATE SKIP LOCKED`** (`extraction_jobs`): worker pool giới hạn đồng thời `2`, khóa thuê `90s` tự thu hồi job treo khi khởi động lại API, tự động thử lại tối đa `3` lần — không phụ thuộc message broker bên ngoài.
+   - **Object Storage lai**: S3/Tigris trên Production với fallback lưu trữ cục bộ an toàn.
+   - **Chuỗi kiểm toán SHA-256**: khóa tuần tự `prev_hash → event_hash` phát hiện ngay mọi chỉnh sửa trái phép trong lịch sử.

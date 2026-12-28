@@ -1,0 +1,55 @@
+@startuml fig_2_uc04_hybrid_ocr_bbox
+!include theme.puml
+
+title Hình 2.6 — Biểu đồ hoạt động UC04: Trích xuất lai 8 trường & Tọa độ Bounding Box chuẩn hóa
+
+|API / Hàng đợi|
+start
+:Nhận job trích xuất từ\nextraction_jobs (buffer + docType);
+:Tính SHA-256 kiểm tra\nbộ đệm kết quả (TTL 300s, max 128);
+
+|Python AI Agent — Phân luồng & Trích xuất|
+if (Cache hit?) then (Có)
+  :Trả kết quả cache\n(cache_hit = true);
+  stop
+else (Không)
+endif
+
+if (Loại tài liệu?) then (invoice_xml)
+  :Phân tích XML chuẩn NĐ123/TT78\n(xml_parser.py);
+  :Trích xuất 8 trường lõi, line items,\nMCCQT, ngân hàng & chữ ký <DSCKS>;
+  :Gán confidence = 1.0\n(không gọi VLM);
+else (PDF / Ảnh)
+  if (PDF có lớp văn bản\n≥ 20 ký tự?) then (PDF Vector)
+    :Đọc văn bản, bảng hàng hóa & tọa độ từ\nbằng pdfplumber (pdfplumber_vector);
+    :Chuẩn hóa bounding box\nvề hệ [0..1] top-left;
+  else (PDF Scan hoặc Ảnh PNG/JPG)
+    if (Là PDF Scan?) then (Có)
+      :Kết xuất trang 200 DPI bằng PyMuPDF\n(tối đa 4 trang, early-stop khi đủ 8/8 trường);
+    else (Ảnh raster)
+      :Giải mã ảnh & kiểm tra giới hạn pixel\n(EXIF transpose, bomb guard ≤ 25MP);
+    endif
+    :Tiền xử lý ảnh:\nupscale cạnh lớn < 1200px (LANCZOS),\nautocontrast & UnsharpMask;
+    :Chạy Tesseract OCR (vie+eng)\nlấy văn bản & word-level bbox;
+    :Chuẩn hóa NFC & tách 8 trường\nbằng Regex + suy luận VAT an toàn;
+  endif
+
+  :Gán fieldKey cho từng Bounding Box\n& tính fieldConfidences;
+
+  if (Đủ 8/8 trường VÀ mọi trường\ncó độ tin cậy ≥ 0.85?) then (Có — Smart-Skip)
+    :Bỏ qua gọi VLM để tiết kiệm chi phí\n& giảm độ trễ (smart_skipped = true);
+  else (Thiếu hoặc < 0.85)
+    if (LLM Live đã cấu hình?) then (Có)
+      :Thu nhỏ ảnh ≤ 1280px (JPEG q=82)\nvà gọi VLM bổ sung trường thiếu;
+      :Ánh xạ lại fieldKey & cập nhật\nfieldConfidences sau hợp nhất;
+    else (Không)
+      :Giữ kết quả OCR / Regex\n& sinh cảnh báo nếu thiếu trường;
+    endif
+  endif
+endif
+
+|API / Hàng đợi|
+:Chuẩn hóa danh sách boundingBoxes\n(normalized-top-left [0..1]) và 8 trường;
+:Chuyển sang bước đối chiếu &\nquét Fraud Shield (UC06);
+stop
+@enduml

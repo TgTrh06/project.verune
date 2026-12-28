@@ -18,6 +18,7 @@ export interface FileDropzoneProps {
   title?: string;
   subtitle?: string;
   dropLabel?: string;
+  darkSurface?: boolean;
   className?: string;
   'data-testid'?: string;
 }
@@ -34,6 +35,7 @@ export function FileDropzone({
   title = 'Kéo thả hoặc nhấn chọn hóa đơn',
   subtitle = 'Hỗ trợ XML NĐ123 (khuyến nghị), PDF, JPG, PNG · tối đa 25MB',
   dropLabel = 'Thả tệp hóa đơn vào đây…',
+  darkSurface = false,
   className,
   'data-testid': testId,
 }: FileDropzoneProps) {
@@ -142,19 +144,34 @@ export function FileDropzone({
         className={cn(
           'grid place-items-center rounded-xl border transition-colors',
           compact ? 'size-8' : 'size-10',
-          dragging
-            ? 'border-primary/40 bg-primary/15 text-primary'
-            : 'border-border bg-card text-primary group-hover:border-primary/40',
+          darkSurface
+            ? dragging
+              ? 'border-[#2ec4d6]/60 bg-[#2ec4d6]/20 text-[#7ce4ee]'
+              : 'border-white/15 bg-white/[0.08] text-[#7ce4ee] group-hover:border-[#2ec4d6]/50'
+            : dragging
+              ? 'border-primary/40 bg-primary/15 text-primary'
+              : 'border-border bg-card text-primary group-hover:border-primary/40',
         )}
       >
         <FileUp className={compact ? 'size-4' : 'size-5'} aria-hidden="true" />
       </span>
 
-      <div className={cn('font-semibold text-foreground', compact ? 'text-[13px]' : 'text-[14px]')}>
+      <div
+        className={cn(
+          'font-semibold',
+          darkSurface ? 'text-[#f2fafb]' : 'text-foreground',
+          compact ? 'text-[13px]' : 'text-[14px]',
+        )}
+      >
         {dragging ? dropLabel : file ? file.name : title}
       </div>
 
-      <div className={cn('text-muted-foreground', compact ? 'text-[11.5px]' : 'text-[12.5px]')}>
+      <div
+        className={cn(
+          darkSurface ? 'text-[#9cbac1]' : 'text-muted-foreground',
+          compact ? 'text-[11.5px]' : 'text-[12.5px]',
+        )}
+      >
         {file
           ? `${(file.size / 1024).toFixed(1)} KB · ${loading ? 'Đang xử lý…' : 'Sẵn sàng'}`
           : subtitle}
@@ -168,7 +185,12 @@ export function FileDropzone({
             onClear();
           }}
           aria-label="Xóa tệp đã chọn"
-          className="absolute top-2.5 right-2.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={cn(
+            'absolute top-2.5 right-2.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border transition-colors',
+            darkSurface
+              ? 'border-white/15 bg-white/[0.08] text-[#c4dce0] hover:bg-white/15 hover:text-white'
+              : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+          )}
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

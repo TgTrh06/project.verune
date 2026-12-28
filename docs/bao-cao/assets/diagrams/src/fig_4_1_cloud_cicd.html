@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hình 4.1 - Hạ tầng triển khai Cloud & Pipeline CI/CD nhánh main</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #FFFFFF;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #0F172A;
+    width: 1380px;
+  }
+  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 2.5px solid #0F2B5B; padding-bottom: 11px; margin-bottom: 18px;
+  }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
+  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 12px; color: #475569; margin-top: 3px; }
+  .meta-pill {
+    font-size: 10.5px; font-weight: 700; color: #0F2B5B; background: #EFF4FA;
+    border: 1.2px solid #0F2B5B; border-radius: 999px; padding: 4px 12px;
+  }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+
+  /* Stage 0: Git Trigger */
+  .trigger-row {
+    display: grid;
+    grid-template-columns: 1fr 48px 1.2fr 48px 1fr;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .trig-card {
+    border-radius: 9px; padding: 10px 13px; border: 1.5px solid #CBD5E1; background: #F8FAFC;
+  }
+  .tc-dev { border-color: #64748B; border-left: 4px solid #64748B; }
+  .tc-main { border-color: #0F2B5B; border-left: 5px solid #0F2B5B; background: #EFF4FA; }
+  .tc-gate { border-color: #0E7490; border-left: 4px solid #0E7490; background: #ECFEFF; }
+  .trig-card > b { font-size: 12px; color: #0F2B5B; display: block; margin-bottom: 3px; }
+  .trig-card p { font-size: 10.3px; color: #334155; line-height: 1.38; }
+
+  .h-arrow { position: relative; height: 2.2px; background: #0E7490; margin: 0 5px; }
+  .h-arrow::after {
+    content: ""; position: absolute; right: -2px; top: -4.5px;
+    border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent;
+    border-left: 8px solid #0E7490;
+  }
+  .h-arrow-em { background: #047857; }
+  .h-arrow-em::after { border-left-color: #047857; }
+
+  /* Stage 1: Parallel CI Jobs */
+  .ci-grid {
+    display: grid;
+    grid-template-columns: 1.28fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .job-box {
+    border-radius: 10px; padding: 12px 14px; background: #FFFFFF; border: 1.8px solid #CBD5E1;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .jb-node { border-color: #0F2B5B; border-top: 5px solid #0F2B5B; background: #F8FAFD; }
+  .jb-py { border-color: #0E7490; border-top: 5px solid #0E7490; background: #F4FBFC; }
+
+  .job-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 6px; border-bottom: 1px dashed #CBD5E1;
+  }
+  .job-title { font-size: 13px; font-weight: 800; color: #0F2B5B; }
+  .job-meta {
+    font-size: 9.8px; font-weight: 700; color: #475569; background: #FFFFFF;
+    border: 1px solid #CBD5E1; border-radius: 999px; padding: 2px 9px;
+  }
+
+  .step-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .step-list-1 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .ci-step {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-left: 3.5px solid #047857;
+    border-radius: 6px; padding: 6px 9px; font-size: 10.1px; color: #1E293B; line-height: 1.35;
+  }
+  .ci-step-gate { border-left-color: #D97706; background: #FFFDF5; }
+  .ci-step > b { color: #0F2B5B; display: block; font-size: 10.5px; margin-bottom: 1px; }
+  .pass-tag {
+    display: inline-block; font-size: 9px; font-weight: 800; color: #047857;
+    background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 4px; padding: 0 5px; margin-left: 4px;
+  }
+  .strict-tag {
+    display: inline-block; font-size: 9px; font-weight: 800; color: #B45309;
+    background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 4px; padding: 0 5px; margin-left: 4px;
+  }
+  .svc-strip {
+    margin-top: auto;
+    background: #EFF4FA; border: 1px solid #94A3B8; border-radius: 6px;
+    padding: 5px 9px; font-size: 9.8px; color: #0F2B5B; font-weight: 600;
+    display: flex; justify-content: space-between;
+  }
+
+  /* Stage 2: Production Deploy */
+  .deploy-wrap {
+    border: 2px solid #047857; border-radius: 12px; padding: 13px 16px 14px;
+    background: #F4FBF7;
+  }
+  .dep-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 11px; padding-bottom: 6px; border-bottom: 1px dashed #6EE7B7;
+  }
+  .dep-badge {
+    font-size: 10px; font-weight: 800; background: #047857; color: #FFFFFF;
+    padding: 3px 10px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; margin-right: 8px;
+  }
+  .dep-flow {
+    display: grid;
+    grid-template-columns: 1.25fr 32px 0.85fr 32px 1fr 32px 1.15fr;
+    align-items: stretch;
+  }
+  .dep-card {
+    background: #FFFFFF; border: 1.5px solid #94A3B8; border-top: 4px solid #0E7490;
+    border-radius: 8px; padding: 9px 11px;
+  }
+  .dc-rail { border-color: #0E7490; border-top-color: #0E7490; }
+  .dc-ready { border-color: #D97706; border-top-color: #D97706; background: #FFFDF7; }
+  .dc-vercel { border-color: #0F2B5B; border-top-color: #0F2B5B; }
+  .dc-smoke { border-color: #047857; border-top-color: #047857; background: #ECFDF5; }
+
+  .dep-card h4 { font-size: 11.4px; font-weight: 800; color: #0F2B5B; margin-bottom: 4px; }
+  .dep-card p { font-size: 9.9px; color: #334155; line-height: 1.38; }
+  .sub-pills { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .sub-pill {
+    font-size: 9.5px; font-weight: 700; color: #0F2B5B; background: #EFF4FA;
+    border: 1px solid #CBD5E1; border-radius: 5px; padding: 3px 7px;
+  }
+  .sub-pill-teal { background: #ECFEFF; color: #0E7490; border-color: #A5F3FC; }
+  .center-arr { display: flex; align-items: center; }
+  .center-arr .h-arrow { width: 100%; }
+
+  /* Summary Footer Row */
+  .summary-bar {
+    margin-top: 12px;
+    background: #0F2B5B; color: #FFFFFF; border-radius: 8px; padding: 9px 16px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 10.4px;
+  }
+  .summary-bar b { color: #67E8F9; }
+
+  .footer {
+    margin-top: 11px; padding-top: 8px; border-top: 1px solid #CBD5E1;
+    display: flex; justify-content: space-between; font-size: 10px; color: #64748B;
+  }
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 4 • Vận hành, kiểm thử tự động &amp; triển khai Production (.github/workflows/ci-cd.yml)</div>
+      <div class="title">Hạ tầng Triển khai Cloud &amp; Pipeline CI/CD Tự động Chỉ từ Nhánh <span class="mono">main</span></div>
+      <div class="subtitle">Cổng kiểm định song song Node.js 22 &amp; Python 3.12 trước khi phát hành đồng bộ lên Railway (Backend + Agent + PG17) và Vercel (Web)</div>
+    </div>
+    <div class="meta-pill mono">concurrency: cancel-in-progress=false</div>
+  </div>
+
+  <!-- Stage 0: Git Flow Trigger -->
+  <div class="trigger-row">
+    <div class="trig-card tc-dev">
+      <b>1. Phát triển trên <span class="mono">develop</span></b>
+      <p>Gom các commit tính năng &amp; sửa lỗi, chạy kiểm tra cục bộ trước khi hợp nhất.</p>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="trig-card tc-main">
+      <b>2. Merge <span class="mono">--no-ff</span> vào nhánh <span class="mono">main</span></b>
+      <p>Sự kiện <span class="mono">push: branches: [main]</span> (hoặc <span class="mono">workflow_dispatch</span>). Khóa hàng đợi triển khai để tránh đè phiên bản.</p>
+    </div>
+    <div class="h-arrow"></div>
+    <div class="trig-card tc-gate">
+      <b>3. Điều kiện chạy Production</b>
+      <p>Khởi chạy <b>2 job CI song song</b>. Job <span class="mono">deploy</span> chỉ mở khi cả <span class="mono">node-ci</span> &amp; <span class="mono">python-ci</span> đều <b>PASS</b>.</p>
+    </div>
+  </div>
+
+  <!-- Split connector SVG -->
+  <svg width="1316" height="30" viewBox="0 0 1316 30" fill="none" style="display:block;">
+    <line x1="658" y1="0" x2="658" y2="12" stroke="#0F2B5B" stroke-width="2.2"/>
+    <line x1="365" y1="12" x2="995" y2="12" stroke="#0F2B5B" stroke-width="2.2"/>
+    <line x1="365" y1="12" x2="365" y2="25" stroke="#0F2B5B" stroke-width="2.2"/>
+    <polygon points="360,22 370,22 365,30" fill="#0F2B5B"/>
+    <line x1="995" y1="12" x2="995" y2="25" stroke="#0E7490" stroke-width="2.2"/>
+    <polygon points="990,22 1000,22 995,30" fill="#0E7490"/>
+  </svg>
+
+  <!-- Stage 1: Parallel CI Jobs -->
+  <div class="ci-grid">
+    <!-- node-ci -->
+    <div class="job-box jb-node">
+      <div class="job-head">
+        <span class="job-title">Job 1: <span class="mono">node-ci</span> — Lint, Build, Audit &amp; Tests</span>
+        <span class="job-meta mono">Node 22 • pnpm 10.32.1 • ≤15m</span>
+      </div>
+      <div class="step-list">
+        <div class="ci-step">
+          <b>Lint &amp; Boundary Check <span class="pass-tag">PASS</span></b>
+          Kiểm tra kiểu TypeScript &amp; ranh giới kiến trúc toàn workspace (131 + 69 tệp).
+        </div>
+        <div class="ci-step">
+          <b>Build &amp; Tooling Tests <span class="pass-tag">13/13</span></b>
+          <span class="mono">pnpm build</span> toàn monorepo và <span class="mono">test:tooling</span> cho script CI/CD.
+        </div>
+        <div class="ci-step">
+          <b>Security Audit Gate <span class="pass-tag">0 H/C</span></b>
+          <span class="mono">pnpm audit:security</span> chặn mọi lỗ hổng mức High hoặc Critical.
+        </div>
+        <div class="ci-step">
+          <b>Web Unit Tests (Vitest) <span class="pass-tag">82/82</span></b>
+          Kiểm thử component, overlay BBox, demo sandbox &amp; luồng xác thực trên <span class="mono">apps/web</span>.
+        </div>
+        <div class="ci-step">
+          <b>PG17 Migration <span class="pass-tag">0001→0006</span></b>
+          Áp dụng lược đồ 14 bảng trên PostgreSQL 17 tạm thời &amp; kiểm tra đích test an toàn.
+        </div>
+        <div class="ci-step">
+          <b>API Unit &amp; PG Integration <span class="pass-tag">PASS</span></b>
+          Kiểm thử tích hợp NestJS 11, hàng đợi <span class="mono">SKIP LOCKED</span> &amp; chuỗi băm SHA-256.
+        </div>
+      </div>
+      <div class="svc-strip">
+        <span class="mono">Service Container: pgvector/pgvector:pg17 (port 5432)</span>
+        <span>Chỉ dùng PostgreSQL 17 duy nhất</span>
+      </div>
+    </div>
+
+    <!-- python-ci -->
+    <div class="job-box jb-py">
+      <div class="job-head">
+        <span class="job-title">Job 2: <span class="mono">python-ci</span> — OCR &amp; Fraud Shield</span>
+        <span class="job-meta mono">Python 3.12 • ≤10m</span>
+      </div>
+      <div class="step-list-1">
+        <div class="ci-step">
+          <b>Cài đặt Tesseract OCR (<span class="mono">vie+eng</span>) <span class="pass-tag">VERIFIED</span></b>
+          <span class="mono">tesseract-ocr</span>, <span class="mono">tesseract-ocr-vie</span>, <span class="mono">fonts-dejavu-core</span>; kiểm chứng qua <span class="mono">tesseract --list-langs</span>.
+        </div>
+        <div class="ci-step">
+          <b>Pytest Suite (<span class="mono">services/agent/tests</span>) <span class="pass-tag">32 ca</span></b>
+          Kiểm thử XML XXE, parser PDF/OCR, Smart-Skip, Circuit Breaker 120s, 5 luật gian lận &amp; Telemetry ở chế độ <span class="mono">deterministic</span>.
+        </div>
+        <div class="ci-step ci-step-gate">
+          <b>12-Case Benchmark Gate (<span class="mono">--strict</span>) <span class="strict-tag">CI GATE</span></b>
+          <div>Chạy <span class="mono">python -m app.reconciliation.benchmark --strict</span>.<br>
+          Ngưỡng chặn: Accuracy <strong>&ge;95%</strong> • BBox <strong>&ge;90%</strong> • Fraud F1 = <strong>100%</strong> • p95 <strong>&le;2500ms</strong>.</div>
+        </div>
+      </div>
+      <div class="svc-strip" style="background:#ECFEFF;border-color:#0E7490;color:#155E75;">
+        <span class="mono">AGENT_LLM_MODE=deterministic</span>
+        <span>Không phụ thuộc API LLM ngoài</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Join connector SVG -->
+  <svg width="1316" height="30" viewBox="0 0 1316 30" fill="none" style="display:block;">
+    <line x1="365" y1="0" x2="365" y2="12" stroke="#047857" stroke-width="2.2"/>
+    <line x1="995" y1="0" x2="995" y2="12" stroke="#047857" stroke-width="2.2"/>
+    <line x1="365" y1="12" x2="995" y2="12" stroke="#047857" stroke-width="2.2"/>
+    <line x1="658" y1="12" x2="658" y2="25" stroke="#047857" stroke-width="2.2"/>
+    <polygon points="653,22 663,22 658,30" fill="#047857"/>
+    <rect x="528" y="2" width="260" height="19" rx="9.5" fill="#ECFDF5" stroke="#047857" stroke-width="1.2"/>
+    <text x="658" y="15" text-anchor="middle" font-size="9.6" font-weight="800" fill="#047857">needs: [node-ci, python-ci] • BOTH GREEN</text>
+  </svg>
+
+  <!-- Stage 2: Production Deployment -->
+  <div class="deploy-wrap">
+    <div class="dep-head">
+      <div>
+        <span class="dep-badge">Job 3: deploy</span>
+        <b style="font-size:13px;color:#065F46;">Phát hành Production Có kiểm chứng (GitHub Environment: <span class="mono">production</span> • ≤30m)</b>
+      </div>
+      <span class="mono" style="font-size:10px;color:#047857;font-weight:700;">validate-deployment.cjs → @railway/cli@5.91.2 + vercel@69.7.0</span>
+    </div>
+
+    <div class="dep-flow">
+      <div class="dep-card dc-rail">
+        <h4>1. Triển khai Railway Song song</h4>
+        <p><span class="mono">deploy-railway.cjs parallel</span> phát hành đồng thời 2 container Production:</p>
+        <div class="sub-pills">
+          <div class="sub-pill sub-pill-teal mono">agent-service (Python 3.12 FastAPI)</div>
+          <div class="sub-pill mono">api (NestJS 11 + Migration 0006)</div>
+        </div>
+      </div>
+      <div class="center-arr"><div class="h-arrow h-arrow-em"></div></div>
+
+      <div class="dep-card dc-ready">
+        <h4>2. Cổng Sẵn sàng API</h4>
+        <p>Thăm dò <span class="mono">/health/ready</span> (tối đa 40 lần × 3s). Chỉ triển khai Web khi API trả <b>HTTP 200</b> &amp; <span class="mono">status: "UP"</span>.</p>
+      </div>
+      <div class="center-arr"><div class="h-arrow h-arrow-em"></div></div>
+
+      <div class="dep-card dc-vercel">
+        <h4>3. Vercel Production</h4>
+        <p>Kéo cấu hình dự án (<span class="mono">deploy-vercel.cjs pull</span>) rồi build &amp; phát hành SPA tĩnh lên:</p>
+        <div class="sub-pills">
+          <div class="sub-pill mono" style="text-align:center;">pyneath.vercel.app</div>
+        </div>
+      </div>
+      <div class="center-arr"><div class="h-arrow h-arrow-em"></div></div>
+
+      <div class="dep-card dc-smoke">
+        <h4>4. Automated Smoke Test</h4>
+        <p><span class="mono">deployment-smoke.cjs</span> kiểm chứng thực tế:<br>
+           • <b>4 mẫu Demo</b> (<span class="mono">/demo/samples</span>)<br>
+           • <b>CORS &amp; Cookie</b> đúng origin Web<br>
+           • <b>Guard 401/403/404</b> (<span class="mono">/register</span> khóa)<br>
+           • Script entry trỏ đúng <span class="mono">API_URL/api/v1</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary telemetry strip -->
+  <div class="summary-bar">
+    <span>Ghi nhận tự động qua <span class="mono">deployment-summary.cjs</span> (<b>if: always()</b>) vào GitHub Step Summary: Deployment ID của Agent, API, URL Vercel &amp; kết quả Smoke.</span>
+    <span class="mono"><b>ZERO DOWNTIME</b> • Fail-Fast before Web Rollout</span>
+  </div>
+
+  <div class="footer">
+    <span><b>Hình 4.1.</b> Quy trình triển khai Cloud và pipeline CI/CD tự động chỉ kích hoạt từ nhánh <span class="mono">main</span>.</span>
+    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>

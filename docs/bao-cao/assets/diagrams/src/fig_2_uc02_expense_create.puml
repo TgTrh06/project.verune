@@ -1,0 +1,81 @@
+@startuml fig_2_uc02_expense_create
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Hình 2.4 — Biểu đồ tuần tự UC02: Tạo khoản chi (tùy chọn Parse-Draft) & Phân công NCC qua SSE
+
+actor "Kế toán viên / Admin" as Staff
+participant "Next.js Web UI" as Web
+participant "ExpensesController\n(/api/v1/expenses)" as Ctrl
+participant "ExpensesService" as Svc
+participant "HttpExpenseAgentClient" as AgentClient
+database "PostgreSQL 17\n(expenses, vendors,\norganization_counters,\naudit_events, notifications)" as DB
+participant "NotificationEvents\n(SSE Stream)" as SSE
+actor "Nhà cung cấp\n(Vendor Portal)" as Vendor
+
+opt Nhánh tùy chọn: Khởi tạo nhanh bằng Zero-Typing Parse-Draft
+  Staff -> Web : Kéo thả hóa đơn mẫu/nháp (XML/PDF/Ảnh)
+  activate Web
+  Web -> Ctrl : POST /api/v1/expenses/parse-draft (multipart)
+  activate Ctrl
+  Ctrl -> Svc : parseExpenseDraft(actor, file)
+  activate Svc
+  Svc -> AgentClient : extract(filename, mimeType, docType, buffer)
+  activate AgentClient
+  AgentClient --> Svc : 8 trường trích xuất + nhà cung cấp gợi ý
+  deactivate AgentClient
+  Svc --> Ctrl : ParseExpenseDraftResponse
+  deactivate Svc
+  Ctrl --> Web : 200 OK (tự động điền sẵn form khoản chi)
+  deactivate Ctrl
+  deactivate Web
+end
+
+Staff -> Web : Kiểm tra / nhập thông tin & bấm Tạo khoản chi
+activate Web
+Web -> Ctrl : POST /api/v1/expenses (vendorId, title, expected*, dueDate)
+activate Ctrl
+Ctrl -> Svc : createExpense(actor, input)
+activate Svc
+Svc -> DB : getVendor(orgId, vendorId)
+activate DB
+DB --> Svc : VendorEntity (kiểm tra status = 'active')
+deactivate DB
+
+Svc -> DB : nextSequenceCode(orgId, "expense:YYYY", "EXP-YYYY-", 4)\n(bảng organization_counters)
+activate DB
+DB --> Svc : code (ví dụ EXP-2026-0042)
+deactivate DB
+
+Svc -> DB : INSERT expenses (status='assigned', expectedTotalVnd)
+activate DB
+DB --> Svc : ExpenseEntity
+deactivate DB
+
+Svc -> DB : appendAuditEvent('expense.created', hash chain SHA-256)
+activate DB
+DB --> Svc : AuditEvent (seq, event_hash)
+deactivate DB
+
+Svc -> DB : listRecipientsByVendor(orgId, vendorId)
+activate DB
+DB --> Svc : danh sách tài khoản Vendor
+deactivate DB
+
+loop Với từng người dùng thuộc Nhà cung cấp
+  Svc -> DB : INSERT notifications (type='EXPENSE_ASSIGNED', priority='important')
+  activate DB
+  DB --> Svc : NotificationEntity
+  deactivate DB
+  Svc ->> SSE : publish(vendorUserId, EXPENSE_ASSIGNED)
+  SSE -->> Vendor : event: notification\n(/notifications/stream)
+end
+
+Svc --> Ctrl : ExpenseRecord
+deactivate Svc
+Ctrl --> Web : 201 Created { expense }
+deactivate Ctrl
+Web --> Staff : Hiển thị khoản chi mới ở trạng thái "assigned"
+deactivate Web
+@enduml
