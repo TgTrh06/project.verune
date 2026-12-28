@@ -618,8 +618,8 @@ export function ExpenseDetailPage({
           </div>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => safeNavigateBack('expenses')}>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <Button variant="ghost" size="sm" onClick={() => safeNavigateBack('expenses')} className="hidden sm:inline-flex">
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               <span>{bi('Danh sách', 'List')}</span>
             </Button>
@@ -674,7 +674,13 @@ export function ExpenseDetailPage({
         }
       />
 
-      <div key={expense.id} className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div
+        key={expense.id}
+        className={cn(
+          'page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3.5 py-4 sm:gap-5 sm:px-6 sm:py-6 lg:px-8',
+          !locked && !viewingHistorical && 'max-md:pb-24',
+        )}
+      >
         {/* Collapsible Drag-and-Drop Upload Panel */}
         {showUploadPanel && !uploadBlocked && (
           <Card className="page-enter border-primary/30 p-4">
@@ -704,9 +710,9 @@ export function ExpenseDetailPage({
             role="status"
             aria-live="polite"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-foreground">
-              <span className="inline-flex items-center gap-2">
-                <Loader2 className="size-4 animate-spin text-emerald" aria-hidden="true" />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-foreground">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="size-4 animate-spin text-emerald" aria-hidden="true" />
                 <span>
                   {uploading
                     ? bi('Đang tải tệp hóa đơn lên lưu trữ bảo mật…', 'Uploading invoice to secure storage…')
@@ -898,10 +904,11 @@ export function ExpenseDetailPage({
                           href={fileUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-foreground hover:text-primary"
+                          aria-label={bi('Tải xuống chứng từ gốc', 'Download original document')}
+                          className="inline-flex size-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted hover:text-primary sm:size-7"
                           title={bi('Tải xuống chứng từ gốc', 'Download original document')}
                         >
-                          <Download className="size-3.5" aria-hidden="true" />
+                          <Download className="size-4 sm:size-3.5" aria-hidden="true" />
                         </a>
                       )}
                     </div>
@@ -1266,8 +1273,9 @@ export function ExpenseDetailPage({
                 </div>
               ) : (
                 <div className="mt-auto space-y-2.5 border-t border-border pt-4">
-                  <div>
+                  <div className="min-w-0 space-y-1">
                     <Input
+                      id="detail-decision-reason"
                       placeholder={
                         isAdmin
                           ? bi(
@@ -1359,7 +1367,7 @@ export function ExpenseDetailPage({
 
         {/* Clarification Thread (Accountant <-> Vendor <-> Admin) */}
         <Card className="p-4 sm:p-5" data-testid="clarification-thread">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <MessageSquare className="size-4 text-primary" aria-hidden="true" />
               <h3 className="m-0 text-[15px] font-semibold text-foreground">
@@ -1443,7 +1451,49 @@ export function ExpenseDetailPage({
                 {bi('Lịch sử tác vụ trích xuất OCR', 'OCR Extraction Job History')}
               </h3>
             </div>
-            <Table embedded>
+            {/* Mobile Stacked Cards */}
+            <div className="divide-y divide-border md:hidden">
+              {jobs.map(job => (
+                <div key={job.id} className="space-y-1.5 px-3.5 py-3 text-[12.5px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-foreground">{job.id.slice(0, 8)}</span>
+                    <Badge
+                      variant={
+                        job.status === 'failed'
+                          ? 'destructive'
+                          : job.status === 'completed'
+                            ? 'success'
+                            : 'secondary'
+                      }
+                    >
+                      {getExtractionJobStatusLabel(job.status, locale)}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11.5px] text-muted-foreground tabular-nums">
+                    <span>{bi('Lần thử:', 'Attempts:')} {job.attempts}/{job.maxAttempts}</span>
+                    <span>{formatDateTimeVi(job.updatedAt, locale)}</span>
+                  </div>
+                  {job.lastError && (
+                    <p className="m-0 break-words text-[12px] text-rose">{job.lastError}</p>
+                  )}
+                  {isStaff && job.status === 'failed' && (
+                    <div className="pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={retryingJobId === job.id}
+                        onClick={() => void handleRetry(job.id)}
+                        className="w-full"
+                      >
+                        {bi('Thử lại', 'Retry')}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block">
+              <Table embedded>
               <TableHeader>
                 <TableRow>
                   <TableHead>{bi('Mã Job', 'Job ID')}</TableHead>
@@ -1500,9 +1550,106 @@ export function ExpenseDetailPage({
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Card>
         )}
       </div>
+
+      {/* Sticky Mobile Action Bar — floats cleanly above Bottom Nav for 1-hand demo actions */}
+      {!locked && !viewingHistorical && (
+        <div
+          data-testid="mobile-detail-action-bar"
+          className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-card/96 px-3.5 py-2.5 shadow-[0_-6px_20px_rgba(12,43,48,0.1)] backdrop-blur-md md:hidden"
+        >
+          {!activeInvoice && !uploadBlocked ? (
+            <Button
+              size="sm"
+              className="h-10 w-full"
+              disabled={uploading}
+              onClick={() => {
+                setShowUploadPanel(true);
+                window.setTimeout(() => {
+                  document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 60);
+              }}
+            >
+              <FileUp className="size-4" aria-hidden="true" />
+              <span>{bi('Tải hóa đơn để đối chiếu', 'Upload invoice to verify')}</span>
+            </Button>
+          ) : isStaff && activeInvoice && expense.status !== 'assigned' ? (
+            <div className="flex items-center gap-2">
+              {session.role === 'accountant' ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={requestingReupload}
+                    disabled={processing || proposing}
+                    onClick={() => void handleRequestReupload()}
+                    className="h-10 flex-1"
+                  >
+                    {bi('Yêu cầu nộp lại', 'Re-upload')}
+                  </Button>
+                  <ActionMorphPill
+                    size="sm"
+                    status={proposing ? 'loading' : 'idle'}
+                    disabled={processing || requestingReupload}
+                    idleLabel={bi('Đề xuất duyệt', 'Propose')}
+                    loadingLabel={bi('Đang gửi…', 'Submitting…')}
+                    onClick={() => void handlePropose()}
+                    className="h-10 flex-1"
+                  />
+                </>
+              ) : (
+                <>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    loading={deciding === 'rejected'}
+                    disabled={processing || deciding !== null}
+                    onClick={() => {
+                      if (!decisionReason.trim()) {
+                        const input = document.getElementById('detail-decision-reason');
+                        input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        input?.focus();
+                      }
+                      void handleDecision('rejected');
+                    }}
+                    className="h-10 shrink-0 px-4"
+                  >
+                    {bi('Từ chối', 'Reject')}
+                  </Button>
+                  <ActionMorphPill
+                    size="sm"
+                    status={deciding === 'approved' ? 'loading' : 'idle'}
+                    disabled={processing || deciding !== null}
+                    idleLabel={bi('Phê duyệt chi phí', 'Approve Expense')}
+                    loadingLabel={bi('Đang duyệt…', 'Approving…')}
+                    idleIcon={<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />}
+                    onClick={() => void handleDecision('approved')}
+                    className="h-10 flex-1"
+                  />
+                </>
+              )}
+            </div>
+          ) : !isStaff && !uploadBlocked && activeInvoice ? (
+            <Button
+              size="sm"
+              className="h-10 w-full"
+              disabled={uploading}
+              onClick={() => {
+                setShowUploadPanel(true);
+                window.setTimeout(() => {
+                  document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 60);
+              }}
+            >
+              <FileUp className="size-4" aria-hidden="true" />
+              <span>{`${bi('Tải bản mới', 'Upload new')} (v${invoices.length + 1})`}</span>
+            </Button>
+          ) : null}
+        </div>
+      )}
 
       {/* Reopen Approved Expense Dialog */}
       {reopenModalOpen && (

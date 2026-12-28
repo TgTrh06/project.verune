@@ -32,13 +32,14 @@ SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 export const SelectContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = 'popper', ...props }, ref) => (
+>(({ className, children, position = 'popper', collisionPadding = 8, ...props }, ref) => (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
       position={position}
+      collisionPadding={collisionPadding}
       className={cn(
-        'relative z-[80] max-h-72 min-w-[8rem] overflow-hidden rounded-menu motion-safe:animate-menu-in border border-border bg-popover text-popover-foreground shadow-lg',
+        'relative z-[80] max-h-72 max-w-[calc(100vw-24px)] min-w-[8rem] overflow-hidden rounded-menu motion-safe:animate-menu-in border border-border bg-popover text-popover-foreground shadow-lg',
         position === 'popper' &&
           'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
         className,
@@ -49,7 +50,7 @@ export const SelectContent = React.forwardRef<
         <ChevronUp className="h-3.5 w-3.5" />
       </SelectPrimitive.ScrollUpButton>
       <SelectPrimitive.Viewport
-        className={cn('p-1', position === 'popper' && 'w-full min-w-[var(--radix-select-trigger-width)]')}
+        className={cn('p-1', position === 'popper' && 'w-full min-w-[min(var(--radix-select-trigger-width),calc(100vw-24px))]')}
       >
         {children}
       </SelectPrimitive.Viewport>
@@ -68,7 +69,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex min-h-9 w-full cursor-pointer select-none items-center rounded-md py-1 pl-2.5 pr-7 text-[13px] outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-9 w-full min-w-0 cursor-pointer select-none items-center rounded-md py-1.5 pl-2.5 pr-7 text-[13px] leading-snug whitespace-normal break-words outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className,
     )}
     {...props}

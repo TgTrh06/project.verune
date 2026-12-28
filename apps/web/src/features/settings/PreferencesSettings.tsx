@@ -74,7 +74,7 @@ export function PreferencesSettings({ onNotice }: { onNotice?: (text: string) =>
           onChange={e => setThreshold(Number(e.target.value))}
           className="w-full cursor-pointer accent-[var(--primary)]"
         />
-        <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
           <span>
             {bi('Sàn doanh nghiệp:', 'Company floor:')} {floor}%
           </span>

@@ -123,7 +123,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
 
   if (loading && !metrics) {
     return (
-      <div className="space-y-4 p-6 sm:p-8" data-testid="agent-monitor-loading">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8" data-testid="agent-monitor-loading">
         <Skeleton className="h-6 w-64" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -146,7 +146,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
   return (
     <div className="divide-y divide-border" data-testid="agent-monitor-panel">
       {/* Header & Read-Only Notice */}
-      <div className="flex flex-wrap items-start justify-between gap-3 p-6 sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-6 lg:p-8">
         <div className="flex items-start gap-2.5">
           <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
             <Activity className="size-4" aria-hidden="true" />
@@ -184,14 +184,14 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
       </div>
 
       {error && (
-        <div className="px-6 py-4 text-[13px] text-rose sm:px-8" role="alert">
+        <div className="px-4 py-4 text-[13px] text-rose sm:px-6 lg:px-8" role="alert">
           {error}
         </div>
       )}
 
       {/* Block 1: Health & Circuit Breakers */}
       {metrics && (
-        <div className="space-y-4 p-6 sm:p-8">
+        <div className="space-y-4 p-4 sm:p-6 lg:p-8">
           <div className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
             <Cpu className="size-4 text-primary" aria-hidden="true" />
             <span>{bi('1. Sức khỏe Engine & Circuit Breakers', '1. Engine Health & Circuit Breakers')}</span>
@@ -279,7 +279,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
 
       {/* Block 2: Latency + Real DB First-Pass Accuracy & 8-Field Override Heatmap */}
       {metrics && db && (
-        <div className="space-y-4 p-6 sm:p-8">
+        <div className="space-y-4 p-4 sm:p-6 lg:p-8">
           <div className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
             <Gauge className="size-4 text-primary" aria-hidden="true" />
             <span>
@@ -342,7 +342,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                 {['xml', 'pdf_vector', 'pdf_scan', 'image'].map(fmt => {
                   const row = metrics.latencyByFormat[fmt] ?? { count: 0, avgMs: 0, p50Ms: 0, p95Ms: 0 };
                   return (
-                    <div key={fmt} className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-2">
+                    <div key={fmt} className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-border/60 px-3 py-2">
                       <span className="font-medium text-foreground">{FORMAT_LABELS[fmt] ?? fmt}</span>
                       <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
                         {row.count > 0
@@ -365,7 +365,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                   const count = db.fieldOverrideCounts[key] ?? 0;
                   const pct = Math.round((count / maxOverrideCount) * 100);
                   return (
-                    <div key={key} className="grid grid-cols-[120px_1fr_36px] items-center gap-2">
+                    <div key={key} className="grid grid-cols-[96px_1fr_28px] items-center gap-2 sm:grid-cols-[120px_1fr_36px]">
                       <span className="truncate text-muted-foreground">
                         {locale === 'en' ? labels.en : labels.vi}
                       </span>
@@ -390,7 +390,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
 
       {/* Block 3: Recent 30 Extraction Traces */}
       {metrics && (
-        <div className="space-y-3 p-6 sm:p-8">
+        <div className="space-y-3 p-4 sm:p-6 lg:p-8">
           <div className="text-[14px] font-semibold text-foreground">
             {bi(
               `3. Nhật ký Trace gần nhất (${metrics.recentTraces.length}/30)`,
@@ -405,11 +405,14 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
               )}
             </div>
           ) : (
-            <div className="max-h-64 overflow-auto rounded-xl border border-border">
+            <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-border md:max-h-64 md:overflow-y-auto">
+              <div className="border-b border-border/60 bg-muted/20 px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground md:hidden">
+                {bi('← Vuốt ngang xem đủ cột trace →', '← Swipe horizontally for all trace columns →')}
+              </div>
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead className="sticky top-0 bg-muted/85 backdrop-blur-xs">
                   <tr className="border-b border-border text-[11px] text-muted-foreground">
-                    <th className="px-3 py-2 font-medium">{bi('Thời gian', 'Time')}</th>
+                    <th className="sticky left-0 z-10 bg-muted/95 px-3 py-2 font-medium">{bi('Thời gian', 'Time')}</th>
                     <th className="px-3 py-2 font-medium">{bi('Tệp', 'File')}</th>
                     <th className="px-3 py-2 font-medium">{bi('Định dạng', 'Format')}</th>
                     <th className="px-3 py-2 font-medium">Provider</th>
@@ -421,7 +424,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                 <tbody className="divide-y divide-border">
                   {metrics.recentTraces.map((tr, i) => (
                     <tr key={`${tr.at}-${i}`} className="hover:bg-muted/25">
-                      <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+                      <td className="sticky left-0 z-10 whitespace-nowrap bg-card px-3 py-1.5 font-mono text-[11px] text-muted-foreground shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
                         {formatDateTimeVi(tr.at, locale)}
                       </td>
                       <td className="max-w-[180px] truncate px-3 py-1.5 font-medium text-foreground" title={tr.filename}>
@@ -458,7 +461,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
       )}
 
       {/* Block 4: 1-Click 12-Case Golden Vietnamese Invoice Benchmark */}
-      <div className="space-y-4 p-6 sm:p-8">
+      <div className="space-y-4 p-4 sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
@@ -588,11 +591,14 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                 {showCases ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
               </button>
               {showCases && (
-                <div className="overflow-x-auto border-t border-border">
+                <div className="overflow-x-auto overscroll-x-contain border-t border-border">
+                  <div className="border-b border-border/60 bg-muted/20 px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground md:hidden">
+                    {bi('← Vuốt ngang xem đủ cột Benchmark →', '← Swipe horizontally for benchmark details →')}
+                  </div>
                   <table className="w-full border-collapse text-left text-[12px]">
                     <thead>
                       <tr className="border-b border-border bg-muted/35 text-[11px] text-muted-foreground">
-                        <th className="px-3 py-2 font-medium">{bi('Trạng thái', 'Status')}</th>
+                        <th className="sticky left-0 z-10 bg-muted/95 px-3 py-2 font-medium">{bi('Trạng thái', 'Status')}</th>
                         <th className="px-3 py-2 font-medium">{bi('Mã ca', 'Case ID')}</th>
                         <th className="px-3 py-2 font-medium">{bi('Định dạng', 'Format')}</th>
                         <th className="px-3 py-2 text-right font-medium">{bi('Trường', 'Fields')}</th>
@@ -604,7 +610,7 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                     <tbody className="divide-y divide-border">
                       {benchmark.cases.map(tc => (
                         <tr key={tc.caseId}>
-                          <td className="whitespace-nowrap px-3 py-1.5">
+                          <td className="sticky left-0 z-10 whitespace-nowrap bg-card px-3 py-1.5 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
                             <Badge variant={tc.passed ? 'success' : 'destructive'} className="text-[10px]">
                               {tc.passed ? 'PASS' : 'FAIL'}
                             </Badge>

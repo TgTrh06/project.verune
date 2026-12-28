@@ -260,13 +260,13 @@ export function ReportsPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
         {/* Period Filter Bar (filters by official Decree 123 NLap issue date in UTC+7) */}
-        <Card className="flex flex-wrap items-end justify-between gap-3 p-4">
-          <div className="flex flex-wrap items-end gap-3">
+        <Card className="flex flex-wrap items-end justify-between gap-3 p-3.5 sm:p-4">
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-end sm:gap-3">
             <div className="space-y-1">
               <Label htmlFor="report-from" className="text-[12.5px]">
                 {bi('Từ ngày lập (NLap)', 'From Issue Date')}
@@ -276,7 +276,7 @@ export function ReportsPage({
                 type="date"
                 value={from}
                 onChange={e => setFrom(e.target.value)}
-                className="w-40 font-mono"
+                className="w-full font-mono sm:w-40"
               />
             </div>
             <div className="space-y-1">
@@ -288,7 +288,7 @@ export function ReportsPage({
                 type="date"
                 value={to}
                 onChange={e => setTo(e.target.value)}
-                className="w-40 font-mono"
+                className="w-full font-mono sm:w-40"
               />
             </div>
           </div>
@@ -427,10 +427,16 @@ export function ReportsPage({
                     )}
                   />
                 ) : (
-                  <Table embedded>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{bi('Mã chi phí / Số HĐ', 'Expense / Invoice No.')}</TableHead>
+                  <>
+                    <div className="border-b border-border/60 bg-muted/20 px-3.5 py-1.5 text-center text-[11px] font-medium text-muted-foreground md:hidden">
+                      {bi('← Vuốt ngang để xem đủ các cột bảng kê →', '← Swipe horizontally to view all ledger columns →')}
+                    </div>
+                    <Table embedded>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="sticky left-0 z-10 bg-muted/95 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
+                            {bi('Mã chi phí / Số HĐ', 'Expense / Invoice No.')}
+                          </TableHead>
                         <TableHead>{bi('Nhà cung cấp & MST', 'Vendor & Tax ID')}</TableHead>
                         <TableHead>{bi('Ngày lập', 'Issue Date')}</TableHead>
                         <TableHead className="text-right">{bi('Trước thuế', 'Subtotal')}</TableHead>
@@ -456,12 +462,12 @@ export function ReportsPage({
                             }}
                             className="cursor-pointer"
                           >
-                            <TableCell>
+                            <TableCell className="sticky left-0 z-10 bg-card shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
                               <div className="whitespace-nowrap font-mono text-[12.5px] font-semibold text-foreground">
                                 {row.expenseCode}
                               </div>
                               <div
-                                className="max-w-[220px] truncate text-[12.5px] text-muted-foreground xl:max-w-[280px]"
+                                className="max-w-[140px] truncate text-[12px] text-muted-foreground sm:max-w-[220px] sm:text-[12.5px] xl:max-w-[280px]"
                                 title={
                                   row.invoiceNumber
                                     ? `${row.invoiceSeries || 'HĐ'} · ${row.invoiceNumber}`
@@ -512,6 +518,7 @@ export function ReportsPage({
                       })}
                     </TableBody>
                   </Table>
+                  </>
                 )}
               </m.div>
             ) : tab === 'aging' ? (
@@ -521,7 +528,7 @@ export function ReportsPage({
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
                 transition={VIEW_TRANSITION}
-                className="space-y-4 p-5"
+                className="space-y-4 p-3.5 sm:p-5"
               >
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {(summary?.apAging ?? []).map(bucket => {
@@ -576,7 +583,9 @@ export function ReportsPage({
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{bi('Mã chi phí', 'Code')}</TableHead>
+                        <TableHead className="sticky left-0 z-10 bg-muted/95 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
+                          {bi('Mã chi phí', 'Code')}
+                        </TableHead>
                         <TableHead>{bi('Nhà cung cấp', 'Vendor')}</TableHead>
                         <TableHead>{bi('Hạn thanh toán', 'Due Date')}</TableHead>
                         <TableHead className="text-right">{bi('Giá trị phải trả', 'Payable Total')}</TableHead>
@@ -599,7 +608,7 @@ export function ReportsPage({
                             }}
                             className="cursor-pointer"
                           >
-                            <TableCell className="whitespace-nowrap font-mono text-[13px] font-semibold">
+                            <TableCell className="sticky left-0 z-10 whitespace-nowrap bg-card font-mono text-[13px] font-semibold shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
                               {row.expenseCode}
                             </TableCell>
                             <TableCell>
@@ -631,7 +640,7 @@ export function ReportsPage({
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
                 transition={VIEW_TRANSITION}
-                className="space-y-4 p-5"
+                className="space-y-4 p-3.5 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -701,7 +710,7 @@ export function ReportsPage({
                     )}
                   />
                 ) : (
-                  <div className="divide-y divide-border p-5">
+                  <div className="divide-y divide-border p-3.5 sm:p-5">
                     <div className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-foreground">
                       <BarChart3 className="size-4 text-primary" aria-hidden="true" />
                       <span>{bi('Tỷ trọng giá trị hóa đơn theo Nhà cung cấp', 'Invoice Spend Share by Vendor')}</span>

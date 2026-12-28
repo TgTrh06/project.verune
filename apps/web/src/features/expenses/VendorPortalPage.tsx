@@ -107,7 +107,7 @@ export function VendorPortalPage({
           )
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void load(Boolean(portal))} loading={loading || refreshing}>
               {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
               <span>{bi('Làm mới', 'Refresh')}</span>
@@ -120,7 +120,7 @@ export function VendorPortalPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -183,10 +183,10 @@ export function VendorPortalPage({
         </div>
 
         {/* 2-Column Partner Action Desk */}
-        <div className="grid gap-5 lg:grid-cols-[1.2fr_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_minmax(0,1fr)]">
           {/* Urgent Tasks Requiring Upload */}
-          <Card style={wsStagger(140)} className="ws-stagger flex flex-col p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <Card style={wsStagger(140)} className="ws-stagger flex min-w-0 flex-col p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="m-0 text-[16px] font-semibold text-foreground">
                   {bi('Việc cần nộp ngay', 'Urgent Submissions')}
@@ -236,7 +236,7 @@ export function VendorPortalPage({
                   return (
                     <div
                       key={exp.id}
-                      className="group flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-muted/40 first:pt-0 last:pb-0"
+                      className="group flex flex-col items-stretch justify-between gap-3 py-3.5 transition-colors hover:bg-muted/40 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -270,7 +270,7 @@ export function VendorPortalPage({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="shrink-0 gap-1"
+                        className="w-full shrink-0 gap-1 sm:w-auto"
                         onClick={() => onNavigate(`expenses/${exp.id}`)}
                       >
                         <span>{bi('Nộp HĐ', 'Submit')}</span>
@@ -287,8 +287,8 @@ export function VendorPortalPage({
           </Card>
 
           {/* Recent Submissions Feed */}
-          <Card style={wsStagger(180)} className="ws-stagger flex flex-col p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <Card style={wsStagger(180)} className="ws-stagger flex min-w-0 flex-col p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="m-0 text-[16px] font-semibold text-foreground">
                   {bi('Hóa đơn nộp gần đây', 'Recent Submissions')}

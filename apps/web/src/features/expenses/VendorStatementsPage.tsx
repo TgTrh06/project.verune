@@ -116,7 +116,7 @@ export function VendorStatementsPage({
           'Track every v1/v2 invoice submission, match result, and export reconciliation CSV',
         )}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void load(Boolean(portal))} loading={loading || refreshing}>
               {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
               <span>{bi('Làm mới', 'Refresh')}</span>
@@ -131,7 +131,7 @@ export function VendorStatementsPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -207,7 +207,46 @@ export function VendorStatementsPage({
               )}
             />
           ) : (
-            <Table embedded>
+            <>
+              <div className="divide-y divide-border md:hidden">
+                {rows.map(row => {
+                  const meta = getExpenseStatusMeta(row.expenseStatus, locale);
+                  return (
+                    <button
+                      key={row.invoiceId}
+                      type="button"
+                      onClick={() => onNavigate(`expenses/${row.expenseId}`)}
+                      className="flex w-full cursor-pointer flex-col gap-2 px-3.5 py-3.5 text-left transition-colors active:bg-muted/60"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="font-mono text-[12.5px] font-semibold text-foreground">{row.expenseCode}</span>
+                          <Badge variant={row.isActive ? 'secondary' : 'outline'}>v{row.version}</Badge>
+                        </div>
+                        <Badge variant={meta.variant}>{meta.label}</Badge>
+                      </div>
+                      <div className="line-clamp-2 text-[14px] font-medium text-foreground">{row.expenseTitle}</div>
+                      <div className="truncate font-mono text-[12px] text-muted-foreground">{row.filename}</div>
+                      {row.decisionReason && (
+                        <div className="text-[12px] text-rose">{row.decisionReason}</div>
+                      )}
+                      <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums">
+                        <span className="text-muted-foreground">
+                          {bi('OCR:', 'OCR:')}{' '}
+                          <strong className="font-mono text-foreground">
+                            {row.extractedTotalVnd !== null ? formatVnd(row.extractedTotalVnd, locale) : '—'}
+                          </strong>
+                        </span>
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          {formatDateTimeVi(row.createdAt, locale)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="hidden md:block">
+                <Table embedded>
             <TableHeader>
               <TableRow>
                 <TableHead>{bi('Hồ sơ & Phiên bản', 'Expense & Version')}</TableHead>
@@ -276,6 +315,8 @@ export function VendorStatementsPage({
               })}
             </TableBody>
           </Table>
+              </div>
+            </>
           )}
         </FolderTabsCard>
       </div>

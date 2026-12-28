@@ -100,7 +100,7 @@ function validateNewPassword(raw: string, locale: AppLocale): string {
 }
 
 const DARK_INPUT_BASE =
-  'h-12 w-full rounded-xl border bg-white/[0.045] text-[14.5px] text-[#f4fafb] placeholder:text-[#7c9ca4] transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-55';
+  'h-12 w-full rounded-xl border bg-white/[0.045] text-base text-[#f4fafb] placeholder:text-[#7c9ca4] transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-55 sm:text-[14.5px]';
 
 const DARK_INPUT_VALID =
   'border-white/14 hover:border-white/24 focus-visible:border-[#2ec4d6] focus-visible:ring-2 focus-visible:ring-[#2ec4d6]/25';
@@ -441,7 +441,7 @@ export function AuthView({
     <div
       ref={stageRef}
       className={cn(
-        'relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 py-6 text-[#f4fafb] sm:px-6 lg:px-10',
+        'relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-3 py-3 text-[#f4fafb] sm:px-6 sm:py-6 lg:px-10',
         !sharedStage && 'bg-[#061417]',
       )}
     >
@@ -491,14 +491,14 @@ export function AuthView({
       {/* Spacious Centered Floating Split Glass Card (45/55 split — 1260x720 desktop frame) */}
       <main className="relative z-10 grid w-full max-w-[1260px] overflow-hidden rounded-[28px] border border-white/16 shadow-[0_36px_100px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.12)] lg:min-h-[720px] lg:grid-cols-[45%_55%]">
         {/* Mobile Compact Atmospheric Header Strip revealing the Vero & Verune monitor */}
-        <div className="relative h-36 overflow-hidden border-b border-white/12 sm:h-40 lg:hidden">
+        <div className="relative h-24 overflow-hidden border-b border-white/12 sm:h-36 lg:hidden">
           <img
             src="/login-stage-vero.webp"
             alt="Verune & Vero"
             className="h-full w-full object-cover object-[68%_46%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#09181c]/92 via-[#09181c]/35 to-transparent" />
-          <div className="absolute inset-x-4 bottom-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="absolute inset-x-3.5 bottom-2.5 flex flex-wrap items-center justify-between gap-2 sm:inset-x-4 sm:bottom-3">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#09181c]/75 px-2.5 py-1 font-mono text-[10.5px] font-medium text-[#d3b77a] backdrop-blur-md">
               <ShieldCheck className="size-3 text-[#7ce4ee]" aria-hidden="true" />
               <span>NĐ123 · Fraud Shield · SHA-256</span>
@@ -507,7 +507,7 @@ export function AuthView({
         </div>
 
         {/* Left Column: Frosted Deep Ocean Teal Auth Surface (static backdrop layer isolated for 60fps child motion) */}
-        <section className="relative flex flex-col justify-between px-7 py-8 sm:px-11 sm:py-10">
+        <section className="relative flex flex-col justify-between px-5 py-6 sm:px-11 sm:py-10">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[#09181c]/92 backdrop-blur-sm"
@@ -536,7 +536,7 @@ export function AuthView({
           </header>
 
           {/* Center Form Area: Spacious breathing room & smooth in-place swap */}
-          <div className="relative z-10 my-auto py-8">
+          <div className="relative z-10 my-auto py-4 sm:py-8">
             <AnimatePresence mode="wait" initial={false}>
               {mode === 'login' ? (
                 <m.div
@@ -545,11 +545,11 @@ export function AuthView({
                   animate={{ opacity: 1, y: 0 }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
                   transition={PANEL_TRANSITION}
-                  className="space-y-6"
+                  className="space-y-4 sm:space-y-6"
                 >
                   {/* Heading & Concise Subtitle */}
-                  <div className="auth-stagger space-y-2" style={staggerStyle(50)}>
-                    <h1 className="m-0 text-[28px] leading-[1.18] font-semibold tracking-tight text-balance text-[#f6fafb]">
+                  <div className="auth-stagger space-y-1.5 sm:space-y-2" style={staggerStyle(50)}>
+                    <h1 className="m-0 text-[24px] leading-[1.18] font-semibold tracking-tight text-balance text-[#f6fafb] sm:text-[28px]">
                       {bi('Đăng nhập Verune', 'Sign in to Verune')}
                     </h1>
                     <p className="m-0 max-w-[40ch] text-[14px] leading-relaxed text-[#9cbac1]">
@@ -784,16 +784,16 @@ export function AuthView({
                       onMouseEnter={prefetchDemo}
                       onFocus={prefetchDemo}
                       data-testid="landing-demo-cta"
-                      className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-white/14 bg-white/[0.045] px-5 text-[13.5px] font-medium text-[#e7f5f7] transition-[background-color,border-color,transform] duration-150 hover:border-[#2ec4d6]/55 hover:bg-white/[0.09] active:scale-[0.985]"
+                      className="inline-flex min-h-12 h-auto w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/14 bg-white/[0.045] px-4 py-2.5 text-center text-[13.5px] leading-snug font-medium text-[#e7f5f7] transition-[background-color,border-color,transform] duration-150 hover:border-[#2ec4d6]/55 hover:bg-white/[0.09] active:scale-[0.985]"
                     >
-                      <FlaskConical className="size-4 text-[#7ce4ee]" aria-hidden="true" />
-                      <span>
+                      <FlaskConical className="size-4 shrink-0 text-[#7ce4ee]" aria-hidden="true" />
+                      <span className="text-balance">
                         {bi('Tạo tài khoản & Trải nghiệm Sandbox Demo', 'Create Sandbox & Try Live Demo')}
                       </span>
                     </button>
 
                     {demoAccounts.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         {demoAccounts.map(acc => (
                           <button
                             key={acc.email}
@@ -805,7 +805,7 @@ export function AuthView({
                               void performLogin({ email: acc.email, password: acc.password });
                             }}
                             title={`${bi('Đăng nhập nhanh', 'Quick sign in')}: ${acc.email}`}
-                            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-white/12 bg-white/[0.03] px-2 text-xs font-medium text-[#d4e4dc] transition-[background-color,border-color,transform] duration-150 hover:border-[#d3b77a]/50 hover:bg-white/[0.08] hover:text-white active:scale-[0.98] disabled:opacity-50"
+                            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-white/12 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-[#d4e4dc] transition-[background-color,border-color,transform] duration-150 hover:border-[#d3b77a]/50 hover:bg-white/[0.08] hover:text-white active:scale-[0.98] disabled:opacity-50"
                           >
                             <span className="truncate">{getRoleLabel(acc.role, locale)}</span>
                           </button>

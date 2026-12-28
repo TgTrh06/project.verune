@@ -12,7 +12,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     <div
       tabIndex={0}
       className={cn(
-        'w-full overflow-x-auto',
+        'w-full overflow-x-auto overscroll-x-contain',
         !embedded && 'rounded-xl border border-border bg-card shadow-panel',
       )}
     >
@@ -95,7 +95,7 @@ export function SortableTableHead({
         type="button"
         onClick={onSort}
         className={cn(
-          'inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-xs font-medium transition-colors hover:bg-muted hover:text-foreground cursor-pointer',
+          'inline-flex min-h-8 items-center gap-1 rounded-[5px] px-1.5 py-1 text-xs font-medium transition-colors hover:bg-muted hover:text-foreground cursor-pointer sm:min-h-0 sm:py-0.5',
           active ? 'text-foreground' : 'text-muted-foreground',
           align === 'right' && 'ml-auto flex-row-reverse',
         )}

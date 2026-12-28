@@ -318,7 +318,7 @@ export function GuidePage({
             </ol>
           </Card>
 
-          <Card className="flex flex-col justify-between p-5 lg:col-span-5">
+          <Card className="hidden flex-col justify-between p-5 md:flex lg:col-span-5">
             <div>
               <div className="mb-4 flex items-center gap-2">
                 <Keyboard className="size-4 text-[#b46d0a] dark:text-[#f2be6b]" aria-hidden="true" />

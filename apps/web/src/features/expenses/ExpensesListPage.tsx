@@ -534,7 +534,7 @@ export function ExpensesListPage({
           </span>
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -554,7 +554,7 @@ export function ExpensesListPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -565,7 +565,7 @@ export function ExpensesListPage({
           items={statusFilters}
           toolbar={
             <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <span className="text-[13px] text-muted-foreground">
                   {bi('Hiển thị', 'Showing')}{' '}
                   <strong className="font-semibold text-foreground tabular-nums">
@@ -574,7 +574,7 @@ export function ExpensesListPage({
                   {bi('khoản chi phí', 'expenses')}
                 </span>
                 {isStaff && vendors.length > 0 && (
-                  <div className="w-56">
+                  <div className="w-full sm:w-56">
                     <AppSelect
                       value={vendorFilter}
                       onValueChange={setVendorFilter}
@@ -670,7 +670,72 @@ export function ExpensesListPage({
             )
           ) : (
             <>
-              <Table embedded>
+              {/* Mobile Stacked Cards */}
+              <div className="divide-y divide-border md:hidden" data-testid="expenses-mobile-cards">
+                {pagedRows.map(item => {
+                  const meta = getExpenseStatusMeta(item.status, locale);
+                  const checked = selectedIds.has(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => onNavigate(`expenses/${item.id}`)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onNavigate(`expenses/${item.id}`);
+                        }
+                      }}
+                      className="flex cursor-pointer flex-col gap-2 px-3.5 py-3.5 transition-colors active:bg-muted/60"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2" onClick={e => e.stopPropagation()}>
+                          {isStaff && (
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={() => toggleSelectRow(item.id)}
+                              aria-label={`${bi('Chọn', 'Select')} ${item.code}`}
+                            />
+                          )}
+                          <span className="truncate font-mono text-[12.5px] font-semibold text-foreground">
+                            {item.code}
+                          </span>
+                          <CopyButton
+                            value={item.code}
+                            label={`${bi('Sao chép mã', 'Copy code')} ${item.code}`}
+                            compact
+                          />
+                        </div>
+                        <Badge variant={meta.variant}>{meta.label}</Badge>
+                      </div>
+                      <div className="line-clamp-2 text-[14px] font-medium leading-snug text-foreground">
+                        {item.title}
+                      </div>
+                      <div className="flex items-start justify-between gap-2 text-[12px] text-muted-foreground">
+                        <div className="min-w-0">
+                          <div className="truncate">{item.vendorName || item.vendorId}</div>
+                          {item.vendorTaxCode && (
+                            <div className="font-mono text-[11px]">
+                              {bi('MST', 'Tax ID')}: {item.vendorTaxCode}
+                            </div>
+                          )}
+                        </div>
+                        <span className="shrink-0 font-mono text-[14px] font-semibold tabular-nums text-foreground">
+                          {formatVnd(item.expectedTotalVnd, locale)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
+                        <DueDateIndicator dueDate={item.dueDate} completed={item.status === 'approved'} />
+                        <span className="font-mono tabular-nums">{formatDateVi(item.updatedAt, locale)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
+                <Table embedded>
                 <TableHeader>
                   <TableRow>
                     {isStaff && (
@@ -801,9 +866,10 @@ export function ExpensesListPage({
                   })}
                 </TableBody>
               </Table>
+              </div>
 
               {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3.5 py-3 text-xs text-muted-foreground sm:px-4">
                   <span className="font-mono tabular-nums">
                     {bi('Trang', 'Page')} {safePage} / {totalPages} · {filtered.length}{' '}
                     {bi('bản ghi', 'records')}
@@ -840,7 +906,7 @@ export function ExpensesListPage({
         <div
           role="region"
           aria-label={bi('Thao tác hàng loạt', 'Bulk actions')}
-          className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center gap-2.5 rounded-2xl border border-primary/35 bg-card/95 px-4 py-2.5 shadow-2xl backdrop-blur-md"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[calc(100vw-24px)] max-w-[540px] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/35 bg-card/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md md:bottom-5 md:w-auto md:max-w-[calc(100vw-32px)] md:justify-center md:px-4"
         >
           <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
             {bi(`Đã chọn ${selectedIds.size} hồ sơ`, `${selectedIds.size} selected`)}
@@ -965,7 +1031,7 @@ export function ExpensesListPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <Label htmlFor="exp-sub" className="text-xs">
                   {bi('Trước thuế', 'Subtotal')}

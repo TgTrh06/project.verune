@@ -76,8 +76,8 @@ export function Sheet({
                 >
                   {description ?? title}
                 </DialogPrimitive.Description>
-                <div className="flex-1 overflow-y-auto p-4">{children}</div>
-                {footer && <footer className="shrink-0 border-t border-border bg-popover px-4 py-3">{footer}</footer>}
+                <div className={cn('flex-1 overflow-y-auto p-4', !footer && 'pb-[calc(1rem+env(safe-area-inset-bottom))]')}>{children}</div>
+                {footer && <footer className="shrink-0 border-t border-border bg-popover px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</footer>}
               </m.div>
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>

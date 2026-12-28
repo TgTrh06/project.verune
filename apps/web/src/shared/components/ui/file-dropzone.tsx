@@ -158,7 +158,7 @@ export function FileDropzone({
 
       <div
         className={cn(
-          'font-semibold',
+          'max-w-full break-words font-semibold [overflow-wrap:anywhere]',
           darkSurface ? 'text-[#f2fafb]' : 'text-foreground',
           compact ? 'text-[13px]' : 'text-[14px]',
         )}
@@ -186,7 +186,7 @@ export function FileDropzone({
           }}
           aria-label="Xóa tệp đã chọn"
           className={cn(
-            'absolute top-2.5 right-2.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg border transition-colors',
+            'absolute top-2 right-2 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border transition-colors sm:top-2.5 sm:right-2.5 sm:size-7',
             darkSurface
               ? 'border-white/15 bg-white/[0.08] text-[#c4dce0] hover:bg-white/15 hover:text-white'
               : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',

@@ -27,22 +27,22 @@ export function WorkspaceHeader({
   return (
     <div
       className={cn(
-        'flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 py-3.5 sm:px-6',
+        'flex min-h-[64px] shrink-0 flex-col items-stretch justify-between gap-2.5 border-b border-border bg-background px-3.5 py-3 sm:min-h-[72px] sm:gap-3 sm:px-6 sm:py-3.5 lg:flex-row lg:items-center',
         className,
       )}
     >
-      <div className="header-content-enter min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="header-content-enter min-w-0 lg:flex-1">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {icon && <StaticIcon name={icon} size={18} className="shrink-0 text-muted-foreground" />}
-          <h1 id={headingId} className="m-0 text-[19px] leading-tight font-semibold tracking-tight text-foreground sm:text-xl">
+          <h1 id={headingId} className="m-0 min-w-0 break-words text-[17px] leading-tight font-semibold tracking-tight text-foreground sm:text-xl">
             {title}
           </h1>
           {badge}
         </div>
-        {subtitle && <p className="m-0 mt-1 text-[13.5px] leading-snug text-muted-foreground">{subtitle}</p>}
+        {subtitle && <p className="m-0 mt-1 text-[12.5px] leading-snug text-muted-foreground sm:text-[13.5px]">{subtitle}</p>}
       </div>
 
-      {actions && <div className="header-content-enter flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="header-content-enter flex w-full shrink-0 flex-wrap items-center gap-2 lg:w-auto lg:justify-end">{actions}</div>}
     </div>
   );
 }

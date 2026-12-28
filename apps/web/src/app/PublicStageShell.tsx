@@ -108,7 +108,9 @@ export function PublicStageShell({
             prefersReducedMotion
               ? { x: 0, scale: 1 }
               : isDemo
-                ? { x: -36, scale: 1.045 }
+                ? backdropRect
+                  ? { x: -36, scale: 1.045 }
+                  : { x: 0, scale: 1.03 }
                 : { x: 0, scale: 1 }
           }
           transition={{ duration: 0.62, ease: CINEMATIC_EASE }}

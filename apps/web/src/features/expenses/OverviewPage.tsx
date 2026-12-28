@@ -231,7 +231,7 @@ export function OverviewPage({
           `${session.organizationName} · Accounts payable control, Decree 123 incoming invoices & Fraud Shield`,
         )}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void load(Boolean(summary))} loading={loading || refreshing}>
               {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
               <span>{bi('Làm mới', 'Refresh')}</span>
@@ -244,7 +244,7 @@ export function OverviewPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -324,8 +324,8 @@ export function OverviewPage({
         </div>
 
         {/* Buyer AP Operational Grid: Disbursement Progress + Payables by Vendor */}
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card style={wsStagger(140)} className="ws-stagger p-5 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <Card style={wsStagger(140)} className="ws-stagger min-w-0 p-4 sm:p-5 lg:col-span-2">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">
@@ -424,15 +424,15 @@ export function OverviewPage({
                           </p>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-3 font-mono text-[12.5px] tabular-nums">
+                        <div className="flex shrink-0 items-center gap-2 font-mono text-[12.5px] tabular-nums sm:gap-3">
                           <span className={cn('hidden font-semibold sm:inline', bucket.text)}>
                             {bucket.count} {bi('hồ sơ', 'items')} ({pct}%)
                           </span>
-                          <span className="min-w-[92px] text-right text-[13.5px] font-semibold text-foreground">
+                          <span className="min-w-0 text-right text-[13px] font-semibold text-foreground sm:min-w-[92px] sm:text-[13.5px]">
                             {formatCompactVnd(bucket.totalVnd, locale)}
                           </span>
                           <ArrowRight
-                            className="size-3.5 text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100"
+                            className="hidden size-3.5 text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100 sm:block"
                             aria-hidden="true"
                           />
                         </div>
@@ -444,7 +444,7 @@ export function OverviewPage({
             )}
           </Card>
 
-          <Card style={wsStagger(180)} className="ws-stagger flex flex-col justify-between p-5">
+          <Card style={wsStagger(180)} className="ws-stagger flex min-w-0 flex-col justify-between p-4 sm:p-5">
             <div>
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -677,7 +677,42 @@ export function OverviewPage({
               }
             />
           ) : (
-            <Table embedded>
+            <>
+              {/* Mobile Stacked Cards */}
+              <div className="divide-y divide-border md:hidden" data-testid="overview-queue-cards">
+                {activeRows.map(exp => {
+                  const meta = getExpenseStatusMeta(exp.status, locale);
+                  return (
+                    <button
+                      key={exp.id}
+                      type="button"
+                      onClick={() => onNavigate(`expenses/${exp.id}`)}
+                      className="flex w-full cursor-pointer flex-col gap-2 px-3.5 py-3.5 text-left transition-colors active:bg-muted/60"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[12.5px] font-semibold text-foreground">{exp.code}</span>
+                        <Badge variant={meta.variant}>{meta.label}</Badge>
+                      </div>
+                      <div className="line-clamp-2 text-[14px] font-medium leading-snug text-foreground">
+                        {exp.title}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
+                        <span className="min-w-0 truncate">{exp.vendorName || exp.vendorId}</span>
+                        <span className="shrink-0 font-mono text-[13.5px] font-semibold tabular-nums text-foreground">
+                          {formatVnd(exp.expectedTotalVnd, locale)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
+                        <DueDateIndicator dueDate={exp.dueDate} completed={exp.status === 'approved'} />
+                        <span className="font-mono tabular-nums">{formatDateVi(exp.updatedAt, locale)}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
+                <Table embedded>
               <TableHeader>
                 <TableRow>
                   <TableHead>{bi('Mã', 'Code')}</TableHead>
@@ -754,6 +789,8 @@ export function OverviewPage({
                 })}
               </TableBody>
             </Table>
+              </div>
+            </>
           )}
         </FolderTabsCard>
       </div>

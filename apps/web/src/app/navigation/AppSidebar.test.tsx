@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthSession } from '../../shared/auth/auth';
 import { TooltipProvider } from '../../shared/components/ui';
 import { PublicStageShell } from '../PublicStageShell';
-import { getNavigationItemsForRole } from '../router';
+import { getMobileBottomNavItems, getNavigationItemsForRole } from '../router';
 import { AppSidebar } from './AppSidebar';
 
 const adminSession: AuthSession = {
@@ -57,5 +57,28 @@ describe('AppSidebar & PublicStageShell Ocean Teal craft', () => {
     );
     expect(demoHtml).toContain('data-stage-view="demo"');
     expect(demoHtml).toContain('Demo content');
+  });
+
+  it('returns exact role-specific mobile bottom nav items (Admin 5, Accountant 5, Vendor 4)', () => {
+    expect(getMobileBottomNavItems('admin').map(i => i.key)).toEqual([
+      'overview',
+      'expenses',
+      'review-queue',
+      'fraud-center',
+      'settings',
+    ]);
+    expect(getMobileBottomNavItems('accountant').map(i => i.key)).toEqual([
+      'overview',
+      'expenses',
+      'review-queue',
+      'fraud-center',
+      'reports',
+    ]);
+    expect(getMobileBottomNavItems('vendor').map(i => i.key)).toEqual([
+      'overview',
+      'vendor-submit',
+      'vendor-statements',
+      'notifications',
+    ]);
   });
 });

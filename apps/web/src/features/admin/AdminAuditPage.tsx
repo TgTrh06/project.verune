@@ -244,7 +244,7 @@ export function AdminAuditPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -338,10 +338,13 @@ export function AdminAuditPage({
             />
           ) : (
             <>
+              <div className="border-b border-border/60 bg-muted/20 px-3.5 py-1.5 text-center text-[11px] font-medium text-muted-foreground md:hidden">
+                {bi('← Vuốt ngang để xem chuỗi băm SHA-256 →', '← Swipe horizontally to inspect SHA-256 chain →')}
+              </div>
               <Table embedded>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>#</TableHead>
+                    <TableHead className="sticky left-0 z-10 bg-muted/95 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">#</TableHead>
                     <TableHead>{bi('Thời điểm', 'Timestamp')}</TableHead>
                     <TableHead>{bi('Hành động', 'Action')}</TableHead>
                     <TableHead>{bi('Đối tượng', 'Target')}</TableHead>
@@ -365,7 +368,7 @@ export function AdminAuditPage({
                         }}
                         className="cursor-pointer"
                       >
-                        <TableCell className="whitespace-nowrap font-mono text-[13px] text-muted-foreground tabular-nums">
+                        <TableCell className="sticky left-0 z-10 whitespace-nowrap bg-card font-mono text-[13px] text-muted-foreground tabular-nums shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
                           #{ev.seq}
                         </TableCell>
                         <TableCell className="whitespace-nowrap font-mono text-[13px] text-muted-foreground tabular-nums">
@@ -476,23 +479,23 @@ export function AdminAuditPage({
       >
         {inspected && (
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-muted/25 p-3">
-              <div>
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-muted/25 p-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <div className="text-[11px] text-muted-foreground">{bi('Hành động', 'Action')}</div>
-                <div className="mt-0.5 font-mono font-semibold text-foreground">{inspected.action}</div>
+                <div className="mt-0.5 break-all font-mono font-semibold text-foreground">{inspected.action}</div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-[11px] text-muted-foreground">{bi('Vai trò', 'Role')}</div>
                 <div className="mt-0.5 font-medium text-foreground">{inspected.actorRole}</div>
               </div>
-              <div className="col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <div className="text-[11px] text-muted-foreground">{bi('Người thực hiện', 'Actor')}</div>
-                <div className="mt-0.5 font-medium text-foreground">
+                <div className="mt-0.5 break-words font-medium text-foreground">
                   {inspected.actorName || inspected.actorRole}
                   {inspected.actorEmail ? ` (${inspected.actorEmail})` : ''}
                 </div>
               </div>
-              <div className="col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <div className="text-[11px] text-muted-foreground">{bi('Đối tượng', 'Target')}</div>
                 <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-foreground">
                   <span className="truncate">
