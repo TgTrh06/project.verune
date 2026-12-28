@@ -337,13 +337,13 @@ export function CommandPalette({
             'Tìm nhanh mã chi phí, nhà cung cấp hoặc trang (Ctrl+K)',
             'Quick search expenses, vendors or pages (Ctrl+K)',
           )}
-          className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/45 px-2.5 text-[13px] text-muted-foreground transition-[background-color,border-color,color] duration-150 hover:border-foreground/25 hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:w-64 lg:w-80 xl:w-96"
+          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-muted/45 px-0 text-[13px] text-muted-foreground transition-[background-color,border-color,color] duration-150 hover:border-foreground/25 hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-72 lg:justify-start lg:px-2.5 xl:w-96"
         >
           <Search className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden min-w-0 flex-1 truncate text-left md:inline">
+          <span className="hidden min-w-0 flex-1 truncate text-left lg:inline">
             {bi('Tìm nhanh mã chi phí, NCC, trang…', 'Quick search expenses, vendors, pages…')}
           </span>
-          <kbd className="hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground md:inline-block">
+          <kbd className="hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground lg:inline-block">
             Ctrl K
           </kbd>
         </button>
@@ -353,7 +353,7 @@ export function CommandPalette({
         <Dialog.Overlay className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-[2px]" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-[12vh] left-1/2 z-[85] flex max-h-[72vh] w-[min(600px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl focus:outline-none"
+          className="fixed top-3 left-1/2 z-[85] flex max-h-[calc(100dvh-24px)] w-[min(600px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl focus:outline-none sm:top-[12dvh] sm:max-h-[72dvh]"
           onKeyDown={event => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
@@ -463,7 +463,7 @@ export function CommandPalette({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/35 px-4 py-2 text-[11.5px] text-muted-foreground">
+          <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/35 px-4 py-2 text-[11.5px] text-muted-foreground sm:flex">
             <div className="flex items-center gap-3">
               <span>
                 <kbd className="rounded border border-border bg-background px-1 font-mono text-[10.5px]">↑</kbd>{' '}

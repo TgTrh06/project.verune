@@ -205,7 +205,7 @@ export function NotificationsInboxPage({
           </Badge>
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void load(items.length > 0)} loading={loading || refreshing}>
               {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
               <span>{bi('Làm mới', 'Refresh')}</span>
@@ -225,7 +225,7 @@ export function NotificationsInboxPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -282,7 +282,7 @@ export function NotificationsInboxPage({
                   type="button"
                   onClick={() => void handleOpen(item)}
                   className={cn(
-                    'group flex w-full cursor-pointer items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/55',
+                    'group flex w-full cursor-pointer items-start justify-between gap-3 px-3.5 py-3.5 text-left transition-colors hover:bg-muted/55 sm:gap-4 sm:px-5 sm:py-4',
                     item.readAt ? 'opacity-75' : priority ? 'bg-amber-soft/30' : 'bg-muted/25',
                   )}
                 >

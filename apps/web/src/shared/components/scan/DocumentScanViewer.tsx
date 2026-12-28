@@ -170,10 +170,14 @@ function BoundingBoxLayer({
                   : 'opacity-80 hover:opacity-100',
             )}
           >
+            {/* Expanded invisible tap target so tiny OCR boxes remain effortless to tap on touchscreens */}
+            <span aria-hidden="true" className="absolute -inset-2 sm:-inset-0.5" />
             {isActive && (
               <span
                 className={cn(
-                  'pointer-events-none absolute -top-6 left-0 z-30 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap shadow-md',
+                  'pointer-events-none absolute z-30 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap shadow-md',
+                  pos.topPct < 10 ? 'top-full mt-1' : '-top-6',
+                  pos.leftPct > 55 ? 'right-0 left-auto' : 'left-0',
                   palette.pillBg,
                 )}
               >
@@ -207,6 +211,9 @@ function PdfScanViewer({
 }: DocumentScanViewerProps) {
   const { bi } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lightboxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const userZoomedRef = useRef(false);
   const toolbarClass = darkSurface
     ? 'border-white/15 bg-white/[0.06] text-[#d7edf0]'
     : 'border-border bg-muted/40 text-foreground';
@@ -223,11 +230,12 @@ function PdfScanViewer({
     : 'border-border bg-muted/35';
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [scale, setScale] = useState(1.05);
+  const [scale, setScale] = useState(1.0);
   const [rotation, setRotation] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [stageSize, setStageSize] = useState<{ w: number; h: number } | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [sweepKey, setSweepKey] = useState(0);
   const pdfDocRef = useRef<{
     numPages: number;
@@ -251,6 +259,7 @@ function PdfScanViewer({
     setError('');
     setPageNum(1);
     setRotation(0);
+    userZoomedRef.current = false;
 
     async function loadPdf() {
       try {
@@ -291,6 +300,18 @@ function PdfScanViewer({
           destroy: () => loadingTask.destroy(),
         };
         setNumPages(doc.numPages);
+        try {
+          const firstPage = await doc.getPage(1);
+          const baseVp = firstPage.getViewport({ scale: 1 });
+          const availW = (stageContainerRef.current?.clientWidth ?? 0) - 24;
+          if (!cancelled && availW > 120 && baseVp.width > 0) {
+            const fit = Math.max(0.45, Math.min(1.12, Number((availW / baseVp.width).toFixed(2))));
+            setScale(fit);
+          }
+        } catch {
+          // Keep default scale if auto-fit measurement fails.
+        }
+        if (cancelled) return;
         setLoading(false);
         setSweepKey(k => k + 1);
       } catch {
@@ -353,6 +374,71 @@ function PdfScanViewer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error, loading, pageNum, rotation, scale]);
 
+  // Re-fit PDF width gracefully on viewport resize / orientation change if user hasn't manually zoomed.
+  useEffect(() => {
+    const el = stageContainerRef.current;
+    if (!el || loading || error || typeof ResizeObserver === 'undefined') return;
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      if (userZoomedRef.current || !pdfDocRef.current) return;
+      cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(async () => {
+        try {
+          const doc = pdfDocRef.current;
+          if (!doc) return;
+          const page = await doc.getPage(pageNum);
+          const baseVp = page.getViewport({ scale: 1, rotation });
+          const availW = el.clientWidth - 24;
+          if (availW > 120 && baseVp.width > 0) {
+            const fit = Math.max(0.45, Math.min(1.12, Number((availW / baseVp.width).toFixed(2))));
+            setScale(prev => (Math.abs(prev - fit) > 0.03 ? fit : prev));
+          }
+        } catch {
+          // Ignore transient resize measurement errors.
+        }
+      });
+    });
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [error, loading, pageNum, rotation]);
+
+  // Render high-res PDF page inside fullscreen Lightbox modal.
+  useEffect(() => {
+    if (!lightboxOpen || !pdfDocRef.current) return;
+    let cancelled = false;
+    let renderTask: { promise: Promise<void>; cancel?: () => void } | null = null;
+    const timer = window.setTimeout(async () => {
+      const canvas = lightboxCanvasRef.current;
+      const doc = pdfDocRef.current;
+      if (!canvas || !doc || cancelled) return;
+      try {
+        const page = await doc.getPage(pageNum);
+        if (cancelled) return;
+        const viewport = page.getViewport({ scale: 1.5, rotation });
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderTask = page.render({ canvasContext: ctx, viewport });
+        await renderTask.promise;
+      } catch {
+        // Ignore cancelled render.
+      }
+    }, 60);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      renderTask?.cancel?.();
+    };
+  }, [lightboxOpen, pageNum, rotation]);
+
   const pageBoxes = useMemo(
     () => selectDisplayBoxes(boundingBoxes, pageNum),
     [boundingBoxes, pageNum],
@@ -360,8 +446,8 @@ function PdfScanViewer({
 
   return (
     <div className="flex flex-col gap-2.5" data-testid="pdfjs-viewer">
-      <div className={cn('flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs', toolbarClass)}>
-        <div className="flex items-center gap-1">
+      <div className={cn('flex flex-wrap items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-xs sm:gap-2 sm:px-2.5', toolbarClass)}>
+        <div className="flex items-center gap-0.5 sm:gap-1">
           <Button
             type="button"
             variant="ghost"
@@ -369,11 +455,11 @@ function PdfScanViewer({
             disabled={pageNum <= 1 || loading}
             onClick={() => setPageNum(p => Math.max(1, p - 1))}
             aria-label={bi('Trang trước', 'Previous page')}
-            className={cn('h-7 px-2', ghostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
           >
             <ChevronLeft className="size-3.5" aria-hidden="true" />
           </Button>
-          <span className={cn('px-1.5 font-mono text-[12px] tabular-nums', darkSurface ? 'text-[#e6f4f7]' : 'text-foreground')}>
+          <span className={cn('px-1 font-mono text-[12px] tabular-nums sm:px-1.5', darkSurface ? 'text-[#e6f4f7]' : 'text-foreground')}>
             {pageNum} / {numPages}
           </span>
           <Button
@@ -383,24 +469,25 @@ function PdfScanViewer({
             disabled={pageNum >= numPages || loading}
             onClick={() => setPageNum(p => Math.min(numPages, p + 1))}
             aria-label={bi('Trang sau', 'Next page')}
-            className={cn('h-7 px-2', ghostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
           >
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
           {onToggleOverlays && (
             <Button
               type="button"
               variant={darkSurface ? 'ghost' : showOverlays ? 'secondary' : 'ghost'}
               size="sm"
               onClick={onToggleOverlays}
+              aria-label={bi('Hiện vùng quét', 'Scan boxes')}
               data-testid="toggle-scan-overlays"
-              className={cn('h-7 gap-1 px-2 text-[11.5px]', overlayBtnClass)}
+              className={cn('h-9 min-w-9 gap-1 px-2 text-[11.5px] sm:h-7 sm:min-w-0', overlayBtnClass)}
             >
               {showOverlays ? <Eye className="size-3.5" aria-hidden="true" /> : <EyeOff className="size-3.5" aria-hidden="true" />}
-              <span>{bi('Hiện vùng quét', 'Scan boxes')}</span>
+              <span className="hidden sm:inline">{bi('Hiện vùng quét', 'Scan boxes')}</span>
             </Button>
           )}
           <Button
@@ -409,7 +496,7 @@ function PdfScanViewer({
             size="sm"
             onClick={() => setSweepKey(k => k + 1)}
             aria-label={bi('Quét lại hiệu ứng laser', 'Replay scan sweep')}
-            className={cn('h-7 px-2', ghostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
           >
             <ScanLine className="size-3.5" aria-hidden="true" />
           </Button>
@@ -417,22 +504,28 @@ function PdfScanViewer({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setScale(s => Math.max(0.6, Number((s - 0.15).toFixed(2))))}
+            onClick={() => {
+              userZoomedRef.current = true;
+              setScale(s => Math.max(0.4, Number((s - 0.15).toFixed(2))));
+            }}
             aria-label={bi('Thu nhỏ', 'Zoom out')}
-            className={cn('h-7 px-2', ghostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
           >
             <ZoomOut className="size-3.5" aria-hidden="true" />
           </Button>
-          <span className={cn('min-w-[42px] text-center font-mono text-[12px] tabular-nums', darkSurface ? 'text-[#c4dce0]' : 'text-muted-foreground')}>
+          <span className={cn('min-w-[38px] text-center font-mono text-[11.5px] tabular-nums sm:min-w-[42px] sm:text-[12px]', darkSurface ? 'text-[#c4dce0]' : 'text-muted-foreground')}>
             {Math.round(scale * 100)}%
           </span>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setScale(s => Math.min(2.0, Number((s + 0.15).toFixed(2))))}
+            onClick={() => {
+              userZoomedRef.current = true;
+              setScale(s => Math.min(2.0, Number((s + 0.15).toFixed(2))));
+            }}
             aria-label={bi('Phóng to', 'Zoom in')}
-            className={cn('h-7 px-2', ghostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
           >
             <ZoomIn className="size-3.5" aria-hidden="true" />
           </Button>
@@ -442,15 +535,26 @@ function PdfScanViewer({
             size="sm"
             onClick={() => setRotation(r => (r + 90) % 360)}
             aria-label={bi('Xoay 90°', 'Rotate 90°')}
-            className={cn('h-7 px-2', ghostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
           >
             <RotateCw className="size-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={loading}
+            onClick={() => setLightboxOpen(true)}
+            aria-label={bi('Xem PDF toàn màn hình', 'Fullscreen PDF lightbox')}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', ghostBtnClass)}
+          >
+            <Maximize2 className="size-3.5" aria-hidden="true" />
           </Button>
         </div>
       </div>
 
       {error ? (
-        <div className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-xs text-muted-foreground">
+        <div className="flex h-[320px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-xs text-muted-foreground sm:h-[360px]">
           <FileText className="size-8 text-primary" aria-hidden="true" />
           <p className="m-0">{error}</p>
           {fileUrl && (
@@ -467,7 +571,8 @@ function PdfScanViewer({
         </div>
       ) : (
         <div
-          className={cn('relative flex max-h-[540px] min-h-[380px] items-start justify-center overflow-auto rounded-lg border p-3', stageShellClass)}
+          ref={stageContainerRef}
+          className={cn('relative flex max-h-[62dvh] min-h-[240px] items-start justify-center overflow-auto overscroll-contain rounded-lg border p-2.5 sm:max-h-[540px] sm:min-h-[380px] sm:p-3', stageShellClass)}
           onScroll={() => onViewportChange?.()}
         >
           {loading && (
@@ -479,7 +584,7 @@ function PdfScanViewer({
             </div>
           )}
           <div
-            className="relative inline-block overflow-hidden rounded shadow-sm"
+            className="relative inline-block shrink-0 overflow-hidden rounded shadow-sm"
             style={stageSize ? { width: stageSize.w, height: stageSize.h } : undefined}
           >
             <canvas ref={canvasRef} className="block max-w-none bg-white" />
@@ -496,6 +601,14 @@ function PdfScanViewer({
             {sweepKey > 0 && <LaserSweepOverlay key={sweepKey} active />}
           </div>
         </div>
+      )}
+
+      {lightboxOpen && (
+        <Dialog title={`${filename} · ${pageNum}/${numPages}`} onClose={() => setLightboxOpen(false)} contentClassName="max-w-5xl">
+          <div className="flex max-h-[75dvh] items-start justify-center overflow-auto overscroll-contain rounded-xl border border-border bg-muted/20 p-2 sm:p-3">
+            <canvas ref={lightboxCanvasRef} className="block max-w-none rounded bg-white shadow-sm" />
+          </div>
+        </Dialog>
       )}
     </div>
   );
@@ -534,6 +647,7 @@ function ImageScanViewer({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [sweepKey, setSweepKey] = useState(0);
+  const [imgBaseWidth, setImgBaseWidth] = useState<number | null>(null);
 
   useEffect(() => {
     if (!localFile) {
@@ -560,20 +674,21 @@ function ImageScanViewer({
 
   return (
     <div className="flex flex-col gap-2.5" data-testid="image-zoom-viewer">
-      <div className={cn('flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs', imgToolbarClass)}>
-        <span className={cn('font-mono text-[12px]', darkSurface ? 'text-[#c4dce0]' : 'text-muted-foreground')}>{Math.round(zoom * 100)}%</span>
-        <div className="flex items-center gap-1">
+      <div className={cn('flex flex-wrap items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-xs sm:gap-2 sm:px-2.5', imgToolbarClass)}>
+        <span className={cn('font-mono text-[12px] tabular-nums', darkSurface ? 'text-[#c4dce0]' : 'text-muted-foreground')}>{Math.round(zoom * 100)}%</span>
+        <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
           {onToggleOverlays && (
             <Button
               type="button"
               variant={darkSurface ? 'ghost' : showOverlays ? 'secondary' : 'ghost'}
               size="sm"
               onClick={onToggleOverlays}
+              aria-label={bi('Hiện vùng quét', 'Scan boxes')}
               data-testid="toggle-scan-overlays"
-              className={cn('h-7 gap-1 px-2 text-[11.5px]', imgOverlayBtnClass)}
+              className={cn('h-9 min-w-9 gap-1 px-2 text-[11.5px] sm:h-7 sm:min-w-0', imgOverlayBtnClass)}
             >
               {showOverlays ? <Eye className="size-3.5" aria-hidden="true" /> : <EyeOff className="size-3.5" aria-hidden="true" />}
-              <span>{bi('Hiện vùng quét', 'Scan boxes')}</span>
+              <span className="hidden sm:inline">{bi('Hiện vùng quét', 'Scan boxes')}</span>
             </Button>
           )}
           <Button
@@ -582,7 +697,7 @@ function ImageScanViewer({
             size="sm"
             onClick={() => setSweepKey(k => k + 1)}
             aria-label={bi('Quét lại hiệu ứng laser', 'Replay scan sweep')}
-            className={cn('h-7 px-2', imgGhostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', imgGhostBtnClass)}
           >
             <ScanLine className="size-3.5" aria-hidden="true" />
           </Button>
@@ -592,7 +707,7 @@ function ImageScanViewer({
             size="sm"
             onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
             aria-label={bi('Thu nhỏ', 'Zoom out')}
-            className={cn('h-7 px-2', imgGhostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', imgGhostBtnClass)}
           >
             <ZoomOut className="size-3.5" aria-hidden="true" />
           </Button>
@@ -602,7 +717,7 @@ function ImageScanViewer({
             size="sm"
             onClick={() => setZoom(z => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
             aria-label={bi('Phóng to', 'Zoom in')}
-            className={cn('h-7 px-2', imgGhostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', imgGhostBtnClass)}
           >
             <ZoomIn className="size-3.5" aria-hidden="true" />
           </Button>
@@ -612,7 +727,7 @@ function ImageScanViewer({
             size="sm"
             onClick={() => setRotation(r => (r + 90) % 360)}
             aria-label={bi('Xoay 90°', 'Rotate 90°')}
-            className={cn('h-7 px-2', imgGhostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', imgGhostBtnClass)}
           >
             <RotateCw className="size-3.5" aria-hidden="true" />
           </Button>
@@ -622,7 +737,7 @@ function ImageScanViewer({
             size="sm"
             onClick={() => setLightboxOpen(true)}
             aria-label={bi('Xem toàn màn hình', 'Fullscreen lightbox')}
-            className={cn('h-7 px-2', imgGhostBtnClass)}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', imgGhostBtnClass)}
           >
             <Maximize2 className="size-3.5" aria-hidden="true" />
           </Button>
@@ -630,31 +745,42 @@ function ImageScanViewer({
       </div>
 
       <div
-        className={cn('flex max-h-[520px] min-h-[340px] items-center justify-center overflow-auto rounded-lg border p-3', darkSurface ? 'border-white/12 bg-[#040f12]' : 'border-border bg-muted/30')}
+        className={cn('flex max-h-[58dvh] min-h-[220px] items-start justify-center overflow-auto overscroll-contain rounded-lg border p-2.5 sm:max-h-[520px] sm:min-h-[340px] sm:p-3', darkSurface ? 'border-white/12 bg-[#040f12]' : 'border-border bg-muted/30')}
         onScroll={() => onViewportChange?.()}
       >
-        {/* Single shared transform wrapper keeps image & overlay bounding boxes pixel-locked */}
+        {/* Sizing the wrapper explicitly preserves full scrollable bounds at any zoom level */}
         <div
-          className="relative inline-block overflow-hidden rounded"
-          style={{
-            transform: `scale(${zoom}) rotate(${rotation}deg)`,
-            transformOrigin: 'center center',
-            transition: 'transform 150ms ease-out',
-          }}
+          className="relative inline-block shrink-0 overflow-hidden rounded"
+          style={
+            imgBaseWidth
+              ? {
+                  width: `${Math.round(imgBaseWidth * zoom)}px`,
+                  maxWidth: 'none',
+                  transition: 'width 150ms ease-out',
+                }
+              : { maxWidth: '100%' }
+          }
         >
           <img
             src={resolvedSrc}
             alt={filename}
-            onLoad={() => {
+            onLoad={e => {
+              const target = e.currentTarget;
+              if (target.clientWidth > 0) setImgBaseWidth(target.clientWidth);
               setSweepKey(k => k + 1);
               onViewportChange?.();
             }}
-            className="block max-h-[460px] max-w-full cursor-zoom-in rounded object-contain"
+            style={
+              rotation !== 0
+                ? { transform: `rotate(${rotation}deg)`, transformOrigin: 'center center' }
+                : undefined
+            }
+            className="block h-auto w-full cursor-zoom-in rounded object-contain"
             onClick={() => setLightboxOpen(true)}
           />
           <BoundingBoxLayer
             boxes={pageBoxes}
-            rotation={0}
+            rotation={rotation}
             activeField={activeField ?? null}
             fieldTones={fieldTones}
             showOverlays={showOverlays ?? true}
@@ -668,12 +794,12 @@ function ImageScanViewer({
 
       {lightboxOpen && (
         <Dialog title={filename} onClose={() => setLightboxOpen(false)} contentClassName="max-w-5xl">
-          <div className="flex max-h-[75vh] items-center justify-center overflow-auto rounded-xl border border-border bg-muted/20 p-3">
+          <div className="flex max-h-[75dvh] items-center justify-center overflow-auto overscroll-contain rounded-xl border border-border bg-muted/20 p-2 sm:p-3">
             <img
               src={resolvedSrc}
               alt={filename}
               style={{ transform: `rotate(${rotation}deg)` }}
-              className="max-h-[70vh] max-w-full object-contain"
+              className="max-h-[70dvh] max-w-full object-contain"
             />
           </div>
         </Dialog>
@@ -812,7 +938,7 @@ function XmlScanViewer({
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {templateCode && (
             <Badge variant="outline" className={cn('font-mono text-[11px]', darkSurface && 'border-white/25 text-[#d7edf0]')}>
               {bi('Mẫu', 'Form')} {templateCode}
@@ -830,7 +956,7 @@ function XmlScanViewer({
             size="sm"
             onClick={() => setSweepKey(k => k + 1)}
             aria-label={bi('Quét lại hiệu ứng laser', 'Replay scan sweep')}
-            className={cn('h-7 px-2', darkSurface && 'text-[#d7edf0] hover:bg-white/12 hover:text-white')}
+            className={cn('h-9 min-w-9 px-2 sm:h-7 sm:min-w-0', darkSurface && 'text-[#d7edf0] hover:bg-white/12 hover:text-white')}
           >
             <ScanLine className="size-3.5" aria-hidden="true" />
           </Button>
@@ -972,57 +1098,80 @@ function XmlScanViewer({
                 />
               </div>
               {taxAuthorityCode && (
-                <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                <div className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
                   MCCQT: <span className="text-foreground">{taxAuthorityCode}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Line Items */}
+          {/* Line Items — stacked cards on mobile, 6-col table on md+ */}
           {lineItems.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full border-collapse text-left text-[12px]">
-                <thead>
-                  <tr className="border-b border-border bg-muted/40 text-[11px] text-muted-foreground">
-                    <th className="px-2.5 py-2 font-medium">#</th>
-                    <th className="px-2.5 py-2 font-medium">{bi('Hàng hóa / Dịch vụ', 'Item Description')}</th>
-                    <th className="px-2.5 py-2 text-right font-medium">{bi('SL', 'Qty')}</th>
-                    <th className="px-2.5 py-2 text-right font-medium">{bi('Đơn giá', 'Unit Price')}</th>
-                    <th className="px-2.5 py-2 text-right font-medium">VAT</th>
-                    <th className="px-2.5 py-2 text-right font-medium">{bi('Thành tiền', 'Line Total')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {lineItems.map(item => (
-                    <tr key={item.lineNo}>
-                      <td className="px-2.5 py-2 font-mono text-muted-foreground">{item.lineNo}</td>
-                      <td className="px-2.5 py-2">
-                        <div className="font-medium text-foreground">{item.description}</div>
-                        {item.sku && <div className="font-mono text-[10.5px] text-muted-foreground">{item.sku}</div>}
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono tabular-nums">
-                        {item.quantity} {item.unit}
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono tabular-nums">
-                        {formatVnd(item.unitPriceVnd, locale)}
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono tabular-nums text-muted-foreground">
-                        {item.vatRate}%
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono font-semibold tabular-nums">
+            <>
+              <div className="divide-y divide-border rounded-lg border border-border md:hidden">
+                {lineItems.map(item => (
+                  <div key={item.lineNo} className="space-y-1 p-2.5 text-[12px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 font-medium text-foreground">
+                        <span className="mr-1 font-mono text-muted-foreground">{item.lineNo}.</span>
+                        {item.description}
+                      </div>
+                      <span className="shrink-0 font-mono font-semibold tabular-nums text-foreground">
                         {formatVnd(item.lineTotalVnd, locale)}
-                      </td>
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+                      <span>
+                        {item.quantity} {item.unit} × {formatVnd(item.unitPriceVnd, locale)}
+                      </span>
+                      <span>VAT {item.vatRate}%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/40 text-[11px] text-muted-foreground">
+                      <th className="px-2.5 py-2 font-medium">#</th>
+                      <th className="px-2.5 py-2 font-medium">{bi('Hàng hóa / Dịch vụ', 'Item Description')}</th>
+                      <th className="px-2.5 py-2 text-right font-medium">{bi('SL', 'Qty')}</th>
+                      <th className="px-2.5 py-2 text-right font-medium">{bi('Đơn giá', 'Unit Price')}</th>
+                      <th className="px-2.5 py-2 text-right font-medium">VAT</th>
+                      <th className="px-2.5 py-2 text-right font-medium">{bi('Thành tiền', 'Line Total')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {lineItems.map(item => (
+                      <tr key={item.lineNo}>
+                        <td className="px-2.5 py-2 font-mono text-muted-foreground">{item.lineNo}</td>
+                        <td className="px-2.5 py-2">
+                          <div className="font-medium text-foreground">{item.description}</div>
+                          {item.sku && <div className="font-mono text-[10.5px] text-muted-foreground">{item.sku}</div>}
+                        </td>
+                        <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono tabular-nums">
+                          {item.quantity} {item.unit}
+                        </td>
+                        <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono tabular-nums">
+                          {formatVnd(item.unitPriceVnd, locale)}
+                        </td>
+                        <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono tabular-nums text-muted-foreground">
+                          {item.vatRate}%
+                        </td>
+                        <td className="whitespace-nowrap px-2.5 py-2 text-right font-mono font-semibold tabular-nums">
+                          {formatVnd(item.lineTotalVnd, locale)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {/* Totals Summary with clickable 2-way anchors */}
           <div className="flex flex-col items-end gap-1.5 border-t border-border pt-3 text-[12.5px] tabular-nums">
-            <div className="flex w-full max-w-[290px] items-center justify-between text-muted-foreground">
+            <div className="flex w-full items-center justify-between text-muted-foreground sm:max-w-[290px]">
               <span>{bi('Cộng tiền hàng:', 'Subtotal:')}</span>
               <XmlScanAnchor
                 fieldKey="subtotalVnd"
@@ -1035,7 +1184,7 @@ function XmlScanViewer({
                 className="text-foreground"
               />
             </div>
-            <div className="flex w-full max-w-[290px] items-center justify-between text-muted-foreground">
+            <div className="flex w-full items-center justify-between text-muted-foreground sm:max-w-[290px]">
               <span>{bi('Tiền thuế GTGT:', 'VAT Amount:')}</span>
               <XmlScanAnchor
                 fieldKey="vatAmountVnd"
@@ -1048,7 +1197,7 @@ function XmlScanViewer({
                 className="text-foreground"
               />
             </div>
-            <div className="flex w-full max-w-[290px] items-center justify-between border-t border-border pt-1.5 text-[13.5px] font-bold text-primary">
+            <div className="flex w-full items-center justify-between border-t border-border pt-1.5 text-[13.5px] font-bold text-primary sm:max-w-[290px]">
               <span>{bi('Tổng thanh toán:', 'Grand Total:')}</span>
               <XmlScanAnchor
                 fieldKey="totalVnd"

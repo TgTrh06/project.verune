@@ -332,7 +332,7 @@ export function CoreSettingsView({
         )}
       />
 
-      <div className="page-block-enter mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto w-full max-w-[1600px] px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <VerticalFolderTabsCard<SettingsTabId>
           ariaLabel={bi('Danh mục cài đặt', 'Settings categories')}
           value={activeTab}
@@ -352,7 +352,7 @@ export function CoreSettingsView({
               {activeTab === 'account' && (
                 <div className="grid divide-y divide-border xl:grid-cols-12 xl:divide-x xl:divide-y-0">
                   {/* Left Column: Account Profile Overview */}
-                  <div className="p-6 sm:p-8 xl:col-span-5">
+                  <div className="p-4 sm:p-6 lg:p-8 xl:col-span-5">
                     <div className="flex items-start gap-3.5 border-b border-border pb-5">
                       <span
                         className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#0c2b30] text-[17px] font-bold text-[#f7fbfc] ring-1 ring-[#2ec4d6]/35 dark:bg-[#133c44]"
@@ -398,7 +398,7 @@ export function CoreSettingsView({
                   </div>
 
                   {/* Right Column: Password & Security */}
-                  <div className="p-6 sm:p-8 xl:col-span-7">
+                  <div className="p-4 sm:p-6 lg:p-8 xl:col-span-7">
                     <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-start gap-2.5">
                         <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
@@ -539,7 +539,7 @@ export function CoreSettingsView({
 
               {activeTab === 'appearance' && (
                 <div className="divide-y divide-border">
-                  <div className="p-6 sm:p-8">
+                  <div className="p-4 sm:p-6 lg:p-8">
                     <div className="mb-5">
                       <h2 className="m-0 text-[16px] font-semibold text-foreground">
                         {bi('Chế độ giao diện', 'Color Theme')}
@@ -554,7 +554,7 @@ export function CoreSettingsView({
                     <ThemeSettingsSection variant="cards" />
                   </div>
 
-                  <div className="p-6 sm:p-8">
+                  <div className="p-4 sm:p-6 lg:p-8">
                     <div className="mb-5 flex items-start gap-2.5">
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
                         <Globe className="size-4" aria-hidden="true" />
@@ -589,7 +589,7 @@ export function CoreSettingsView({
               )}
 
               {activeTab === 'enterprise' && isStaff && (
-                <div className="p-6 sm:p-8">
+                <div className="p-4 sm:p-6 lg:p-8">
                   <div className="mb-5 flex items-start gap-2.5">
                     <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
                       <Building2 className="size-4" aria-hidden="true" />
@@ -685,7 +685,7 @@ export function CoreSettingsView({
               {activeTab === 'ocr' && isStaff && (
                 <div className="divide-y divide-border">
                   {/* OCR Confidence Threshold */}
-                  <div className="p-6 sm:p-8">
+                  <div className="p-4 sm:p-6 lg:p-8">
                     <div className="mb-5 flex items-start gap-2.5">
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
                         <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -708,7 +708,7 @@ export function CoreSettingsView({
                   </div>
 
                   {/* Approval Policy & Separation of Duties (SoD) */}
-                  <div className="p-6 sm:p-8" data-testid="approval-policy-section">
+                  <div className="p-4 sm:p-6 lg:p-8" data-testid="approval-policy-section">
                     <div className="mb-5 flex items-start gap-2.5">
                       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
                         <ShieldCheck className="size-4" aria-hidden="true" />
@@ -811,7 +811,7 @@ export function CoreSettingsView({
               )}
 
               {activeTab === 'api' && isAdmin && (
-                <div className="p-6 sm:p-8">
+                <div className="p-4 sm:p-6 lg:p-8">
                   <div className="mb-5 flex items-start gap-2.5">
                     <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
                       <Terminal className="size-4" aria-hidden="true" />

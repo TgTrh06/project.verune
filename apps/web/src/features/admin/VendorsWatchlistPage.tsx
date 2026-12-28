@@ -290,7 +290,7 @@ export function VendorsWatchlistPage({
           'Verified vendor directory and high-risk Tax ID watchlist monitored by Fraud Shield',
         )}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void load(vendors.length > 0 || watchlist.length > 0)} loading={loading || refreshing}>
               {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
               <span>{bi('Làm mới', 'Refresh')}</span>
@@ -311,7 +311,7 @@ export function VendorsWatchlistPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -384,7 +384,35 @@ export function VendorsWatchlistPage({
                 }
               />
             ) : (
-              <Table embedded>
+              <>
+                <div className="divide-y divide-border md:hidden">
+                  {filteredVendors.map(v => (
+                    <div key={v.id} className="space-y-2 px-3.5 py-3.5 text-[13px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[12px] text-muted-foreground">{v.code}</span>
+                        <Badge variant={v.status === 'active' ? 'success' : 'outline'}>
+                          {v.status === 'active' ? bi('Hoạt động', 'Active') : bi('Tạm ngưng', 'Inactive')}
+                        </Badge>
+                      </div>
+                      <div className="font-semibold text-foreground">{v.name}</div>
+                      <div className="flex items-center gap-1.5 font-mono text-[12px] text-foreground">
+                        <span>{bi('MST', 'Tax ID')}: {v.taxCode}</span>
+                        <CopyButton value={v.taxCode} label={`${bi('Sao chép MST', 'Copy Tax ID')} ${v.taxCode}`} compact />
+                      </div>
+                      <div className="break-all text-[12px] text-muted-foreground">{v.email}</div>
+                      {isAdmin && (
+                        <div className="pt-0.5">
+                          <Button size="sm" variant="outline" onClick={() => openEditVendor(v)}>
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            <span>{bi('Chỉnh sửa', 'Edit')}</span>
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block">
+                  <Table embedded>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{bi('Mã NCC', 'Vendor Code')}</TableHead>
@@ -430,6 +458,8 @@ export function VendorsWatchlistPage({
                   ))}
                 </TableBody>
               </Table>
+                </div>
+              </>
             )}
           </div>
         ) : (
@@ -458,7 +488,46 @@ export function VendorsWatchlistPage({
                 }
               />
             ) : (
-              <Table embedded>
+              <>
+                <div className="divide-y divide-border md:hidden">
+                  {filteredWatchlist.map(w => (
+                    <div key={w.id} className="space-y-1.5 px-3.5 py-3.5 text-[13px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className="font-mono font-semibold text-foreground">{w.taxCode}</span>
+                          <CopyButton value={w.taxCode} label={`${bi('Sao chép MST', 'Copy Tax ID')} ${w.taxCode}`} compact />
+                        </div>
+                        <Badge variant={w.riskLevel === 'medium' ? 'chestnut' : 'destructive'}>
+                          {w.riskLevel === 'critical'
+                            ? bi('Nghiêm trọng', 'Critical')
+                            : w.riskLevel === 'high'
+                              ? bi('Rủi ro cao', 'High Risk')
+                              : bi('Trung bình', 'Medium')}
+                        </Badge>
+                      </div>
+                      {w.companyName && <div className="font-medium text-foreground">{w.companyName}</div>}
+                      <p className="m-0 text-[12.5px] text-muted-foreground">{w.reason}</p>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="font-mono text-[11.5px] text-muted-foreground tabular-nums">
+                          {formatDateVi(w.createdAt, locale)}
+                        </span>
+                        {isAdmin && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            loading={deletingWatchId === w.id}
+                            onClick={() => setConfirmRemoveWatch(w)}
+                          >
+                            {deletingWatchId !== w.id && <Trash2 className="size-3.5 text-rose" aria-hidden="true" />}
+                            <span>{bi('Gỡ', 'Remove')}</span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block">
+                  <Table embedded>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{bi('Mã số thuế', 'Tax ID')}</TableHead>
@@ -519,6 +588,8 @@ export function VendorsWatchlistPage({
                   ))}
                 </TableBody>
               </Table>
+                </div>
+              </>
             )}
           </div>
         )}

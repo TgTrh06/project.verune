@@ -262,7 +262,7 @@ export function ReviewQueuePage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -357,7 +357,88 @@ export function ReviewQueuePage({
               }
             />
           ) : (
-            <Table embedded>
+            <>
+              {/* Mobile Stacked Cards */}
+              <div className="divide-y divide-border md:hidden" data-testid="review-queue-mobile-cards">
+                {visible.map(exp => {
+                  const meta = getExpenseStatusMeta(exp.status, locale);
+                  const canQuickPropose = exp.status === 'matched';
+                  return (
+                    <div
+                      key={exp.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => onNavigate(`expenses/${exp.id}`)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onNavigate(`expenses/${exp.id}`);
+                        }
+                      }}
+                      className="flex cursor-pointer flex-col gap-2.5 px-3.5 py-3.5 transition-colors active:bg-muted/60"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2" onClick={e => e.stopPropagation()}>
+                          <Checkbox
+                            checked={selectedIds.has(exp.id)}
+                            onCheckedChange={() => toggleSelectRow(exp.id)}
+                            aria-label={`${bi('Chọn', 'Select')} ${exp.code}`}
+                          />
+                          <span className="truncate font-mono text-[12.5px] font-semibold text-foreground">
+                            {exp.code}
+                          </span>
+                        </div>
+                        <Badge variant={meta.variant}>{meta.label}</Badge>
+                      </div>
+                      <div className="line-clamp-2 text-[14px] font-medium leading-snug text-foreground">
+                        {exp.title}
+                      </div>
+                      <div className="flex items-start justify-between gap-2 text-[12px] text-muted-foreground">
+                        <div className="min-w-0">
+                          <div className="truncate">{exp.vendorName ?? '—'}</div>
+                          {exp.vendorTaxCode && (
+                            <div className="font-mono text-[11px]">
+                              {bi('MST', 'Tax ID')} {exp.vendorTaxCode}
+                            </div>
+                          )}
+                        </div>
+                        <span className="shrink-0 font-mono text-[14px] font-semibold tabular-nums text-foreground">
+                          {formatVnd(exp.expectedTotalVnd, locale)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <DueDateIndicator dueDate={exp.dueDate} completed={exp.status === 'approved'} emptyLabel="—" />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5" onClick={e => e.stopPropagation()}>
+                        {canQuickPropose && (
+                          <ActionMorphPill
+                            size="sm"
+                            status={proposeStatus[exp.id] ?? 'idle'}
+                            idleLabel={bi('Đề xuất duyệt', 'Propose')}
+                            loadingLabel={bi('Đang gửi…', 'Submitting…')}
+                            successLabel={bi('Đã đề xuất', 'Proposed')}
+                            idleIcon={<Send className="size-3.5" aria-hidden="true" />}
+                            onClick={() => void handleQuickPropose(exp)}
+                            className="flex-1"
+                          />
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onNavigate(`expenses/${exp.id}`)}
+                          className="flex-1 gap-1"
+                        >
+                          <span>{bi('Đối chiếu', 'Review')}</span>
+                          <ArrowRight className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block">
+                <Table embedded>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">
@@ -475,6 +556,8 @@ export function ReviewQueuePage({
                 })}
               </TableBody>
             </Table>
+              </div>
+            </>
           )}
         </FolderTabsCard>
       </div>
@@ -483,7 +566,7 @@ export function ReviewQueuePage({
         <div
           role="region"
           aria-label={bi('Thao tác hàng loạt hàng đợi', 'Queue batch actions')}
-          className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center gap-2.5 rounded-2xl border border-primary/35 bg-card/95 px-4 py-2.5 shadow-2xl backdrop-blur-md"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[calc(100vw-24px)] max-w-[540px] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/35 bg-card/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md md:bottom-5 md:w-auto md:max-w-[calc(100vw-32px)] md:justify-center md:px-4"
         >
           <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
             {bi(`Đã chọn ${selectedIds.size} hồ sơ`, `${selectedIds.size} selected`)}

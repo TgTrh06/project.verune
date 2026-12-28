@@ -235,7 +235,7 @@ export function AdminUsersPage({
           </span>
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void load(users.length > 0)} loading={loading || refreshing}>
               {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
               <span>{bi('Làm mới', 'Refresh')}</span>
@@ -255,7 +255,7 @@ export function AdminUsersPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -317,7 +317,102 @@ export function AdminUsersPage({
               }
             />
           ) : (
-            <Table embedded>
+            <>
+              <div className="divide-y divide-border md:hidden">
+                {filtered.map(user => {
+                  const isSelf = user.id === session.subject;
+                  const busy = busyUserId === user.id;
+                  const linkedVendor = user.vendorId
+                    ? vendors.find(v => v.id === user.vendorId)?.name
+                    : null;
+                  return (
+                    <div key={user.id} className="space-y-2.5 px-3.5 py-3.5 text-[13px]">
+                      <div className="space-y-1.5">
+                        <div className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
+                          <span className="min-w-0 truncate">{user.fullName}</span>
+                          {isSelf && (
+                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                              {bi('Bạn', 'You')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
+                          <span className="min-w-0 truncate">{user.email}</span>
+                          <CopyButton value={user.email} label={`${bi('Sao chép email', 'Copy email')} ${user.email}`} compact />
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
+                              {getRoleLabel(user.role, locale)}
+                            </Badge>
+                            <Badge variant={user.status === 'active' ? 'success' : 'destructive'}>
+                              {getUserStatusLabel(user.status, locale)}
+                            </Badge>
+                          </div>
+                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                            {formatDateVi(user.createdAt, locale)}
+                          </span>
+                        </div>
+                      </div>
+                      {linkedVendor && (
+                        <div className="truncate text-[11.5px] text-muted-foreground">
+                          {bi('NCC', 'Vendor')}: {linkedVendor}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {!isSelf && user.role !== 'vendor' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => setConfirmAction({ kind: 'role', user })}
+                          >
+                            <Shield className="size-3.5" aria-hidden="true" />
+                            <span>
+                              {user.role === 'admin'
+                                ? bi('Chuyển Kế toán', 'Accountant')
+                                : bi('Cấp Admin', 'Admin')}
+                            </span>
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setResetTarget(user);
+                            setNewPassword('');
+                            setResetError('');
+                          }}
+                        >
+                          <KeyRound className="size-3.5" aria-hidden="true" />
+                          <span>{bi('Đổi MK', 'Reset PW')}</span>
+                        </Button>
+                        {!isSelf && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            loading={busy}
+                            onClick={() => setConfirmAction({ kind: 'status', user })}
+                          >
+                            {!busy &&
+                              (user.status === 'active' ? (
+                                <Lock className="size-3.5 text-rose" aria-hidden="true" />
+                              ) : (
+                                <Unlock className="size-3.5" aria-hidden="true" />
+                              ))}
+                            <span>
+                              {user.status === 'active' ? bi('Khóa', 'Lock') : bi('Mở khóa', 'Unlock')}
+                            </span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="hidden md:block">
+                <Table embedded>
               <TableHeader>
                 <TableRow>
                   <TableHead>{bi('Thành viên', 'Member')}</TableHead>
@@ -427,6 +522,8 @@ export function AdminUsersPage({
                 })}
               </TableBody>
             </Table>
+              </div>
+            </>
           )}
         </FolderTabsCard>
       </div>

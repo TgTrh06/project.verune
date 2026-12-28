@@ -83,7 +83,7 @@ export function ActionMorphPill({
       data-testid={testId}
       data-morph-status={status}
       className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border font-semibold tracking-tight transition-[background-color,color,border-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border font-semibold tracking-tight transition-[background-color,color,border-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
         sizeClass,
         toneClass,
         className,
@@ -97,10 +97,10 @@ export function ActionMorphPill({
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92 }}
             transition={{ duration: 0.14 }}
-            className="inline-flex items-center gap-2 whitespace-nowrap"
+            className="inline-flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap"
           >
             {idleIcon}
-            <span>{idleLabel}</span>
+            <span className="min-w-0 truncate">{idleLabel}</span>
           </m.span>
         )}
 
@@ -111,13 +111,13 @@ export function ActionMorphPill({
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92 }}
             transition={{ duration: 0.14 }}
-            className="inline-flex items-center gap-2 whitespace-nowrap"
+            className="inline-flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap"
           >
             <span
               aria-hidden="true"
-              className="size-3.5 animate-spin rounded-full border-2 border-current/25 border-t-current"
+              className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current/25 border-t-current"
             />
-            <span>{loadingLabel}</span>
+            <span className="min-w-0 truncate">{loadingLabel}</span>
           </m.span>
         )}
 
@@ -128,10 +128,10 @@ export function ActionMorphPill({
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.9 }}
             transition={MORPH_SPRING}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="inline-flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap"
           >
-            <Check className="size-4 stroke-[2.6]" aria-hidden="true" />
-            <span>{successLabel}</span>
+            <Check className="size-4 shrink-0 stroke-[2.6]" aria-hidden="true" />
+            <span className="min-w-0 truncate">{successLabel}</span>
           </m.span>
         )}
 
@@ -142,10 +142,10 @@ export function ActionMorphPill({
             animate={{ opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.14 }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="inline-flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap"
           >
-            <AlertCircle className="size-4" aria-hidden="true" />
-            <span>{errorLabel}</span>
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 truncate">{errorLabel}</span>
           </m.span>
         )}
       </AnimatePresence>

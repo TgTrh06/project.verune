@@ -352,76 +352,87 @@ export function ShowcaseView({
 
       {/* Frosted Glass Topbar (light blur for smooth 60fps scroll) */}
       <header className="sticky top-0 z-30 border-b border-white/12 bg-[#08191e]/92 backdrop-blur-sm">
-        <div className="mx-auto flex h-15 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-15 sm:gap-3 sm:px-6 lg:px-8">
           <a
             href="#login"
             onClick={e => {
               e.preventDefault();
               go(signedIn ? defaultSignedInHash : 'login');
             }}
-            className="inline-flex items-center text-[#f6fafb] no-underline transition-opacity hover:opacity-90"
+            className="inline-flex shrink-0 items-center text-[#f6fafb] no-underline transition-opacity hover:opacity-90"
           >
             <VeruneLogo
               iconClassName="size-7 rounded-lg ring-1 ring-white/15"
-              wordmarkClassName="h-[18px] w-auto text-[#f6fafb]"
+              wordmarkClassName="h-[17px] w-auto text-[#f6fafb] sm:h-[18px]"
             />
           </a>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <LanguageControl variant="glass" />
             {signedIn ? (
               <button
                 type="button"
                 onClick={() => go(defaultSignedInHash)}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#f6fafb] px-4 text-[13.5px] font-semibold text-[#0c2b30] transition-[background-color,transform] duration-150 hover:bg-[#dff6f9] active:scale-[0.985]"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#f6fafb] px-3 text-[13px] font-semibold text-[#0c2b30] transition-[background-color,transform] duration-150 hover:bg-[#dff6f9] active:scale-[0.985] sm:px-4 sm:text-[13.5px]"
               >
-                <span>{bi('Vào không gian làm việc', 'Open Workspace')}</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{bi('Vào không gian làm việc', 'Open Workspace')}</span>
+                <span className="sm:hidden">{bi('Vào app', 'App')}</span>
+                <ArrowRight className="size-3.5 sm:size-4" aria-hidden="true" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => go('login')}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/16 bg-white/[0.06] px-4 text-[13.5px] font-medium text-[#f2fafb] transition-[background-color,border-color,transform] duration-150 hover:border-[#2ec4d6]/55 hover:bg-white/[0.11] active:scale-[0.985]"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/16 bg-white/[0.06] px-3 text-[13px] font-medium text-[#f2fafb] transition-[background-color,border-color,transform] duration-150 hover:border-[#2ec4d6]/55 hover:bg-white/[0.11] active:scale-[0.985] sm:px-4 sm:text-[13.5px]"
               >
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
-                <span>{bi('Đăng nhập doanh nghiệp', 'Enterprise Sign In')}</span>
+                <span className="hidden sm:inline">{bi('Đăng nhập doanh nghiệp', 'Enterprise Sign In')}</span>
+                <span className="sm:hidden">{bi('Đăng nhập', 'Sign In')}</span>
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[1600px] space-y-6 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <main className="relative z-10 mx-auto max-w-[1600px] space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-10 lg:px-8">
         {/* Bento Section 1: Hero + 1-Click Isolated 3-Role Sandbox Generator */}
         <section
-          className="auth-stagger relative overflow-hidden rounded-[24px] border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)]"
+          className="auth-stagger relative overflow-hidden rounded-[20px] border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)] sm:rounded-[24px]"
           style={staggerStyle(30)}
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#09181c]/95" />
-          <div className="relative z-10 p-6 sm:p-8">
-            <div className="flex min-w-0 flex-col justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="min-w-0 flex-1 max-w-2xl space-y-2.5">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#2ec4d6]/34 bg-[#0d2e35]/85 px-3 py-1 font-mono text-[11.5px] font-medium text-[#7ce4ee]">
+          <div className="relative z-10 p-4 sm:p-8">
+            <div className="flex min-w-0 flex-col justify-between gap-4 sm:gap-6 lg:flex-row lg:items-center">
+              <div className="min-w-0 flex-1 max-w-2xl space-y-2 sm:space-y-2.5">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#2ec4d6]/34 bg-[#0d2e35]/85 px-3 py-1 font-mono text-[11px] font-medium text-[#7ce4ee] sm:text-[11.5px]">
                   <FlaskConical className="size-3.5" aria-hidden="true" />
                   <span>{bi('Sandbox trực tuyến · Không cần đăng ký', 'Live Sandbox · No sign-up required')}</span>
                 </div>
-                <h1 className="m-0 text-2xl leading-tight font-semibold tracking-tight text-balance text-[#f6fafb] sm:text-[28px]">
+                <h1 className="m-0 text-[20px] leading-tight font-semibold tracking-tight text-balance text-[#f6fafb] sm:text-[28px]">
                   {bi('Tạo tài khoản Demo & Thử nghiệm OCR 8 trường', 'Instant Demo Sandbox & 8-Field OCR Lab')}
                 </h1>
-                <p className="m-0 text-[14px] leading-relaxed text-[#9cbac1]">
-                  {bi(
-                    'Khởi tạo ngay một doanh nghiệp mẫu tách biệt kèm đầy đủ 3 vai trò (Quản trị viên, Kế toán, Nhà cung cấp), 6 hồ sơ chi phí đa trạng thái (đã duyệt TT80, chờ duyệt, lệch số tiền, cảnh báo Fraud, quá hạn) và thử nghiệm bộ trích xuất NĐ123 trực tiếp.',
-                    'Provision an isolated demo enterprise with all 3 roles (Admin, Accountant, Vendor), 6 rich multi-status invoices (TT80 approved, proposed, variance, fraud alert, overdue), and test Decree 123 OCR live.',
-                  )}
+                <p className="m-0 text-[13px] leading-relaxed text-[#9cbac1] sm:text-[14px]">
+                  <span className="hidden sm:inline">
+                    {bi(
+                      'Khởi tạo ngay một doanh nghiệp mẫu tách biệt kèm đầy đủ 3 vai trò (Quản trị viên, Kế toán, Nhà cung cấp), 6 hồ sơ chi phí đa trạng thái (đã duyệt TT80, chờ duyệt, lệch số tiền, cảnh báo Fraud, quá hạn) và thử nghiệm bộ trích xuất NĐ123 trực tiếp.',
+                      'Provision an isolated demo enterprise with all 3 roles (Admin, Accountant, Vendor), 6 rich multi-status invoices (TT80 approved, proposed, variance, fraud alert, overdue), and test Decree 123 OCR live.',
+                    )}
+                  </span>
+                  <span className="sm:hidden">
+                    {bi(
+                      'Khởi tạo ngay doanh nghiệp mẫu 3 vai trò (Admin, Kế toán, NCC) và quét thử OCR 8 trường NĐ123 trực tiếp.',
+                      'Provision a 3-role demo enterprise (Admin, Accountant, Vendor) and test Decree 123 8-field OCR live.',
+                    )}
+                  </span>
                 </p>
               </div>
 
-              <div className="flex min-w-0 shrink-0 flex-col items-start gap-2 lg:max-w-[320px] lg:items-end">
+              <div className="flex w-full min-w-0 shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:items-start lg:max-w-[320px] lg:items-end">
                 <ActionMorphPill
                   surface="forest"
                   size="md"
                   status={sandboxStatus}
+                  className="w-full sm:w-auto"
                   idleLabel={
                     sandbox
                       ? bi('Tạo bộ tài khoản Demo mới', 'Generate New Demo Sandbox')
@@ -430,11 +441,11 @@ export function ShowcaseView({
                   loadingLabel={bi('Đang khởi tạo doanh nghiệp…', 'Provisioning enterprise…')}
                   successLabel={bi('Đã tạo 3 tài khoản!', 'Created 3 accounts!')}
                   errorLabel={bi('Khởi tạo thất bại · Thử lại', 'Failed · Try again')}
-                  idleIcon={<Sparkles className="size-4 text-[#0c6b78]" aria-hidden="true" />}
+                  idleIcon={<Sparkles className="size-4 shrink-0 text-[#0c6b78]" aria-hidden="true" />}
                   onClick={() => void handleCreateSandbox()}
                   data-testid="create-demo-sandbox-btn"
                 />
-                <span className="text-[12px] leading-snug text-balance text-[#84a6ae] lg:text-right">
+                <span className="text-center text-[11.5px] leading-snug text-balance text-[#84a6ae] sm:text-left sm:text-[12px] lg:text-right">
                   {bi(
                     'Mật khẩu ngẫu nhiên bảo mật · Đăng nhập 1 chạm ngay bên dưới',
                     'Secure random passwords · 1-click sign-in below',
@@ -473,7 +484,7 @@ export function ShowcaseView({
                     <div className="flex items-center gap-2 font-semibold text-[#f4fafb]">
                       <Building2 className="size-4 text-[#7ce4ee]" aria-hidden="true" />
                       <span>{sandbox.organizationName}</span>
-                      <span className="rounded-md border border-white/14 bg-white/[0.05] px-2 py-0.5 font-mono text-[12px] text-[#d3b77a]">
+                      <span className="shrink-0 whitespace-nowrap rounded-md border border-white/14 bg-white/[0.05] px-2 py-0.5 font-mono text-[12px] text-[#d3b77a]">
                         {bi('MST', 'Tax ID')} {sandbox.taxCode}
                       </span>
                     </div>
@@ -485,7 +496,7 @@ export function ShowcaseView({
                     </span>
                   </div>
 
-                  <div className="grid gap-3 md:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {sandbox.accounts.map(acc => {
                       const busy = loggingInEmail === acc.email;
                       return (
@@ -522,7 +533,7 @@ export function ShowcaseView({
                             type="button"
                             disabled={loggingInEmail !== null}
                             onClick={() => void handleQuickSignIn(acc)}
-                            className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#f6fafb] px-3 text-[13.5px] font-semibold text-[#0c2b30] transition-[background-color,transform] duration-150 hover:bg-[#dff6f9] active:scale-[0.985] disabled:opacity-55"
+                            className="inline-flex min-h-10 h-auto w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#f6fafb] px-3 py-2 text-center text-[13.5px] font-semibold text-[#0c2b30] transition-[background-color,transform] duration-150 hover:bg-[#dff6f9] active:scale-[0.985] disabled:opacity-55"
                           >
                             {busy ? (
                               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -569,22 +580,30 @@ export function ShowcaseView({
 
         {/* Bento Section 2: Compact Top Sample Bar + 52/48 Interactive Scan Workbench with 2-Way Bezier Connectors */}
         <section
-          className="auth-stagger space-y-4 rounded-[24px] border border-white/14 bg-[#09181c]/92 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-6"
+          className="auth-stagger space-y-4 rounded-[20px] border border-white/14 bg-[#09181c]/92 p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:rounded-[24px] sm:p-6"
           style={staggerStyle(140)}
           data-testid="demo-samples-grid"
         >
           {/* Compact Top Selector Strip + Dropzone */}
           <div className="flex flex-col gap-3 border-b border-white/10 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="m-0 text-[17px] font-semibold tracking-tight text-[#f8f7f2]">
+              <div className="min-w-0">
+                <h2 className="m-0 text-[16px] font-semibold tracking-tight text-[#f8f7f2] sm:text-[17px]">
                   {bi('Phòng Lab Quét Tài Liệu OCR & Fraud Shield', 'Interactive OCR Scan & Fraud Shield Lab')}
                 </h2>
-                <p className="m-0 mt-0.5 text-[13px] text-[#9eb6aa]">
-                  {bi(
-                    'Chọn mẫu NĐ123 hoặc kéo thả hóa đơn thật — di chuột lên trường để thấy dây nối Bezier chỉ đúng vị trí trên chứng từ.',
-                    'Pick a Decree 123 sample or drop your own invoice — hover any field to trace its exact source position with Bezier connectors.',
-                  )}
+                <p className="m-0 mt-0.5 text-[12.5px] text-[#9eb6aa] sm:text-[13px]">
+                  <span className="hidden lg:inline">
+                    {bi(
+                      'Chọn mẫu NĐ123 hoặc kéo thả hóa đơn thật — di chuột lên trường để thấy dây nối Bezier chỉ đúng vị trí trên chứng từ.',
+                      'Pick a Decree 123 sample or drop your own invoice — hover any field to trace its exact source position with Bezier connectors.',
+                    )}
+                  </span>
+                  <span className="lg:hidden">
+                    {bi(
+                      'Vuốt ngang chọn mẫu NĐ123 — chạm vào trường hoặc khung BBox để tự cuộn & highlight 2 chiều.',
+                      'Swipe to pick a Decree 123 sample — tap any field or BBox to scroll & highlight both ways.',
+                    )}
+                  </span>
                 </p>
               </div>
               {activeSample && selectedId !== 'user-upload' && (
@@ -602,13 +621,13 @@ export function ShowcaseView({
 
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_310px]">
               {loading ? (
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-4">
                   {Array.from({ length: 4 }).map((_, idx) => (
-                    <div key={idx} className="skeleton-shimmer h-14 rounded-xl bg-white/[0.06]" />
+                    <div key={idx} className="skeleton-shimmer h-14 min-w-[205px] shrink-0 rounded-xl bg-white/[0.06] sm:min-w-0" />
                   ))}
                 </div>
               ) : (
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-4">
                   {samples.map(sample => {
                     const cat = CATEGORY_META[sample.category];
                     const copy = getDemoSampleCopy(sample, locale);
@@ -621,7 +640,7 @@ export function ShowcaseView({
                         disabled={runningId !== null}
                         onClick={() => void handleEvaluate(sample.id)}
                         className={cn(
-                          'relative flex cursor-pointer flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-60',
+                          'relative flex w-[250px] min-w-[250px] shrink-0 snap-start cursor-pointer flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-60 sm:w-auto sm:min-w-0 sm:shrink',
                           isSelected
                             ? 'border-[#2ec4d6]/65 bg-[#2ec4d6]/12 text-white'
                             : 'border-white/12 bg-white/[0.03] text-[#d7edf0] hover:border-white/25 hover:bg-white/[0.07]',
@@ -894,7 +913,16 @@ export function ShowcaseView({
                                 data-testid={`demo-field-card-${row.key}`}
                                 onMouseEnter={() => setHoveredField(row.key)}
                                 onMouseLeave={() => setHoveredField(curr => (curr === row.key ? null : curr))}
-                                onClick={() => setPinnedField(curr => (curr === row.key ? null : row.key))}
+                                onClick={() => {
+                                  setPinnedField(curr => {
+                                    const next = curr === row.key ? null : row.key;
+                                    if (next && typeof window !== 'undefined' && window.innerWidth < 1024) {
+                                      const anchor = getLabDocAnchor(next);
+                                      anchor?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    }
+                                    return next;
+                                  });
+                                }}
                                 className={cn(
                                   'cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors',
                                   isCardActive
@@ -1001,10 +1029,18 @@ export function ShowcaseView({
                             {bi('Sẵn sàng quét OCR & nối dây Bezier 2 chiều', 'Ready for OCR Scan & 2-Way Bezier Trace')}
                           </p>
                           <p className="m-0 text-[13px] leading-relaxed text-[#9cbac1]">
-                            {bi(
-                              'Bấm nút bên dưới để chạy thử mẫu PDF lệch tiền và di chuột lên từng trường để xem dây nối chỉ thẳng vào chứng từ.',
-                              'Click below to scan a sample invoice and hover any field to trace its source location on the document.',
-                            )}
+                            <span className="hidden lg:inline">
+                              {bi(
+                                'Bấm nút bên dưới để chạy thử mẫu PDF lệch tiền và di chuột lên từng trường để xem dây nối chỉ thẳng vào chứng từ.',
+                                'Click below to scan a sample invoice and hover any field to trace its source location on the document.',
+                              )}
+                            </span>
+                            <span className="lg:hidden">
+                              {bi(
+                                'Chạm nút bên dưới để quét thử hóa đơn mẫu và chạm từng trường để xem vùng đánh dấu trên chứng từ phía trên.',
+                                'Tap below to scan a sample invoice and tap any field to highlight its box on the document above.',
+                              )}
+                            </span>
                           </p>
                         </div>
                         {activeSample && (

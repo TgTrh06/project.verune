@@ -28,6 +28,9 @@ export interface NavItem {
   view: View;
   label: string;
   labelEn: string;
+  sidebarLabelVi?: string;
+  mobileLabelVi?: string;
+  mobileLabelEn?: string;
   icon: LucideIcon;
   group?: string;
   groupEn?: string;
@@ -36,6 +39,11 @@ export interface NavItem {
 
 export function getNavItemLabel(item: NavItem, locale: AppLocale): string {
   return locale === 'en' ? item.labelEn : item.label;
+}
+
+export function getMobileNavItemLabel(item: NavItem, locale: AppLocale): string {
+  if (locale === 'en') return item.mobileLabelEn ?? item.labelEn;
+  return item.mobileLabelVi ?? item.label.split(' & ')[0].split(' đối tác')[0];
 }
 
 export function getNavItemGroup(item: NavItem, locale: AppLocale): string | undefined {
@@ -48,6 +56,8 @@ const OVERVIEW_STAFF_ITEM: NavItem = {
   view: 'overview',
   label: 'Tổng quan',
   labelEn: 'Overview',
+  mobileLabelVi: 'Tổng quan',
+  mobileLabelEn: 'Overview',
   icon: LayoutDashboard,
   group: 'Vận hành',
   groupEn: 'Operations',
@@ -59,6 +69,8 @@ const OVERVIEW_VENDOR_ITEM: NavItem = {
   view: 'overview',
   label: 'Tổng quan đối tác',
   labelEn: 'Partner Overview',
+  mobileLabelVi: 'Tổng quan',
+  mobileLabelEn: 'Overview',
   icon: LayoutDashboard,
   group: 'Cổng đối tác',
   groupEn: 'Partner Portal',
@@ -70,6 +82,8 @@ const EXPENSES_STAFF_ITEM: NavItem = {
   view: 'expenses',
   label: 'Chi phí & Hóa đơn',
   labelEn: 'Expenses & Invoices',
+  mobileLabelVi: 'Hóa đơn',
+  mobileLabelEn: 'Invoices',
   icon: ReceiptText,
   group: 'Vận hành',
   groupEn: 'Operations',
@@ -93,6 +107,8 @@ const REVIEW_QUEUE_ITEM: NavItem = {
   view: 'review-queue',
   label: 'Hàng đợi rà soát',
   labelEn: 'Review Queue',
+  mobileLabelVi: 'Rà soát',
+  mobileLabelEn: 'Review',
   icon: ClipboardCheck,
   group: 'Vận hành',
   groupEn: 'Operations',
@@ -105,6 +121,9 @@ const FRAUD_CENTER_STAFF_ITEM: NavItem = {
   view: 'fraud-center',
   label: 'Trung tâm Fraud Shield',
   labelEn: 'Fraud Shield Center',
+  sidebarLabelVi: 'Trung tâm rủi ro',
+  mobileLabelVi: 'Fraud',
+  mobileLabelEn: 'Fraud',
   icon: ShieldAlert,
   group: 'Kiểm soát & Báo cáo',
   groupEn: 'Controls & Reports',
@@ -117,6 +136,9 @@ const REPORTS_ITEM: NavItem = {
   view: 'reports',
   label: 'Báo cáo & Bảng kê GTGT',
   labelEn: 'Reports & VAT Ledger',
+  sidebarLabelVi: 'Báo cáo thuế',
+  mobileLabelVi: 'Báo cáo',
+  mobileLabelEn: 'Reports',
   icon: BarChart3,
   group: 'Kiểm soát & Báo cáo',
   groupEn: 'Controls & Reports',
@@ -128,9 +150,12 @@ const VENDOR_SUBMIT_ITEM: NavItem = {
   view: 'vendor-submit',
   label: 'Nộp nhanh & Kiểm tra NĐ123',
   labelEn: 'Quick Submit & NĐ123',
+  mobileLabelVi: 'Nộp nhanh',
+  mobileLabelEn: 'Submit',
   icon: FileUp,
   group: 'Cổng đối tác',
   groupEn: 'Partner Portal',
+  badgeKey: 'vendorActions',
 };
 
 const VENDOR_STATEMENTS_ITEM: NavItem = {
@@ -139,6 +164,8 @@ const VENDOR_STATEMENTS_ITEM: NavItem = {
   view: 'vendor-statements',
   label: 'Đối soát & Lịch sử HĐ',
   labelEn: 'Statements & History',
+  mobileLabelVi: 'Đối soát',
+  mobileLabelEn: 'Statements',
   icon: FileSpreadsheet,
   group: 'Cổng đối tác',
   groupEn: 'Partner Portal',
@@ -150,6 +177,7 @@ const VENDORS_ITEM: NavItem = {
   view: 'vendors',
   label: 'Nhà cung cấp & Watchlist',
   labelEn: 'Vendors & Watchlist',
+  sidebarLabelVi: 'Nhà cung cấp',
   icon: Building2,
   group: 'Quản trị',
   groupEn: 'Administration',
@@ -183,6 +211,7 @@ const USERS_ITEM: NavItem = {
   view: 'users',
   label: 'Thành viên & Phân quyền',
   labelEn: 'Members & Roles',
+  sidebarLabelVi: 'Thành viên',
   icon: Users,
   group: 'Quản trị',
   groupEn: 'Administration',
@@ -194,6 +223,8 @@ const NOTIFICATIONS_ITEM: NavItem = {
   view: 'notifications',
   label: 'Hộp thư thông báo',
   labelEn: 'Notifications',
+  mobileLabelVi: 'Thông báo',
+  mobileLabelEn: 'Alerts',
   icon: Bell,
   badgeKey: 'notifications',
 };
@@ -213,6 +244,8 @@ const SETTINGS_ITEM: NavItem = {
   view: 'settings',
   label: 'Cài đặt',
   labelEn: 'Settings',
+  mobileLabelVi: 'Cài đặt',
+  mobileLabelEn: 'Settings',
   icon: Settings,
 };
 
@@ -256,6 +289,33 @@ export function getNavigationItemsForRole(role: AccountRole): NavItem[] {
   if (role === 'admin') return adminNavigationItems;
   if (role === 'accountant') return accountantNavigationItems;
   return vendorNavigationItems;
+}
+
+export function getMobileBottomNavItems(role: AccountRole): NavItem[] {
+  if (role === 'admin') {
+    return [
+      OVERVIEW_STAFF_ITEM,
+      EXPENSES_STAFF_ITEM,
+      REVIEW_QUEUE_ITEM,
+      FRAUD_CENTER_STAFF_ITEM,
+      SETTINGS_ITEM,
+    ];
+  }
+  if (role === 'accountant') {
+    return [
+      OVERVIEW_STAFF_ITEM,
+      EXPENSES_STAFF_ITEM,
+      REVIEW_QUEUE_ITEM,
+      FRAUD_CENTER_STAFF_ITEM,
+      REPORTS_ITEM,
+    ];
+  }
+  return [
+    OVERVIEW_VENDOR_ITEM,
+    VENDOR_SUBMIT_ITEM,
+    VENDOR_STATEMENTS_ITEM,
+    NOTIFICATIONS_ITEM,
+  ];
 }
 
 export function canOpenRoute(role: AccountRole, route: AppRoute): boolean {

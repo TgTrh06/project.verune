@@ -84,6 +84,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
       aria-atomic="true"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
       onFocus={() => setPaused(true)}
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -167,12 +168,12 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
           </p>
 
           {isImportant && item.onAction && (
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 data-testid="important-toast-action"
                 onClick={handleAction}
-                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary-hover active:scale-[0.98]"
+                className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary-hover active:scale-[0.98] sm:h-7 sm:min-h-0 sm:px-2.5 sm:text-[11px]"
               >
                 <span>{item.actionLabel ?? bi('Xem ngay', 'View now')}</span>
                 <ArrowRight className="size-3" aria-hidden="true" />
@@ -180,7 +181,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
               <button
                 type="button"
                 onClick={() => onDismiss(item.id)}
-                className="inline-flex h-7 cursor-pointer items-center rounded-md px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex min-h-8 cursor-pointer items-center rounded-md px-2.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-7 sm:min-h-0 sm:px-2 sm:text-[11px]"
               >
                 {bi('Để sau', 'Later')}
               </button>
@@ -190,7 +191,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
 
         <button
           type="button"
-          className="-my-0.5 -mr-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+          className="-my-1 -mr-1 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer sm:-my-0.5 sm:-mr-0.5 sm:size-8"
           aria-label={bi('Đóng thông báo', 'Dismiss notification')}
           onClick={() => onDismiss(item.id)}
         >
@@ -209,8 +210,10 @@ export function ToastViewport({ hasMobileBottomNav = true }: { hasMobileBottomNa
   return (
     <section
       className={cn(
-        'toast-viewport pointer-events-none fixed right-3 left-3 z-[90] grid gap-2.5 sm:left-auto sm:right-4 sm:bottom-4 sm:w-[372px]',
-        hasMobileBottomNav ? 'bottom-20 lg:bottom-4' : 'bottom-4',
+        'toast-viewport pointer-events-none fixed right-3 left-3 z-[90] grid gap-2.5 sm:left-auto sm:right-4 sm:w-[372px]',
+        hasMobileBottomNav
+          ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4'
+          : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-4',
       )}
       aria-label={bi('Thông báo hệ thống', 'System notifications')}
     >

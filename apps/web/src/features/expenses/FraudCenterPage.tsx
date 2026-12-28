@@ -152,7 +152,7 @@ export function FraudCenterPage({
           </Badge>
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {session.role === 'admin' && (
               <Button variant="outline" size="sm" onClick={() => onNavigate('vendors/watchlist')}>
                 <span>{bi('Quản lý Watchlist MST', 'Manage Tax Watchlist')}</span>
@@ -166,7 +166,7 @@ export function FraudCenterPage({
         }
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -265,7 +265,31 @@ export function FraudCenterPage({
                     description="Khi Quản trị viên thêm MST rủi ro vào Watchlist, mọi hóa đơn có MST trùng khớp sẽ bị gắn cờ ngay lập tức."
                   />
                 ) : (
-                  <Table embedded>
+                  <>
+                    <div className="divide-y divide-border md:hidden">
+                      {filteredWatchlist.map(entry => {
+                        const sev = getFraudSeverityMeta(entry.riskLevel, locale);
+                        return (
+                          <div key={entry.id} className="space-y-1.5 px-3.5 py-3.5 text-[13px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-semibold text-foreground">{entry.taxCode}</span>
+                              <Badge variant="outline" className={sev.className}>
+                                {sev.label}
+                              </Badge>
+                            </div>
+                            {entry.companyName && (
+                              <div className="font-medium text-foreground">{entry.companyName}</div>
+                            )}
+                            <p className="m-0 text-[12.5px] leading-relaxed text-muted-foreground">{entry.reason}</p>
+                            <div className="font-mono text-[11.5px] text-muted-foreground">
+                              {formatDateTimeVi(entry.createdAt)}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="hidden md:block">
+                      <Table embedded>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Mã số thuế</TableHead>
@@ -304,6 +328,8 @@ export function FraudCenterPage({
                       })}
                     </TableBody>
                   </Table>
+                    </div>
+                  </>
                 )}
               </m.div>
             ) : (
@@ -337,7 +363,7 @@ export function FraudCenterPage({
                           className="group p-4 transition-colors hover:bg-muted/35 sm:p-5"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="space-y-1">
+                            <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <Badge variant="outline" className={sev.className}>
                                   {sev.label}
@@ -345,14 +371,14 @@ export function FraudCenterPage({
                                 <span className="font-mono text-[13px] font-semibold text-foreground">
                                   {item.expenseCode}
                                 </span>
-                                <span className="text-[14px] font-semibold text-foreground">
+                                <span className="min-w-0 break-words text-[14px] font-semibold text-foreground">
                                   {item.expenseTitle}
                                 </span>
                               </div>
-                              <div className="text-[13px] text-muted-foreground">
+                              <div className="break-words text-[13px] text-muted-foreground">
                                 {item.vendorName} {item.vendorTaxCode ? `· ${bi('MST', 'Tax ID')} ${item.vendorTaxCode}` : ''} ·{' '}
                                 {bi('Tệp', 'File')}{' '}
-                                <span className="font-mono text-foreground">{item.filename}</span> (v{item.version}) ·{' '}
+                                <span className="break-all font-mono text-foreground">{item.filename}</span> (v{item.version}) ·{' '}
                                 <span className="font-mono font-semibold text-foreground">
                                   {formatVnd(item.expectedTotalVnd, locale)}
                                 </span>

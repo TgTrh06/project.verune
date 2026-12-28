@@ -145,7 +145,7 @@ export function VendorQuickSubmitPage({
         )}
       />
 
-      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="page-block-enter mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
@@ -164,7 +164,7 @@ export function VendorQuickSubmitPage({
         ) : (
           <div className="grid gap-5 lg:grid-cols-[44%_minmax(0,1fr)]">
             {/* Left: Select Expense + Upload + Precheck/Submit */}
-            <Card className="space-y-5 p-5">
+            <Card className="space-y-5 p-4 sm:p-5">
               <div className="space-y-2">
                 <Label htmlFor="vendor-submit-expense" className="text-[13.5px] font-semibold">
                   1. Chọn khoản chi cần nộp hóa đơn
@@ -192,7 +192,7 @@ export function VendorQuickSubmitPage({
                         {getExpenseStatusMeta(selectedExpense.status, locale).label}
                       </Badge>
                     </div>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2 text-[12.5px] text-muted-foreground">
+                    <div className="mt-1.5 grid grid-cols-1 gap-2 text-[12.5px] text-muted-foreground sm:grid-cols-2">
                       <div>
                         Trước thuế:{' '}
                         <strong className="font-mono text-foreground">
@@ -253,8 +253,9 @@ export function VendorQuickSubmitPage({
                   loadingLabel="Đang quét thử OCR…"
                   successLabel="Đạt chuẩn 100%!"
                   errorLabel="Phát hiện điểm lệch"
-                  idleIcon={<FileScan className="size-4" aria-hidden="true" />}
+                  idleIcon={<FileScan className="size-4 shrink-0" aria-hidden="true" />}
                   onClick={() => void handlePrecheck()}
+                  className="w-full sm:w-auto"
                 />
                 <ActionMorphPill
                   size="md"
@@ -263,15 +264,15 @@ export function VendorQuickSubmitPage({
                   idleLabel="Nộp chính thức ngay"
                   loadingLabel="Đang gửi hóa đơn…"
                   successLabel="Đã nộp thành công!"
-                  idleIcon={<Send className="size-4" aria-hidden="true" />}
+                  idleIcon={<Send className="size-4 shrink-0" aria-hidden="true" />}
                   onClick={() => void handleOfficialSubmit()}
-                  className="bg-emerald text-white hover:bg-emerald/90"
+                  className="w-full bg-emerald text-white hover:bg-emerald/90 sm:w-auto"
                 />
               </div>
             </Card>
 
             {/* Right: Live Pre-flight Check Result */}
-            <Card className="flex flex-col p-5">
+            <Card className="flex flex-col p-4 sm:p-5">
               <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="size-4.5 text-emerald" aria-hidden="true" />

@@ -35,7 +35,7 @@ export const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed left-1/2 top-1/2 z-[75] max-h-[calc(100dvh-2rem)] w-[min(480px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-xl focus-visible:outline-none',
+          'fixed left-1/2 top-1/2 z-[75] max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-popover p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-popover-foreground shadow-xl focus-visible:outline-none sm:p-5 sm:pb-5',
           className,
         )}
         {...props}
@@ -117,7 +117,7 @@ export function Dialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent {...focus} className={cn(kind === 'menu' ? 'w-[min(340px,calc(100%-2rem))]' : undefined, contentClassName)}>
+      <DialogContent {...focus} className={cn(kind === 'menu' ? 'max-w-[340px]' : undefined, contentClassName)}>
         <div className="flex items-center justify-between gap-4">
           <DialogTitle>{title}</DialogTitle>
           <button

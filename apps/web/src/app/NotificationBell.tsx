@@ -222,7 +222,7 @@ export function NotificationBell({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[360px] p-0">
+      <PopoverContent align="end" className="w-[min(360px,calc(100vw-24px))] p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <span className="text-[13.5px] font-semibold text-foreground">
             {bi(`Thông báo (${unread} chưa đọc)`, `Notifications (${unread} unread)`)}
@@ -237,7 +237,7 @@ export function NotificationBell({
             </button>
           )}
         </div>
-        <div className="max-h-96 divide-y divide-border overflow-y-auto">
+        <div className="max-h-[min(24rem,62dvh)] divide-y divide-border overflow-y-auto">
           {items.length === 0 ? (
             <p className="m-0 px-4 py-8 text-center text-[13.5px] text-muted-foreground">
               {bi('Chưa có thông báo mới.', 'No new notifications.')}

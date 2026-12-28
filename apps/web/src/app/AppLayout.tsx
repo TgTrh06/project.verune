@@ -14,7 +14,14 @@ import { CommandPalette } from './CommandPalette';
 import { AppSidebar, type SidebarBadges } from './navigation/AppSidebar';
 import { useSidebarState } from './navigation/useSidebarState';
 import { NotificationBell } from './NotificationBell';
-import { getNavigationItemsForRole, getNavItemGroup, getNavItemLabel, isNavItemActive } from './router';
+import {
+  getMobileBottomNavItems,
+  getMobileNavItemLabel,
+  getNavigationItemsForRole,
+  getNavItemGroup,
+  getNavItemLabel,
+  isNavItemActive,
+} from './router';
 import { UserMenuPopover } from './UserMenuPopover';
 
 export function AppLayout({
@@ -47,8 +54,7 @@ export function AppLayout({
   const currentLabel = getNavItemLabel(current, locale);
   const section = getNavItemGroup(current, locale) ?? bi('Tài khoản', 'Account');
   const title = route.id ? detailLabel ?? bi('Chi tiết khoản chi phí', 'Expense Details') : currentLabel;
-  const vendor = session.role === 'vendor';
-  const mobileBottomItems = items.slice(0, 5);
+  const mobileBottomItems = getMobileBottomNavItems(session.role);
   const leavingMenu = useRef(false);
 
   const refreshSidebarCounts = useCallback(
@@ -141,11 +147,11 @@ export function AppLayout({
         <div
           className={cn(
             'flex h-full w-full min-w-0 flex-col overflow-hidden bg-background text-foreground lg:rounded-xl lg:border lg:border-border/90 lg:shadow-sm',
-            vendor && 'max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]',
+            'max-md:pb-[calc(4.25rem+env(safe-area-inset-bottom))]',
           )}
         >
-          <header className="no-print flex h-13 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-5">
-            <div className="flex min-w-0 items-center gap-1.5">
+          <header className="no-print flex h-13 shrink-0 items-center justify-between gap-1.5 border-b border-border bg-background px-2.5 sm:gap-2 sm:px-5">
+            <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-1.5">
               <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
                 <Dialog.Trigger asChild>
                   <button
@@ -206,16 +212,16 @@ export function AppLayout({
                     <span className="hidden sm:inline">{currentLabel}</span>
                   </button>
                 ) : (
-                  <span className="hidden shrink-0 text-muted-foreground sm:inline">{section}</span>
+                  <span className="hidden shrink-0 text-muted-foreground lg:inline">{section}</span>
                 )}
-                <ChevronRight size={13} className="hidden shrink-0 text-muted-foreground/70 sm:block" aria-hidden="true" />
+                <ChevronRight size={13} className="hidden shrink-0 text-muted-foreground/70 lg:block" aria-hidden="true" />
                 <span aria-current="page" className="truncate font-medium text-foreground" title={title}>
                   {title}
                 </span>
               </nav>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <CommandPalette session={session} onNavigate={onNavigate} onPrefetch={onPrefetch} />
               <NotificationBell
                 onNavigate={onNavigate}
@@ -239,33 +245,47 @@ export function AppLayout({
         </div>
       </div>
 
-      {vendor && (
-        <nav
-          aria-label={bi('Tác vụ nhà cung cấp', 'Vendor navigation')}
-          style={{ gridTemplateColumns: `repeat(${Math.max(1, mobileBottomItems.length)}, minmax(0, 1fr))` }}
-          className="no-print fixed inset-x-0 bottom-0 z-40 grid border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
-        >
-          {mobileBottomItems.map(item => {
-            const Icon = item.icon;
-            const full = getNavItemLabel(item, locale);
-            const shortLabel = full.split(' & ')[0].split(' đối tác')[0];
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => onNavigate(item.hash)}
-                onMouseEnter={() => onPrefetch?.(item.hash)}
-                aria-current={isNavItemActive(item, route) ? 'page' : undefined}
-                className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-[11.5px] text-muted-foreground aria-[current=page]:border-emerald aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
-              >
-                <Icon size={17} aria-hidden="true" />
-                <span className="truncate">{shortLabel}</span>
-              </button>
-            );
-          })}
-        </nav>
-      )}
-      <ToastViewport hasMobileBottomNav={vendor} />
+      <nav
+        data-testid="mobile-bottom-nav"
+        aria-label={bi('Điều hướng nhanh di động', 'Mobile quick navigation')}
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, mobileBottomItems.length)}, minmax(0, 1fr))` }}
+        className="no-print fixed inset-x-0 bottom-0 z-40 grid border-t border-border bg-card/98 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(12,43,48,0.06)] backdrop-blur-md md:hidden"
+      >
+        {mobileBottomItems.map(item => {
+          const Icon = item.icon;
+          const label = getMobileNavItemLabel(item, locale);
+          const count = item.badgeKey ? (badges[item.badgeKey] ?? 0) : 0;
+          const isDanger = item.badgeKey === 'fraudAlerts';
+          const active = isNavItemActive(item, route);
+          return (
+            <button
+              key={item.key}
+              type="button"
+              data-testid={`mobile-nav-${item.key}`}
+              onClick={() => onNavigate(item.hash)}
+              onMouseEnter={() => onPrefetch?.(item.hash)}
+              aria-current={active ? 'page' : undefined}
+              className="relative flex min-h-14 w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 border-t-2 border-transparent px-1 py-1.5 text-[11px] leading-tight text-muted-foreground transition-colors active:bg-muted/60 aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+            >
+              <span className="relative inline-flex items-center justify-center">
+                <Icon size={18} aria-hidden="true" />
+                {count > 0 && (
+                  <span
+                    className={cn(
+                      'pointer-events-none absolute -top-1.5 -right-2.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9.5px] leading-none font-bold text-white ring-2 ring-card',
+                      isDanger ? 'bg-[#d92d42]' : 'bg-primary',
+                    )}
+                  >
+                    {count > 99 ? '99+' : count}
+                  </span>
+                )}
+              </span>
+              <span className="block w-full max-w-full truncate text-center">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <ToastViewport hasMobileBottomNav={true} />
     </div>
     </TooltipProvider>
   );

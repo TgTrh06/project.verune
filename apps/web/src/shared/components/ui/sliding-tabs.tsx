@@ -121,17 +121,27 @@ export function FolderTabs<T extends string>({
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeRect, setActiveRect] = useState<TabGeometry | null>(null);
   const [hoverRect, setHoverRect] = useState<TabGeometry | null>(null);
   const [hoveredValue, setHoveredValue] = useState<T | null>(null);
+  const [scrollCue, setScrollCue] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
 
   const activeIndex = Math.max(
     0,
     items.findIndex(item => item.value === value),
   );
   const isFirstActive = activeIndex === 0;
+
+  const updateScrollCue = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setScrollCue(prev => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
 
   const measureTab = useCallback((index: number): TabGeometry | null => {
     const el = buttonRefs.current[index];
@@ -161,14 +171,20 @@ export function FolderTabs<T extends string>({
 
   useEffect(() => {
     const track = trackRef.current;
+    const scroller = scrollRef.current;
+    updateScrollCue();
     if (!track || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => syncMeasurements());
+    const ro = new ResizeObserver(() => {
+      syncMeasurements();
+      updateScrollCue();
+    });
     ro.observe(track);
+    if (scroller) ro.observe(scroller);
     buttonRefs.current.forEach(btn => {
       if (btn) ro.observe(btn);
     });
     return () => ro.disconnect();
-  }, [items.length, syncMeasurements]);
+  }, [items.length, syncMeasurements, updateScrollCue]);
 
   // Keep active tab visible when scrolling horizontally on compact viewports.
   useEffect(() => {
@@ -198,12 +214,26 @@ export function FolderTabs<T extends string>({
   const showHoverPill = Boolean(hoverRect && hoveredValue !== null && hoveredValue !== value);
 
   return (
-    <div
-      className={cn(
-        'no-scrollbar relative z-20 -mb-[2px] flex min-w-0 max-w-full items-end overflow-x-auto',
-        className,
+    <div className={cn('relative z-20 -mb-[2px] min-w-0 max-w-full', className)}>
+      {scrollCue.left && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-40 w-8 bg-gradient-to-r from-background via-background/80 to-transparent"
+        />
       )}
-    >
+      {scrollCue.right && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-40 flex w-9 items-center justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1"
+        >
+          <span className="inline-block size-1.5 rounded-full bg-primary/70" />
+        </span>
+      )}
+      <div
+        ref={scrollRef}
+        onScroll={updateScrollCue}
+        className="no-scrollbar flex min-w-0 max-w-full items-end overflow-x-auto overscroll-x-contain"
+      >
       <div
         ref={trackRef}
         role="tablist"
@@ -212,7 +242,7 @@ export function FolderTabs<T extends string>({
           setHoveredValue(null);
           setHoverRect(null);
         }}
-        className="relative inline-flex shrink-0 items-end pr-4"
+        className="relative inline-flex shrink-0 items-end pr-6"
       >
         {/* Independent gliding hover pill peeking smoothly behind the active folder tab */}
         {hoverRect && (
@@ -340,6 +370,7 @@ export function FolderTabs<T extends string>({
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );
