@@ -17,10 +17,40 @@ from typing import Any
 import pdfplumber
 import pymupdf as fitz
 import pytesseract
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image
 from pytesseract import Output, TesseractNotFoundError
 
+from .bbox_mapper import (
+    assign_field_keys_to_boxes as _assign_field_keys_to_boxes,
+    compute_field_confidences as _compute_field_confidences,
+    count_mapped_bbox_fields as _count_mapped_bbox_fields,
+    normalize_box as _normalize_box,
+    synthesize_fallback_boxes as _synthesize_fallback_boxes,
+)
 from .expense_matcher import _validate_vn_mst
+from .field_parsers import (
+    CORE_FIELD_KEYS,
+    INFERRED_FIELD_CONFIDENCE,
+    LEGAL_VN_VAT_RATES,
+    LOW_CONFIDENCE_THRESHOLD,
+    REGEX_LOCK_CONFIDENCE,
+    apply_safe_vat_inference as _apply_safe_vat_inference,
+    clean_ocr_digits as _clean_ocr_digits,
+    count_found_core_fields as _count_found_core_fields,
+    missing_or_low_confidence_keys as _missing_or_low_confidence_keys,
+    normalize_spaced_tax_code as _normalize_spaced_tax_code,
+    normalize_vn_date as _normalize_vn_date,
+    parse_invoice_text_fields,
+    post_validate_llm_value as _post_validate_llm_value,
+    strip_accents as _strip_accents,
+)
+from .image_preprocess import (
+    MAX_ALLOWED_IMAGE_PIXELS,
+    downscale_image_for_vlm as _downscale_image_for_vlm,
+    enhance_blurry_image as _enhance_blurry_image,
+    make_thumbnail as _make_thumbnail,
+    preprocess_for_tesseract as _preprocess_for_tesseract,
+)
 from .llm_client import default_llm_client
 from .models import (
     ExtractDocumentRequest,
@@ -29,48 +59,47 @@ from .models import (
     OcrBoundingBox,
 )
 from .telemetry import default_telemetry
-from .xml_parser import _parse_int_vnd, _parse_number, _parse_vat_rate, parse_vn_einvoice_xml
+from .xml_parser import _parse_int_vnd, _parse_number, parse_vn_einvoice_xml
 
 Image.MAX_IMAGE_PIXELS = 40_000_000
-MAX_ALLOWED_IMAGE_PIXELS = 25_000_000
 
-LOW_CONFIDENCE_THRESHOLD = 0.85
-REGEX_LOCK_CONFIDENCE = 0.90
-INFERRED_FIELD_CONFIDENCE = 0.78
 MAX_SCAN_PDF_PAGES = 4
 EXTRACTION_CACHE_TTL_SEC = 300.0
 EXTRACTION_CACHE_MAX_SIZE = 128
-LEGAL_VN_VAT_RATES = (0.0, 5.0, 8.0, 10.0)
-
-CORE_FIELD_KEYS = (
-    "invoiceNumber",
-    "invoiceSeries",
-    "issueDate",
-    "sellerTaxCode",
-    "buyerTaxCode",
-    "subtotalVnd",
-    "vatAmountVnd",
-    "totalVnd",
-)
-
-_FIELD_LABEL_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "invoiceNumber": ("so hoa don", "so hd", "invoice no", "shdon", "so:"),
-    "invoiceSeries": ("ky hieu", "serial", "series", "khhdon"),
-    "issueDate": ("ngay lap", "ngay hd", "issue date", "ngay "),
-    "sellerTaxCode": ("don vi ban", "ben ban", "nguoi ban", "seller", "ncc", "mst:"),
-    "buyerTaxCode": ("don vi mua", "ben mua", "nguoi mua", "buyer", "khach hang", "mst ben mua"),
-    "subtotalVnd": ("cong tien hang", "chua thue", "subtotal", "sub total"),
-    "vatAmountVnd": ("tien thue", "thue gtgt", "vat amount", "gtgt"),
-    "totalVnd": ("tong cong", "tong tien thanh toan", "tong thanh toan", "grand total", "total payment"),
-}
-
-_VN_MONTH_YEAR_RE = re.compile(
-    r"Ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})\s*năm\s*(\d{4})",
-    re.IGNORECASE,
-)
 
 _cache_lock = threading.Lock()
 _extraction_cache: OrderedDict[tuple[str, str], tuple[float, ExtractDocumentResponse]] = OrderedDict()
+
+__all__ = [
+    "CORE_FIELD_KEYS",
+    "LOW_CONFIDENCE_THRESHOLD",
+    "REGEX_LOCK_CONFIDENCE",
+    "INFERRED_FIELD_CONFIDENCE",
+    "LEGAL_VN_VAT_RATES",
+    "MAX_ALLOWED_IMAGE_PIXELS",
+    "clear_extraction_cache",
+    "get_extraction_cache_size",
+    "resolve_tesseract_cmd",
+    "get_tesseract_status",
+    "parse_invoice_text_fields",
+    "extract_document",
+    "_apply_safe_vat_inference",
+    "_assign_field_keys_to_boxes",
+    "_clean_ocr_digits",
+    "_compute_field_confidences",
+    "_count_found_core_fields",
+    "_count_mapped_bbox_fields",
+    "_downscale_image_for_vlm",
+    "_enhance_blurry_image",
+    "_missing_or_low_confidence_keys",
+    "_normalize_box",
+    "_normalize_spaced_tax_code",
+    "_normalize_vn_date",
+    "_post_validate_llm_value",
+    "_preprocess_for_tesseract",
+    "_strip_accents",
+    "_synthesize_fallback_boxes",
+]
 
 
 def clear_extraction_cache() -> None:
@@ -151,621 +180,16 @@ def _choose_tesseract_lang() -> str:
     return "vie+eng"
 
 
-def _strip_accents(text: str) -> str:
-    nfd = unicodedata.normalize("NFD", (text or "").replace("đ", "d").replace("Đ", "D"))
-    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn").lower()
-
-
-def _clean_ocr_digits(raw: str) -> str:
-    """Fix common Tesseract digit confusions strictly inside numeric/MST/date slots."""
-    return (
-        (raw or "")
-        .replace("O", "0")
-        .replace("o", "0")
-        .replace("l", "1")
-        .replace("I", "1")
-        .replace("|", "1")
-        .replace("S", "5")
-    )
-
-
-def _normalize_box(
-    x: float, y: float, w: float, h: float, page_w: float, page_h: float
-) -> tuple[float, float, float, float]:
-    pw = max(1.0, float(page_w))
-    ph = max(1.0, float(page_h))
-    nx = max(0.0, min(1.0, round(x / pw, 4)))
-    ny = max(0.0, min(1.0, round(y / ph, 4)))
-    nw = max(0.001, min(1.0 - nx, round(w / pw, 4)))
-    nh = max(0.001, min(1.0 - ny, round(h / ph, 4)))
-    return (nx, ny, nw, nh)
-
-
-def _normalize_spaced_tax_code(raw: str) -> str:
-    cleaned = re.sub(r"\s+", "", _clean_ocr_digits((raw or "").strip()))
-    return cleaned
-
-
-def _normalize_vn_date(raw: str) -> str:
-    val = _clean_ocr_digits(raw.strip())
-    m_iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", val)
-    if m_iso:
-        y, mo, d = int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))
-        if 1 <= mo <= 12 and 1 <= d <= 31:
-            return val
-    m_slash = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", val)
-    if m_slash:
-        day, month, year = int(m_slash.group(1)), int(m_slash.group(2)), int(m_slash.group(3))
-        if 1 <= month <= 12 and 1 <= day <= 31:
-            return f"{year:04d}-{month:02d}-{day:02d}"
-    return val
-
-
-def _apply_safe_vat_inference(
-    fields: dict[str, Any],
-    line_items: list[LineItem],
-) -> tuple[set[str], list[str]]:
-    """Conditionally infer missing VAT/total/subtotal ONLY if math strictly matches VN tax rates or line items."""
-    inferred: set[str] = set()
-    warnings: list[str] = []
-
-    if line_items and fields.get("subtotalVnd") is None:
-        fields["subtotalVnd"] = sum(item.lineTotalVnd for item in line_items)
-        inferred.add("subtotalVnd")
-        warnings.append("Đã suy luận tiền trước thuế từ tổng chi tiết dòng hàng (cần kiểm tra lại).")
-
-    sub = fields.get("subtotalVnd")
-    vat = fields.get("vatAmountVnd")
-    tot = fields.get("totalVnd")
-    disc = int(fields.get("discountVnd") or 0)
-    fee = int(fields.get("feeVnd") or 0)
-
-    if isinstance(sub, int) and sub > 0 and vat is None and isinstance(tot, int) and tot >= sub - disc + fee:
-        candidate_vat = tot - (sub - disc + fee)
-        implied_rate = (candidate_vat / sub) * 100.0
-        matched_rate = next((r for r in LEGAL_VN_VAT_RATES if abs(candidate_vat - round(sub * r / 100.0)) <= 2), None)
-        if matched_rate is not None or (line_items and abs(candidate_vat - sum(i.vatAmountVnd for i in line_items)) <= 2):
-            fields["vatAmountVnd"] = int(candidate_vat)
-            fields.setdefault("vatRate", matched_rate if matched_rate is not None else round(implied_rate, 1))
-            inferred.add("vatAmountVnd")
-            rate_label = int(matched_rate) if matched_rate is not None else round(implied_rate, 1)
-            warnings.append(
-                f"Đã suy luận tiền thuế GTGT ({candidate_vat:,}đ) theo thuế suất {rate_label}% từ chênh lệch Tổng - Tiền hàng."
-            )
-
-    if isinstance(sub, int) and sub > 0 and isinstance(vat, int) and vat >= 0 and tot is None:
-        matched_rate = next((r for r in LEGAL_VN_VAT_RATES if abs(vat - round(sub * r / 100.0)) <= 2), None)
-        if matched_rate is not None or vat == 0:
-            candidate_total = sub - disc + fee + vat
-            fields["totalVnd"] = int(candidate_total)
-            inferred.add("totalVnd")
-            warnings.append(
-                f"Đã suy luận tổng tiền thanh toán ({candidate_total:,}đ) từ Tiền hàng + Thuế GTGT."
-            )
-
-    return inferred, warnings
-
-
-def parse_invoice_text_fields(raw_text: str) -> tuple[dict[str, Any], list[LineItem]]:
-    """Deterministic line-aware regex & tabular parser for Vietnamese/English B2B invoices."""
-    text = unicodedata.normalize("NFC", raw_text or "")
-    fields: dict[str, Any] = {}
-
-    # Invoice number / SHDon (supports single-line, multiline, and Tesseract vie OCR quirks like "S6 hoa don" / "hoá đơn")
-    m_inv = re.search(
-        r"(?:S[ốôồổỗộóòỏõọo6]\s*h[oóòỏõọ][aáàảãạ]\s*[đd][ơờởỡợo]n|S[ốôo6]\s*H[ĐD]|S[ốôo]\s*\(No\.?\)|Invoice\s*No\.?|SHDon|So\s*hoa\s*don)\s*[:#.;]?\s*[\r\n \t]*([A-Z0-9\-/]{2,24})",
-        text,
-        re.IGNORECASE,
-    )
-    if m_inv:
-        candidate = m_inv.group(1).strip()
-        if not re.fullmatch(r"(?:GTGT|VAT|HD|HĐ|NO)", candidate, re.IGNORECASE):
-            fields["invoiceNumber"] = candidate
-    if not fields.get("invoiceNumber"):
-        m_inv_line = re.search(
-            r"(?:^|\n)\s*S[ốôo6]\s*[:#]\s*([0-9][A-Z0-9\-/]{2,23})",
-            text,
-            re.IGNORECASE,
-        )
-        if m_inv_line:
-            fields["invoiceNumber"] = m_inv_line.group(1).strip()
-
-    # Invoice series / KHHDon
-    m_series = re.search(
-        r"(?:Ký\s*hiệu\s*(?:\(Serial(?:\s*No\.?)?\))?|KHHDon|Series)\s*[:#]?\s*[\r\n \t]*([A-Z0-9\-/]{3,16})",
-        text,
-        re.IGNORECASE,
-    )
-    if m_series:
-        fields["invoiceSeries"] = m_series.group(1).strip()
-
-    # Issue date: ISO, DD/MM/YYYY, or Vietnamese long form "Ngày dd tháng mm năm yyyy"
-    m_date = re.search(
-        r"(?:Ngày\s*lập|Ngày\s*HĐ|Issue\s*Date|Date)\s*[:#]?\s*[\r\n \t]*([0-9OlI|]{4}-[0-9OlI|]{2}-[0-9OlI|]{2}|[0-9OlI|]{1,2}[/.-][0-9OlI|]{1,2}[/.-][0-9OlI|]{4})",
-        text,
-        re.IGNORECASE,
-    )
-    if m_date:
-        fields["issueDate"] = _normalize_vn_date(m_date.group(1))
-    else:
-        m_vn_date = _VN_MONTH_YEAR_RE.search(text)
-        if m_vn_date:
-            d_i = int(_clean_ocr_digits(m_vn_date.group(1)))
-            m_i = int(_clean_ocr_digits(m_vn_date.group(2)))
-            y_i = int(_clean_ocr_digits(m_vn_date.group(3)))
-            if 1 <= m_i <= 12 and 1 <= d_i <= 31:
-                fields["issueDate"] = f"{y_i:04d}-{m_i:02d}-{d_i:02d}"
-
-    # Tax ID (MST) — supports spaced digits like "0 3 1 2 4 5 6 7 8 2", bilingual "(Tax code)", and "MST bên bán/mua"
-    mst_value_pat = r"((?:[0-9OlI|]\s*){10}(?:-\s*(?:[0-9OlI|]\s*){3})?)"
-    mst_label_pat = r"(?:MST|Mã\s*số\s*thuế(?:\s*\(Tax\s*(?:code|ID)\))?|Tax\s*(?:Code|ID))(?:\s*(?:bên\s*(?:bán|mua)|người\s*(?:bán|mua)|NCC|seller|buyer))?"
-
-    m_seller_mst = re.search(
-        rf"(?:Đơn\s*vị\s*bán(?:\s*hàng)?|Người\s*bán|Bên\s*bán|Seller|NCC).*?{mst_label_pat}\s*[:#]?\s*[\r\n \t]*{mst_value_pat}",
-        text,
-        re.IGNORECASE | re.DOTALL,
-    )
-    all_msts = [
-        _normalize_spaced_tax_code(m.group(1))
-        for m in re.finditer(
-            rf"{mst_label_pat}\s*[:#]?\s*[\r\n \t]*{mst_value_pat}",
-            text,
-            re.IGNORECASE,
-        )
-    ]
-    all_msts = [mst for mst in all_msts if re.fullmatch(r"\d{10}(?:-\d{3})?", mst)]
-
-    if m_seller_mst:
-        normalized_seller = _normalize_spaced_tax_code(m_seller_mst.group(1))
-        if re.fullmatch(r"\d{10}(?:-\d{3})?", normalized_seller):
-            fields["sellerTaxCode"] = normalized_seller
-            fields["vendorTaxCode"] = normalized_seller
-    if "sellerTaxCode" not in fields and all_msts:
-        fields["sellerTaxCode"] = all_msts[0]
-        fields["vendorTaxCode"] = all_msts[0]
-
-    m_buyer_mst = re.search(
-        rf"(?:Đơn\s*vị\s*mua(?:\s*hàng)?|Người\s*mua|Bên\s*mua|Buyer|Khách\s*hàng).*?{mst_label_pat}\s*[:#]?\s*[\r\n \t]*{mst_value_pat}",
-        text,
-        re.IGNORECASE | re.DOTALL,
-    )
-    if m_buyer_mst:
-        normalized_buyer = _normalize_spaced_tax_code(m_buyer_mst.group(1))
-        if re.fullmatch(r"\d{10}(?:-\d{3})?", normalized_buyer):
-            fields["buyerTaxCode"] = normalized_buyer
-    elif len(all_msts) >= 2:
-        seller_mst = fields.get("sellerTaxCode")
-        distinct_buyer = next((mst for mst in all_msts if mst != seller_mst), None)
-        if distinct_buyer:
-            fields["buyerTaxCode"] = distinct_buyer
-
-    # Explicit "MST bên bán:" / "MST bên mua:" override if present directly on label
-    m_explicit_seller = re.search(rf"MST\s*(?:bên|người)\s*bán\s*[:#]?\s*{mst_value_pat}", text, re.IGNORECASE)
-    if m_explicit_seller:
-        val = _normalize_spaced_tax_code(m_explicit_seller.group(1))
-        if re.fullmatch(r"\d{10}(?:-\d{3})?", val):
-            fields["sellerTaxCode"] = val
-            fields["vendorTaxCode"] = val
-    m_explicit_buyer = re.search(rf"MST\s*(?:bên|người)\s*mua\s*[:#]?\s*{mst_value_pat}", text, re.IGNORECASE)
-    if m_explicit_buyer:
-        val = _normalize_spaced_tax_code(m_explicit_buyer.group(1))
-        if re.fullmatch(r"\d{10}(?:-\d{3})?", val):
-            fields["buyerTaxCode"] = val
-
-    # Seller name
-    m_seller_name = re.search(
-        r"(?:Đơn\s*vị\s*bán\s*hàng(?:\s*\(Seller\))?|Người\s*bán|Seller)\s*[:#]?\s*([^\n\r]{3,120})",
-        text,
-        re.IGNORECASE,
-    )
-    if m_seller_name:
-        fields["sellerName"] = m_seller_name.group(1).strip()
-
-    # Bank account
-    m_bank = re.search(
-        r"(?:Số\s*tài\s*khoản(?:\s*\(A/C\))?|STK|Bank\s*Account|Account\s*No\.?)\s*[:#]?\s*([0-9OlI|]{6,22})",
-        text,
-        re.IGNORECASE,
-    )
-    if m_bank:
-        fields["sellerBankAccount"] = _clean_ocr_digits(m_bank.group(1).strip())
-
-    # Currency
-    m_curr = re.search(r"(?:Loại\s*tiền|Currency)\s*[:#]?\s*(VND|USD|EUR)", text, re.IGNORECASE)
-    fields["currency"] = m_curr.group(1).upper() if m_curr else "VND"
-
-    # Helper pattern for numeric VND amounts (supports OCR digit fixes & spaced thousands)
-    amt_pat = r"(-?[0-9OlI|][0-9OlI|.,]*(?:\s+[0-9OlI|]{3})*)"
-
-    # Subtotal, Discount, Fee, VAT, Total (supports single-line & multiline label->value)
-    m_sub = re.search(
-        rf"(?:Cộng\s*tiền\s*hàng(?:\s*\([^)]*\))?|Tiền\s*hàng\s*chưa\s*thuế|Subtotal|Sub\s*total)\s*[:#]?\s*[\r\n \t]*{amt_pat}",
-        text,
-        re.IGNORECASE,
-    )
-    if m_sub:
-        fields["subtotalVnd"] = _parse_int_vnd(_clean_ocr_digits(m_sub.group(1)), 0)
-
-    m_disc = re.search(
-        rf"(?:Chiết\s*khấu(?:\s*thương\s*mại)?|Discount)\s*[:#]?\s*[\r\n \t]*{amt_pat}",
-        text,
-        re.IGNORECASE,
-    )
-    if m_disc:
-        fields["discountVnd"] = abs(_parse_int_vnd(_clean_ocr_digits(m_disc.group(1)), 0))
-
-    m_fee = re.search(
-        rf"(?:Phí\s*(?:khác|dịch\s*vụ|vận\s*chuyển)|Tổng\s*phí|Other\s*Fee)\s*[:#]?\s*[\r\n \t]*{amt_pat}",
-        text,
-        re.IGNORECASE,
-    )
-    if m_fee:
-        fields["feeVnd"] = abs(_parse_int_vnd(_clean_ocr_digits(m_fee.group(1)), 0))
-
-    m_vat_rate = re.search(
-        r"(?:Thuế\s*suất\s*GTGT(?:\s*\([^)]*\))?|VAT\s*Rate)\s*[:#]?\s*(\d{1,2}(?:[.,]\d+)?)\s*%?",
-        text,
-        re.IGNORECASE,
-    )
-    if m_vat_rate:
-        fields["vatRate"] = _parse_vat_rate(m_vat_rate.group(1), 10.0)
-
-    m_vat_amt = re.search(
-        rf"(?:Tiền\s*thuế\s*GTGT(?:\s*\([^)]*\))?|Thuế\s*GTGT(?:\s*\([^)]*\))?|VAT\s*Amount)\s*[:#]?\s*[\r\n \t]*{amt_pat}",
-        text,
-        re.IGNORECASE,
-    )
-    if m_vat_amt:
-        fields["vatAmountVnd"] = _parse_int_vnd(_clean_ocr_digits(m_vat_amt.group(1)), 0)
-
-    m_total = re.search(
-        rf"(?:Tổng\s*cộng\s*tiền\s*thanh\s*toán(?:\s*\([^)]*\))?|Tổng\s*tiền\s*thanh\s*toán(?:\s*\([^)]*\))?|Tổng\s*thanh\s*toán|Grand\s*Total|Total\s*(?:Payment|Amount))\s*[:#]?\s*[\r\n \t]*{amt_pat}",
-        text,
-        re.IGNORECASE,
-    )
-    if m_total:
-        fields["totalVnd"] = _parse_int_vnd(_clean_ocr_digits(m_total.group(1)), 0)
-
-    # Line items pattern: "<idx> | <desc> | <unit> | <qty> | <price> | <total>" or spaced columns
-    line_items: list[LineItem] = []
-    for line in text.splitlines():
-        clean = line.strip()
-        if not clean:
-            continue
-        m_pipe = re.match(
-            r"^(\d{1,2})\s*\|\s*(.+?)\s*\|\s*([^\s|]+)\s*\|\s*(-?[0-9.,]+)\s*\|\s*(-?[0-9.,]+)\s*\|\s*(-?[0-9.,]+)$",
-            clean,
-        )
-        if m_pipe:
-            idx = int(m_pipe.group(1))
-            desc = m_pipe.group(2).strip()
-            unit = m_pipe.group(3).strip()
-            qty = _parse_number(m_pipe.group(4), 1.0)
-            unit_price = _parse_int_vnd(m_pipe.group(5), 0)
-            line_total = _parse_int_vnd(m_pipe.group(6), int(round(qty * unit_price)))
-            vat_rate = float(fields.get("vatRate", 10.0))
-            line_items.append(
-                LineItem(
-                    lineNo=idx,
-                    description=desc,
-                    unit=unit,
-                    quantity=qty,
-                    unitPriceVnd=unit_price,
-                    vatRate=vat_rate,
-                    vatAmountVnd=int(round(line_total * vat_rate / 100.0)),
-                    lineTotalVnd=line_total,
-                    confidence=0.95,
-                )
-            )
-            continue
-
-        m_space = re.match(
-            r"^(\d{1,2})\s+([A-Za-zÀ-ỹ0-9\s\-/,().]{4,80}?)\s{2,}([A-Za-zÀ-ỹ]{1,12})\s+(-?[0-9.,]+)\s+(-?[0-9.,]{4,})\s+(-?[0-9.,]{4,})$",
-            clean,
-        )
-        if m_space:
-            idx = int(m_space.group(1))
-            desc = m_space.group(2).strip()
-            unit = m_space.group(3).strip()
-            qty = _parse_number(m_space.group(4), 1.0)
-            unit_price = _parse_int_vnd(m_space.group(5), 0)
-            line_total = _parse_int_vnd(m_space.group(6), int(round(qty * unit_price)))
-            vat_rate = float(fields.get("vatRate", 10.0))
-            line_items.append(
-                LineItem(
-                    lineNo=idx,
-                    description=desc,
-                    unit=unit,
-                    quantity=qty,
-                    unitPriceVnd=unit_price,
-                    vatRate=vat_rate,
-                    vatAmountVnd=int(round(line_total * vat_rate / 100.0)),
-                    lineTotalVnd=line_total,
-                    confidence=0.9,
-                )
-            )
-
-    if line_items and "subtotalVnd" not in fields:
-        fields["subtotalVnd"] = sum(item.lineTotalVnd for item in line_items)
-
-    return fields, line_items
-
-
-def _group_boxes_into_lines(boxes: list[OcrBoundingBox]) -> list[list[OcrBoundingBox]]:
-    """Groups word bounding boxes into reading-order horizontal lines per page."""
-    if not boxes:
-        return []
-    by_page: dict[int, list[OcrBoundingBox]] = {}
-    for b in boxes:
-        by_page.setdefault(b.page, []).append(b)
-
-    lines: list[list[OcrBoundingBox]] = []
-    for page_num in sorted(by_page.keys()):
-        pboxes = sorted(by_page[page_num], key=lambda b: (b.bbox[1] + b.bbox[3] / 2.0, b.bbox[0]))
-        heights = sorted(b.bbox[3] for b in pboxes if b.bbox[3] > 0)
-        median_h = heights[len(heights) // 2] if heights else 0.02
-        y_tol = max(0.008, median_h * 0.65)
-        for box in pboxes:
-            cy = box.bbox[1] + box.bbox[3] / 2.0
-            if lines and lines[-1][0].page == page_num:
-                prev_cy = sum(x.bbox[1] + x.bbox[3] / 2.0 for x in lines[-1]) / len(lines[-1])
-                if abs(cy - prev_cy) <= y_tol:
-                    lines[-1].append(box)
-                    continue
-            lines.append([box])
-    for line in lines:
-        line.sort(key=lambda b: b.bbox[0])
-    return lines
-
-
-def _union_bbox(span: list[OcrBoundingBox]) -> tuple[float, float, float, float]:
-    min_x = min(b.bbox[0] for b in span)
-    min_y = min(b.bbox[1] for b in span)
-    max_x2 = max(b.bbox[0] + b.bbox[2] for b in span)
-    max_y2 = max(b.bbox[1] + b.bbox[3] for b in span)
-    return (
-        round(min_x, 4),
-        round(min_y, 4),
-        round(max(0.001, max_x2 - min_x), 4),
-        round(max(0.001, max_y2 - min_y), 4),
-    )
-
-
-def _field_value_variants(key: str, val: Any) -> list[str]:
-    raw = str(val).strip()
-    if not raw:
-        return []
-    variants = [raw]
-    if isinstance(val, int):
-        variants.append(f"{val:,}")
-        variants.append(f"{val:,}".replace(",", "."))
-        variants.append(f"{val:,}".replace(",", " "))
-    if key == "issueDate":
-        m_iso = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", raw)
-        if m_iso:
-            y, mo, d = int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))
-            variants.extend([
-                f"{d:02d}/{mo:02d}/{y:04d}",
-                f"{d}/{mo}/{y:04d}",
-                f"{d:02d}-{mo:02d}-{y:04d}",
-                f"{d:02d}.{mo:02d}.{y:04d}",
-                f"Ngày {d:02d} tháng {mo:02d} năm {y:04d}",
-                f"Ngày {d} tháng {mo} năm {y:04d}",
-                f"{d:02d} tháng {mo:02d} năm {y:04d}",
-                f"{d} tháng {mo} năm {y:04d}",
-            ])
-    return list(dict.fromkeys(v for v in variants if v))
-
-
-def _compact_cmp(text: str, *, is_numeric: bool = False) -> str:
-    cleaned = re.sub(r"[:;,]+$", "", (text or "").strip())
-    if is_numeric:
-        return re.sub(r"\s+", "", _clean_ocr_digits(cleaned))
-    return re.sub(r"\s+", " ", _strip_accents(cleaned))
-
-
-def _score_line_label_match(key: str, line_prefix_norm: str, line_full_norm: str) -> int:
-    keywords = _FIELD_LABEL_KEYWORDS.get(key, ())
-    score = 0
-    for kw in keywords:
-        if kw in line_prefix_norm:
-            score += 4
-        elif kw in line_full_norm:
-            score += 2
-    # Prevent mis-tagging total vs subtotal or buyer vs seller
-    if key == "totalVnd" and "cong tien hang" in line_prefix_norm and "tong" not in line_prefix_norm:
-        score -= 3
-    if key == "subtotalVnd" and "tong cong" in line_prefix_norm:
-        score -= 3
-    if key == "vatAmountVnd" and ("tong" in line_prefix_norm or "tien hang" in line_prefix_norm):
-        score -= 3
-    if key == "sellerTaxCode" and "ben mua" in line_prefix_norm:
-        score -= 5
-    if key == "buyerTaxCode" and "ben ban" in line_prefix_norm:
-        score -= 5
-    return score
-
-
-def _assign_field_keys_to_boxes(
-    boxes: list[OcrBoundingBox],
-    fields: dict[str, Any],
-) -> list[OcrBoundingBox]:
-    """Tags single-token and multi-token union bounding boxes with line-label disambiguation."""
-    if not boxes:
-        return boxes
-
-    lines = _group_boxes_into_lines(boxes)
-    # Reset previous tags on raw word boxes
-    for b in boxes:
-        b.fieldKey = "token"
-        b.mapping = "unmapped"
-
-    synthetic_unions: list[OcrBoundingBox] = []
-    used_single_ids: set[str] = set()
-
-    ordered_keys = (
-        "invoiceNumber",
-        "invoiceSeries",
-        "issueDate",
-        "sellerTaxCode",
-        "buyerTaxCode",
-        "sellerBankAccount",
-        "subtotalVnd",
-        "vatAmountVnd",
-        "totalVnd",
-    )
-
-    for key in ordered_keys:
-        val = fields.get(key)
-        if val is None or str(val).strip() == "":
-            continue
-        is_numeric = key in ("subtotalVnd", "vatAmountVnd", "totalVnd", "sellerTaxCode", "buyerTaxCode", "sellerBankAccount")
-        variants = _field_value_variants(key, val)
-        variant_cmps = [_compact_cmp(v, is_numeric=is_numeric) for v in variants]
-        variant_cmps = [v for v in variant_cmps if v]
-        if not variant_cmps:
-            continue
-
-        candidates: list[tuple[int, int, list[OcrBoundingBox]]] = []
-        for line in lines:
-            line_full_norm = _strip_accents(" ".join(b.text for b in line))
-            n = len(line)
-            for i in range(n):
-                prefix_norm = _strip_accents(" ".join(b.text for b in line[:i]))
-                max_span = min(n - i, 7 if key == "issueDate" else 5)
-                for length in range(1, max_span + 1):
-                    span = line[i : i + length]
-                    joined_raw = " ".join(b.text for b in span)
-                    joined_cmp = _compact_cmp(joined_raw, is_numeric=is_numeric)
-                    # Reject multi-token merges that contain stray punctuation/letters for numeric fields
-                    if is_numeric and length > 1 and not re.fullmatch(r"[\d.,\-OlI|:\s]+", joined_raw.rstrip(":;,")):
-                        continue
-                    if joined_cmp in variant_cmps:
-                        # Penalize reusing an already uniquely-claimed single box for another field
-                        already_claimed = length == 1 and span[0].id in used_single_ids
-                        # Prefer exact right-side match (after label) and shorter clean spans
-                        label_score = _score_line_label_match(key, prefix_norm, line_full_norm)
-                        # Bonus for matching VND formatted string with separator over bare "0"
-                        exact_fmt_bonus = 2 if (is_numeric and length == 1 and re.search(r"[.,]", span[0].text)) else 0
-                        # Date bonus for longer full Vietnamese date span
-                        date_bonus = 2 if (key == "issueDate" and length >= 4) else 0
-                        reuse_penalty = -6 if (already_claimed and label_score > 0) else 0
-                        total_score = label_score + reuse_penalty + exact_fmt_bonus + date_bonus
-                        candidates.append((total_score, -length, span))
-
-        if not candidates:
-            continue
-
-        candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        best_score = candidates[0][0]
-        top_candidates = [c for c in candidates if c[0] == best_score]
-
-        # If multiple identical spans tie at the exact same score with no label disambiguation,
-        # mark them ambiguous rather than arbitrarily picking one.
-        if len(top_candidates) > 1 and best_score <= 0:
-            for _, _, tied_span in top_candidates:
-                if len(tied_span) == 1:
-                    tied_span[0].fieldKey = key
-                    tied_span[0].mapping = "ambiguous"
-                    used_single_ids.add(tied_span[0].id)
-            continue
-
-        chosen_span = top_candidates[0][2]
-
-        if len(chosen_span) == 1:
-            box = chosen_span[0]
-            if box.id in used_single_ids and best_score <= 0:
-                box.mapping = "ambiguous"
-                continue
-            box.fieldKey = key
-            box.mapping = "unique"
-            used_single_ids.add(box.id)
-        else:
-            # Mark constituent tokens subtly so UI knows they're covered, and emit a clean union box
-            min_conf = min(b.confidence for b in chosen_span)
-            union_text = " ".join(b.text for b in chosen_span)
-            synthetic_unions.append(
-                OcrBoundingBox(
-                    id=f"u_{chosen_span[0].page}_{key}",
-                    source="measured",
-                    coordinateSpace="normalized-top-left",
-                    rotation=chosen_span[0].rotation,
-                    fieldKey=key,
-                    page=chosen_span[0].page,
-                    text=union_text,
-                    bbox=_union_bbox(chosen_span),
-                    confidence=round(min_conf, 4),
-                    needsReview=min_conf < LOW_CONFIDENCE_THRESHOLD,
-                    mapping="unique",
-                )
-            )
-            for b in chosen_span:
-                used_single_ids.add(b.id)
-
-    if synthetic_unions:
-        boxes.extend(synthetic_unions)
-    return boxes
-
-
-def _compute_field_confidences(
-    boxes: list[OcrBoundingBox],
-    fields: dict[str, Any],
-    default_conf: float,
-    inferred_fields: set[str] | None = None,
-) -> dict[str, float]:
-    per_field: dict[str, list[float]] = {}
-    for box in boxes:
-        if box.fieldKey in CORE_FIELD_KEYS:
-            per_field.setdefault(box.fieldKey, []).append(box.confidence)
-    result: dict[str, float] = {}
-    inferred = inferred_fields or set()
-    for key in CORE_FIELD_KEYS:
-        if key in inferred and fields.get(key) not in (None, ""):
-            result[key] = INFERRED_FIELD_CONFIDENCE
-        elif key in per_field:
-            result[key] = round(min(per_field[key]), 4)
-        elif fields.get(key) not in (None, ""):
-            result[key] = round(default_conf, 4)
-    return result
-
-
-def _preprocess_for_tesseract(image: Image.Image) -> tuple[Image.Image, list[str]]:
-    """EXIF transpose, bomb guard, upscale small scans (<1200px), autocontrast, and UnsharpMask."""
-    warnings: list[str] = []
-    oriented = ImageOps.exif_transpose(image)
-    w, h = oriented.size
-    if w * h > MAX_ALLOWED_IMAGE_PIXELS:
-        warnings.append("IMAGE_TOO_LARGE: Ảnh vượt quá 25MP, đã thu gọn an toàn trước khi OCR.")
-        scale = (MAX_ALLOWED_IMAGE_PIXELS / float(w * h)) ** 0.5
-        oriented = oriented.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.LANCZOS)
-        w, h = oriented.size
-
-    rgb = oriented.convert("RGB")
-    if max(w, h) < 1200 and max(w, h) > 0:
-        scale_up = min(2.4, 1600.0 / float(max(w, h)))
-        rgb = rgb.resize((max(1, int(round(w * scale_up))), max(1, int(round(h * scale_up)))), Image.Resampling.LANCZOS)
-        w, h = rgb.size
-    elif min(w, h) < 820 and min(w, h) > 0 and max(w, h) < 2800:
-        scale_up = min(2.0, 900.0 / float(min(w, h)), 2800.0 / float(max(w, h)))
-        if scale_up > 1.05:
-            rgb = rgb.resize((max(1, int(round(w * scale_up))), max(1, int(round(h * scale_up)))), Image.Resampling.LANCZOS)
-            w, h = rgb.size
-    if max(w, h) > 2800:
-        scale_down = 2800.0 / float(max(w, h))
-        rgb = rgb.resize((max(1, int(round(w * scale_down))), max(1, int(round(h * scale_down)))), Image.Resampling.LANCZOS)
-
-    gray = ImageOps.grayscale(rgb)
-    enhanced = ImageOps.autocontrast(gray, cutoff=1)
-    sharpened = enhanced.filter(ImageFilter.UnsharpMask(radius=1.2, percent=135, threshold=3))
-    return sharpened, warnings
-
-
 def _detect_osd_rotation(prepared: Image.Image) -> int:
-    """Returns clockwise rotation angle (90/180/270) reported by Tesseract OSD, or 0."""
+    """Runs fast OSD on a 900px grayscale thumbnail; returns clockwise rotation (90/180/270) or 0."""
     try:
-        osd = pytesseract.image_to_osd(prepared, output_type=Output.DICT, timeout=3)
+        thumb = _make_thumbnail(prepared, max_dim=900)
+        osd = pytesseract.image_to_osd(thumb, output_type=Output.DICT, timeout=3)
         deg = int(osd.get("rotate", 0) or 0)
-        return deg if deg in (90, 180, 270) else 0
+        conf = float(osd.get("orientation_conf", 0.0) or 0.0)
+        if deg in (90, 180, 270) and conf >= 0.8:
+            return deg
+        return 0
     except Exception:
         return 0
 
@@ -776,7 +200,7 @@ def _extract_tesseract_pass(
     lang: str,
     config: str,
     page: int,
-    timeout: int = 7,
+    timeout: int = 6,
 ) -> tuple[str, list[OcrBoundingBox]]:
     width, height = prepared.size
     data = pytesseract.image_to_data(prepared, lang=lang, config=config, output_type=Output.DICT, timeout=timeout)
@@ -843,31 +267,16 @@ def _extract_tesseract_pass(
     return joined_text, boxes
 
 
-def _count_found_core_fields(fields: dict[str, Any]) -> int:
-    count = 0
-    for key in CORE_FIELD_KEYS:
-        val = fields.get(key)
-        if key in ("subtotalVnd", "totalVnd"):
-            if isinstance(val, (int, float)) and val > 0:
-                count += 1
-        elif key == "vatAmountVnd":
-            if val is not None:
-                count += 1
-        elif str(val or "").strip():
-            count += 1
-    return count
-
-
 def _ocr_image_with_pytesseract(
     image: Image.Image,
     *,
     page: int = 1,
 ) -> tuple[str, list[OcrBoundingBox], list[str]]:
-    """Runs preprocessed Tesseract OCR (--oem 3 --psm 6) with bounded OSD auto-rotation and --psm 4 fallback."""
+    """Fast preprocessed Tesseract OCR with thumbnail-first OSD, blur rescue & tight 8.5s budget."""
     warnings: list[str] = []
     resolve_tesseract_cmd()
     lang = _choose_tesseract_lang()
-    deadline = time.monotonic() + 12.0
+    deadline = time.monotonic() + 8.5
     try:
         prepared, prep_warnings = _preprocess_for_tesseract(image)
         warnings.extend(prep_warnings)
@@ -875,9 +284,16 @@ def _ocr_image_with_pytesseract(
         warnings.append("IMAGE_BOMB_BLOCKED: Kích thước ảnh giải nén vượt ngưỡng bảo mật 40MP.")
         return "", [], warnings
 
+    # Fast thumbnail OSD FIRST so 90/180/270 rotated scans succeed on the very first full-res pass (< 8s).
+    active_image = prepared
+    osd_deg = _detect_osd_rotation(prepared)
+    if osd_deg in (90, 180, 270):
+        active_image = prepared.rotate(-osd_deg, expand=True)
+
     try:
+        rem_timeout = max(2, min(6, int(deadline - time.monotonic()) + 1))
         text_primary, boxes_primary = _extract_tesseract_pass(
-            prepared, lang=lang, config="--oem 3 --psm 6", page=page, timeout=7
+            active_image, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
         )
     except TesseractNotFoundError:
         warnings.append(
@@ -891,41 +307,60 @@ def _ocr_image_with_pytesseract(
     best_text, best_boxes = text_primary, boxes_primary
     fields_primary, _ = parse_invoice_text_fields(text_primary)
     best_found = _count_found_core_fields(fields_primary)
+    if osd_deg in (90, 180, 270) and best_found >= 4:
+        warnings.append(f"AUTO_ROTATED_{osd_deg}: Đã tự động xoay ảnh {osd_deg}° để tối ưu OCR.")
 
-    # Auto-rotate only when primary pass is very weak (< 3 core fields), avoiding overhead on clean scans.
-    if best_found < 3 and time.monotonic() < deadline - 2.0:
-        osd_deg = _detect_osd_rotation(prepared)
-        candidates: list[int] = []
-        if osd_deg in (90, 180, 270):
-            candidates.append(osd_deg)
-        for fallback_deg in (180, 90, 270):
-            if fallback_deg not in candidates:
-                candidates.append(fallback_deg)
+    # Early exit when >= 6 core fields extracted cleanly on first pass!
+    if best_found >= 6:
+        return best_text, best_boxes, warnings
+
+    # If OSD rotated incorrectly or missed, try 0° or remaining candidate angles when weak (< 3 fields).
+    if best_found < 3 and time.monotonic() < deadline - 1.2:
+        candidates: list[int] = [deg for deg in (0, 180, 90, 270) if deg != osd_deg]
         for deg in candidates:
-            if time.monotonic() >= deadline - 1.5:
+            if time.monotonic() >= deadline - 1.0:
                 break
             try:
-                rotated = prepared.rotate(-deg, expand=True)
-                rem_timeout = max(2, min(5, int(deadline - time.monotonic())))
+                rotated = prepared if deg == 0 else prepared.rotate(-deg, expand=True)
+                probe_img = _make_thumbnail(rotated, max_dim=1100) if deg != 0 else rotated
+                rem_timeout = max(2, min(4, int(deadline - time.monotonic())))
                 r_text, r_boxes = _extract_tesseract_pass(
-                    rotated, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
+                    probe_img, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
                 )
                 r_fields, _ = parse_invoice_text_fields(r_text)
                 r_found = _count_found_core_fields(r_fields)
                 if r_found > best_found or (r_found == best_found and len(r_boxes) > len(best_boxes) + 8):
+                    active_image = rotated
                     best_text, best_boxes, best_found = r_text, r_boxes, r_found
                     if r_found >= 4:
-                        warnings.append(f"AUTO_ROTATED_{deg}: Đã tự động xoay ảnh {deg}° để tối ưu OCR.")
+                        if deg != 0:
+                            warnings.append(f"AUTO_ROTATED_{deg}: Đã tự động xoay ảnh {deg}° để tối ưu OCR.")
                         break
             except Exception:
                 continue
 
-    # Retry once with --psm 4 (single column / variable sizes) if sparse or >= 3 core fields missing
-    if (len(best_boxes) < 12 or best_found <= 5) and time.monotonic() < deadline - 1.5:
+    # Adaptive blur/low-contrast enhancement pass when still weak (< 3 core fields).
+    if best_found < 3 and time.monotonic() < deadline - 1.0:
         try:
-            rem_timeout = max(2, min(5, int(deadline - time.monotonic())))
+            blur_enhanced = _enhance_blurry_image(active_image)
+            rem_timeout = max(2, min(4, int(deadline - time.monotonic())))
+            b_text, b_boxes = _extract_tesseract_pass(
+                blur_enhanced, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
+            )
+            b_fields, _ = parse_invoice_text_fields(b_text)
+            b_found = _count_found_core_fields(b_fields)
+            if b_found > best_found or (b_found == best_found and len(b_boxes) > len(best_boxes) + 4):
+                best_text, best_boxes, best_found = b_text, b_boxes, b_found
+                warnings.append("BLUR_ENHANCED: Đã khử nhiễu và tăng tương phản ảnh mờ trước khi OCR.")
+        except Exception:
+            pass
+
+    # Retry once with --psm 4 if sparse or <= 5 core fields missing and time permits.
+    if (len(best_boxes) < 12 or best_found <= 5) and time.monotonic() < deadline - 1.0:
+        try:
+            rem_timeout = max(2, min(4, int(deadline - time.monotonic())))
             text_alt, boxes_alt = _extract_tesseract_pass(
-                prepared, lang=lang, config="--oem 3 --psm 4", page=page, timeout=rem_timeout
+                active_image, lang=lang, config="--oem 3 --psm 4", page=page, timeout=rem_timeout
             )
             fields_alt, _ = parse_invoice_text_fields(text_alt)
             alt_found = _count_found_core_fields(fields_alt)
@@ -937,49 +372,6 @@ def _ocr_image_with_pytesseract(
     return best_text, best_boxes, warnings
 
 
-def _post_validate_llm_value(key: str, value: Any) -> Any | None:
-    if value in (None, ""):
-        return None
-    if key in ("subtotalVnd", "vatAmountVnd", "totalVnd", "discountVnd", "feeVnd"):
-        try:
-            n = int(round(float(str(value).replace(",", "").replace(" ", ""))))
-            return n if n >= 0 else None
-        except Exception:
-            return None
-    if key == "vatRate":
-        try:
-            r = float(value)
-            return r if 0.0 <= r <= 100.0 else None
-        except Exception:
-            return None
-    if key == "issueDate":
-        norm = _normalize_vn_date(str(value))
-        return norm if re.fullmatch(r"\d{4}-\d{2}-\d{2}", norm) else None
-    if key in ("sellerTaxCode", "buyerTaxCode"):
-        norm = _normalize_spaced_tax_code(str(value))
-        if not re.fullmatch(r"\d{10}(?:-\d{3})?", norm):
-            return None
-        return norm
-    return str(value).strip()[:120]
-
-
-def _missing_or_low_confidence_keys(
-    fields: dict[str, Any],
-    field_confidences: dict[str, float],
-) -> list[str]:
-    targets: list[str] = []
-    for key in CORE_FIELD_KEYS:
-        val = fields.get(key)
-        is_missing = (
-            (key in ("subtotalVnd", "totalVnd") and (val is None or (isinstance(val, (int, float)) and val <= 0)))
-            or (key == "vatAmountVnd" and val is None)
-            or (key not in ("subtotalVnd", "vatAmountVnd", "totalVnd") and not str(val or "").strip())
-        )
-        if is_missing or field_confidences.get(key, 0.0) < LOW_CONFIDENCE_THRESHOLD:
-            targets.append(key)
-    return targets
-
-
 def _llm_normalize_fields(
     *,
     raw_text: str,
@@ -988,27 +380,34 @@ def _llm_normalize_fields(
     missing_or_low_keys: list[str],
     image_base64: str | None = None,
     image_mime: str = "image/png",
+    rescue_blur: bool = False,
 ) -> tuple[dict[str, Any], list[LineItem] | None, str | None]:
     if not default_llm_client.is_live_configured() or not missing_or_low_keys:
         return existing_fields, None, None
 
     target_csv = ", ".join(missing_or_low_keys)
     system_prompt = (
-        "Bạn là bộ sửa lỗi có mục tiêu (targeted repair) cho hóa đơn B2B Việt Nam. "
-        f"CHỈ bổ sung hoặc kiểm tra lại các trường sau dưới dạng JSON hợp lệ: {target_csv}. "
+        "Bạn là bộ trích xuất & sửa lỗi có mục tiêu (targeted repair) cho hóa đơn B2B Việt Nam. "
+        f"Trả về JSON hợp lệ chứa các trường: {target_csv}. "
         "Định dạng: issueDate='YYYY-MM-DD', MST gồm 10 hoặc 10-3 chữ số, số tiền VND là số nguyên >= 0. "
-        "Không bịa dữ liệu nếu ảnh/văn bản không có."
+        "Đọc kỹ ảnh hóa đơn (kể cả khi hơi mờ/tương phản thấp), KHÔNG bịa số nếu hoàn toàn không thể đọc."
     )
     user_prompt = (
         f"Trường cần bổ sung/xác minh: {target_csv}\n"
         f"Giá trị regex hiện có: {existing_fields}\n\n"
         f"Văn bản OCR:\n{raw_text[:4000]}"
     )
+    extra_kwargs: dict[str, Any] = {}
+    if rescue_blur:
+        extra_kwargs["timeout_seconds"] = 9.0
+        extra_kwargs["budget_seconds"] = 12.0
+
     parsed, provider = default_llm_client.chat_json(
         system_prompt=system_prompt,
         user_prompt=user_prompt,
         image_base64=image_base64,
         image_mime=image_mime,
+        **extra_kwargs,
     )
     if not parsed:
         return existing_fields, None, None
@@ -1028,7 +427,6 @@ def _llm_normalize_fields(
         "vatAmountVnd",
         "totalVnd",
     ):
-        # Lock rule: never overwrite high-confidence deterministic regex values (>= 0.90)
         if merged.get(k) not in (None, "") and field_confidences.get(k, 0.0) >= REGEX_LOCK_CONFIDENCE:
             continue
         if k not in missing_or_low_keys and merged.get(k) not in (None, ""):
@@ -1037,7 +435,6 @@ def _llm_normalize_fields(
         if validated is None:
             continue
         if k in ("sellerTaxCode", "buyerTaxCode") and merged.get(k):
-            # Prefer mod-11 valid MST over invalid replacement
             if _validate_vn_mst(str(merged[k])) and not _validate_vn_mst(str(validated)):
                 continue
         merged[k] = validated
@@ -1082,54 +479,7 @@ def _needs_llm_enrichment(
     fields: dict[str, Any],
     field_confidences: dict[str, float],
 ) -> bool:
-    """Smart Skip: only call external LLM/VLM when a core field is missing or low-confidence."""
     return len(_missing_or_low_confidence_keys(fields, field_confidences)) > 0
-
-
-def _downscale_image_for_vlm(
-    raw_bytes: bytes,
-    fallback_mime: str = "image/png",
-    max_dim: int = 1280,
-    rotate_deg: int = 0,
-) -> tuple[str, str]:
-    """Resizes large scans to max 1280px JPEG (q=82) and applies detected upright rotation for VLM."""
-    try:
-        with Image.open(io.BytesIO(raw_bytes)) as img:
-            oriented = ImageOps.exif_transpose(img).convert("RGB")
-            if rotate_deg in (90, 180, 270):
-                oriented = oriented.rotate(-rotate_deg, expand=True)
-            if max(oriented.size) > max_dim:
-                oriented.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
-            out = io.BytesIO()
-            oriented.save(out, format="JPEG", quality=82, optimize=True)
-            return base64.b64encode(out.getvalue()).decode("ascii"), "image/jpeg"
-    except Exception:
-        return base64.b64encode(raw_bytes).decode("ascii"), fallback_mime
-
-
-def _synthesize_fallback_boxes(fields: dict[str, Any]) -> list[OcrBoundingBox]:
-    boxes: list[OcrBoundingBox] = []
-    idx = 1
-    for k in ("invoiceNumber", "sellerTaxCode", "sellerBankAccount", "totalVnd"):
-        if k in fields and fields[k] not in (None, ""):
-            boxes.append(
-                OcrBoundingBox(
-                    id=f"p1_b{idx}",
-                    source="synthetic",
-                    fieldKey=k,
-                    page=1,
-                    text=str(fields[k]),
-                    bbox=(0.1, round(0.15 + idx * 0.08, 3), 0.35, 0.045),
-                    confidence=0.72,
-                    needsReview=True,
-                )
-            )
-            idx += 1
-    return boxes
-
-
-def _count_mapped_bbox_fields(boxes: list[OcrBoundingBox]) -> int:
-    return len({b.fieldKey for b in boxes if b.fieldKey in CORE_FIELD_KEYS and b.mapping == "unique"})
 
 
 def _record_and_return(
@@ -1385,11 +735,6 @@ def extract_document(
         ocr_texts: list[str] = []
         ocr_boxes: list[OcrBoundingBox] = []
         rendered_pages_bytes: list[bytes] = []
-        fields: dict[str, Any] = {}
-        line_items = []
-        inferred = set()
-        avg_conf = 0.0
-        field_confidences: dict[str, float] = {}
         with fitz.open(stream=raw_bytes, filetype="pdf") as doc:
             for page_idx, page in enumerate(doc, start=1):
                 if page_idx > MAX_SCAN_PDF_PAGES:
@@ -1405,9 +750,8 @@ def extract_document(
                 ocr_boxes.extend(pboxes)
                 warnings.extend(pwarn)
 
-                # Early-stop check: if all 8 core fields extracted cleanly, skip remaining pages
                 partial_text = unicodedata.normalize("NFC", "\n".join(ocr_texts).strip())
-                partial_fields, partial_lines = parse_invoice_text_fields(partial_text)
+                partial_fields, _ = parse_invoice_text_fields(partial_text)
                 if _count_found_core_fields(partial_fields) == len(CORE_FIELD_KEYS):
                     partial_confs = _compute_field_confidences(ocr_boxes, partial_fields, 0.85)
                     if all(partial_confs.get(k, 0.0) >= LOW_CONFIDENCE_THRESHOLD for k in CORE_FIELD_KEYS):
@@ -1426,11 +770,16 @@ def extract_document(
         smart_skipped = len(missing_keys) == 0
         if missing_keys and default_llm_client.is_live_configured():
             llm_called = True
+            rescue_blur = _count_found_core_fields(fields) < 3
             for idx_page, page_bytes in enumerate(rendered_pages_bytes):
                 cur_missing = _missing_or_low_confidence_keys(fields, field_confidences)
                 if idx_page > 0 and not cur_missing:
                     break
-                vlm_b64, vlm_mime = _downscale_image_for_vlm(page_bytes, fallback_mime="image/png")
+                vlm_b64, vlm_mime = _downscale_image_for_vlm(
+                    page_bytes,
+                    fallback_mime="image/png",
+                    enhance_blur=rescue_blur,
+                )
                 fields, llm_lines, page_llm_provider = _llm_normalize_fields(
                     raw_text=raw_text,
                     existing_fields=fields,
@@ -1438,6 +787,7 @@ def extract_document(
                     missing_or_low_keys=cur_missing or missing_keys,
                     image_base64=vlm_b64,
                     image_mime=vlm_mime,
+                    rescue_blur=rescue_blur,
                 )
                 if page_llm_provider:
                     llm_provider = page_llm_provider
@@ -1503,7 +853,13 @@ def extract_document(
             if m_rot:
                 detected_rot = int(m_rot.group(1))
                 break
-        vlm_b64, vlm_mime = _downscale_image_for_vlm(raw_bytes, fallback_mime=fallback_mime, rotate_deg=detected_rot)
+        rescue_blur = _count_found_core_fields(fields) < 3
+        vlm_b64, vlm_mime = _downscale_image_for_vlm(
+            raw_bytes,
+            fallback_mime=fallback_mime,
+            rotate_deg=detected_rot,
+            enhance_blur=rescue_blur,
+        )
         fields, llm_lines, llm_provider = _llm_normalize_fields(
             raw_text=raw_text,
             existing_fields=fields,
@@ -1511,6 +867,7 @@ def extract_document(
             missing_or_low_keys=missing_keys,
             image_base64=vlm_b64,
             image_mime=vlm_mime,
+            rescue_blur=rescue_blur,
         )
         if llm_lines and not line_items:
             line_items = llm_lines
@@ -1536,7 +893,7 @@ def extract_document(
         boundingBoxes=ocr_boxes,
         xmlParsedFields=None,
         lineItems=line_items,
-        overallConfidence=avg_conf,
+        overallConfidence=avg_conf or (0.72 if fields else 0.0),
         warnings=list(dict.fromkeys(warnings)),
     )
     if use_cache:

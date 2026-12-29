@@ -493,14 +493,10 @@ export function OverviewPage({
                         key={vendor.vendorId}
                         className="rounded-xl border border-border/70 bg-muted/20 p-3"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="m-0 truncate text-[13px] font-semibold text-foreground" title={vendor.vendorName}>
+                        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="m-0 break-words text-[13px] font-semibold leading-snug text-foreground" title={vendor.vendorName}>
                               {vendor.vendorName}
-                            </p>
-                            <p className="m-0 mt-0.5 truncate text-[11.5px] text-muted-foreground">
-                              {vendor.vendorTaxCode ? `${bi('MST', 'Tax ID')} ${vendor.vendorTaxCode} · ` : ''}
-                              {vendor.approvedCount}/{vendor.expenseCount} {bi('khoản đã duyệt chi', 'approved')}
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
@@ -517,6 +513,10 @@ export function OverviewPage({
                             </p>
                           </div>
                         </div>
+                        <p className="m-0 mt-1 text-[11.5px] leading-snug text-muted-foreground">
+                          {vendor.vendorTaxCode ? `${bi('MST', 'Tax ID')} ${vendor.vendorTaxCode} · ` : ''}
+                          {vendor.approvedCount}/{vendor.expenseCount} {bi('khoản đã duyệt chi', 'approved')}
+                        </p>
 
                         <div className="mt-2.5 flex items-center justify-between text-[11.5px] text-muted-foreground">
                           <span>

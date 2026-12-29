@@ -112,15 +112,101 @@ export const DEMO_ACCOUNTS_DEFAULTS = {
   riskyWatchlistMst: '0312345679',
 } as const;
 
+export const DEMO_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+export const DEFAULT_SANDBOX_TTL_HOURS = 24;
+export const DEFAULT_MAX_ACTIVE_SANDBOXES = 200;
+
 export class DemoService {
   private readonly sandboxHits = new Map<string, number[]>();
   private readonly evaluateHits = new Map<string, number[]>();
+  private cleanupTimer?: NodeJS.Timeout;
 
   constructor(
     private readonly agent: ExpenseAgentPort,
     private readonly config: DemoConfigOptions,
     private readonly sandboxDeps?: DemoSandboxDeps,
   ) {}
+
+  startCleanupSchedule(): void {
+    if (process.env.NODE_ENV === 'test' || !this.sandboxDeps?.accounts.listDemoOrganizationIdsToClean) {
+      return;
+    }
+    this.stopCleanupSchedule();
+    this.cleanupTimer = setInterval(() => {
+      void this.cleanupExpiredSandboxes().catch(err => {
+        console.warn(
+          `[demo-cleanup] failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+    }, DEMO_CLEANUP_INTERVAL_MS);
+    this.cleanupTimer.unref?.();
+  }
+
+  stopCleanupSchedule(): void {
+    if (this.cleanupTimer) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = undefined;
+    }
+  }
+
+  async cleanupExpiredSandboxes(options?: {
+    ttlHours?: number;
+    maxActive?: number;
+    now?: Date;
+  }): Promise<{ removedOrgs: number; removedObjects: number; remainingOrgs: number }> {
+    const accounts = this.sandboxDeps?.accounts;
+    const repo = this.sandboxDeps?.repo;
+    if (!accounts?.listDemoOrganizationIdsToClean || !accounts?.deleteOrganizationsByIds) {
+      return { removedOrgs: 0, removedObjects: 0, remainingOrgs: 0 };
+    }
+    const ttlHours = options?.ttlHours ?? DEFAULT_SANDBOX_TTL_HOURS;
+    const maxActive = options?.maxActive ?? DEFAULT_MAX_ACTIVE_SANDBOXES;
+    const { removeOrgIds, remainingCount } = await accounts.listDemoOrganizationIdsToClean({
+      ttlHours,
+      maxActive,
+      now: options?.now,
+    });
+
+    if (removeOrgIds.length === 0) {
+      return { removedOrgs: 0, removedObjects: 0, remainingOrgs: remainingCount };
+    }
+
+    const storageObjects = repo?.listStorageObjectsByOrgIds
+      ? await repo.listStorageObjectsByOrgIds(removeOrgIds)
+      : [];
+
+    await accounts.deleteOrganizationsByIds(removeOrgIds);
+
+    let removedObjects = 0;
+    const storage = this.sandboxDeps?.storage;
+    if (storage?.deleteObject && storageObjects.length > 0) {
+      for (const obj of storageObjects) {
+        try {
+          await storage.deleteObject(obj.storageKey, obj.storageBackend);
+          removedObjects += 1;
+        } catch {
+          // Best-effort object deletion
+        }
+      }
+    }
+
+    console.log(
+      JSON.stringify({
+        event: 'demo_sandbox_cleanup',
+        ttlHours,
+        maxActive,
+        removedOrgs: removeOrgIds.length,
+        removedObjects,
+        remainingOrgs: remainingCount,
+      }),
+    );
+
+    return {
+      removedOrgs: removeOrgIds.length,
+      removedObjects,
+      remainingOrgs: remainingCount,
+    };
+  }
 
   getConfig(): { demoMode: boolean; accounts: DemoAccountDescriptor[] } {
     if (!this.config.demoMode) {

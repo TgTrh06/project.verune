@@ -1,7 +1,7 @@
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve, sep } from 'node:path';
 import { API_CONFIG, type ApiConfig } from '../../../platform/config/api-config';
 import { BusinessError } from '../../../shared/kernel/business-error';
@@ -221,6 +221,27 @@ export class HybridDocumentStorage implements DocumentStoragePort {
       return { exists: info.isFile(), byteSize: info.size };
     } catch {
       return { exists: false, byteSize: 0 };
+    }
+  }
+
+  async deleteObject(storageKey: string, storageBackend: 's3' | 'local'): Promise<void> {
+    if (storageBackend === 's3') {
+      if (!this.s3Client || !this.s3Bucket) return;
+      try {
+        await this.s3Client.send(
+          new DeleteObjectCommand({ Bucket: this.s3Bucket, Key: storageKey }),
+        );
+      } catch {
+        // Best-effort cleanup; ignore missing or transient deletion errors
+      }
+      return;
+    }
+
+    const filePath = this.resolveLocalPath(storageKey);
+    try {
+      await unlink(filePath);
+    } catch {
+      // Ignore ENOENT or already-deleted local file
     }
   }
 }

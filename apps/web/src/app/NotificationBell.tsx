@@ -198,31 +198,33 @@ export function NotificationBell({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={
-            unread > 0
-              ? bi(`Thông báo (${unread} chưa đọc)`, `Notifications (${unread} unread)`)
-              : bi('Thông báo', 'Notifications')
-          }
-          data-testid="notification-bell"
-          className="relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96]"
-        >
-          <span key={popKey} className={cn('inline-flex', popKey > 0 && 'bell-pop')}>
-            <Bell size={16} />
-          </span>
-          {unread > 0 && (
-            <span
-              aria-hidden="true"
-              data-testid="notification-unread-badge"
-              className="pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#d92d42] px-1 font-mono text-[10px] leading-none font-bold text-white shadow-xs ring-2 ring-background"
-            >
-              {unread > 99 ? '99+' : unread}
+      <div className="relative shrink-0">
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={
+              unread > 0
+                ? bi(`Thông báo (${unread} chưa đọc)`, `Notifications (${unread} unread)`)
+                : bi('Thông báo', 'Notifications')
+            }
+            data-testid="notification-bell"
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96]"
+          >
+            <span key={popKey} className={cn('inline-flex', popKey > 0 && 'bell-pop')}>
+              <Bell size={16} aria-hidden="true" />
             </span>
-          )}
-        </button>
-      </PopoverTrigger>
+          </button>
+        </PopoverTrigger>
+        {unread > 0 && (
+          <span
+            aria-hidden="true"
+            data-testid="notification-unread-badge"
+            className="pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#d92d42] px-1 font-mono text-[10px] leading-none font-bold text-white shadow-xs ring-2 ring-background"
+          >
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </div>
       <PopoverContent align="end" className="w-[min(360px,calc(100vw-24px))] p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <span className="text-[13.5px] font-semibold text-foreground">

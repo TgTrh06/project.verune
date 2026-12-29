@@ -118,11 +118,13 @@ export class ExpensesModule implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly queue: ExtractionQueueService,
     private readonly expenses: ExpensesService,
+    private readonly demo: DemoService,
     @Inject(IDENTITY_ACCESS) private readonly identity: IdentityAccess,
   ) {}
 
   onModuleInit(): void {
     this.queue.registerProcessor(payload => this.expenses.processExtractionJob(payload));
+    this.demo.startCleanupSchedule();
     this.resetSub = this.identity.passwordResetRequested.subscribe(event => {
       void this.expenses.notifyAdminsPasswordResetRequested(event);
     });
@@ -132,6 +134,7 @@ export class ExpensesModule implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
+    this.demo.stopCleanupSchedule();
     this.resetSub?.unsubscribe();
     this.auditSub?.unsubscribe();
   }

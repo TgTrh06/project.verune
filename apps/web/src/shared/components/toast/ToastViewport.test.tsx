@@ -117,8 +117,8 @@ describe('Toast notification store & perimeter countdown ToastViewport', () => {
     expect(html).toContain('animation-duration:3200ms');
     expect(html).toContain('animation-duration:7000ms');
     expect(html).toContain('animation-duration:30000ms');
-    // Ensure mobile bottom-nav offset isn't overridden at 640-767px by sm:bottom-4
+    // Ensure mobile bottom-nav offset isn't overridden at 640-767px by sm:bottom-4, and desktop uses top-right (P3-01)
     expect(html).not.toContain('sm:bottom-4');
-    expect(html).toContain('md:bottom-4');
+    expect(html).toContain('md:top-16 md:bottom-auto');
   });
 });

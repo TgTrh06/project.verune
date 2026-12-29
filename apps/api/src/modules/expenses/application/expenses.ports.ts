@@ -76,6 +76,7 @@ export interface DocumentStoragePort {
   }): Promise<StoredObject>;
   getObject(storageKey: string, storageBackend: 's3' | 'local'): Promise<Buffer>;
   headObject?(storageKey: string, storageBackend: 's3' | 'local'): Promise<StoredObjectHead>;
+  deleteObject?(storageKey: string, storageBackend: 's3' | 'local'): Promise<void>;
   presignPutObject(input: { storageKey: string; mimeType: string; expiresSec?: number }): PresignPutResult | null;
 }
 
@@ -88,6 +89,9 @@ export type ExistingHashesExclude =
 export interface ExpensesRepository {
   getOrganizationTaxCode(organizationId: string): Promise<string>;
   getOrganizationApprovalPolicy?(organizationId: string): Promise<ApprovalPolicy>;
+  listStorageObjectsByOrgIds?(
+    organizationIds: string[],
+  ): Promise<Array<{ storageKey: string; storageBackend: 's3' | 'local' }>>;
   nextSequenceCode?(organizationId: string, scope: string, prefix: string, padWidth?: number): Promise<string>;
 
   getVendor(organizationId: string, vendorId: string): Promise<VendorEntity | undefined>;
