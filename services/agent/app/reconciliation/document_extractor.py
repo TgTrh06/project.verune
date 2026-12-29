@@ -546,9 +546,10 @@ def _run_verify_and_repair_vlm(
         image_mime=image_mime,
         image_detail="high",
         tier="primary",
-        max_tokens=1500,
-        timeout_seconds=18.0 if (rescue_blur or force_vlm or image_base64) else 9.0,
-        budget_seconds=24.0 if (rescue_blur or force_vlm or image_base64) else 12.0,
+        reasoning_effort="low",
+        max_tokens=2600,
+        timeout_seconds=24.0 if (rescue_blur or force_vlm or image_base64) else 12.0,
+        budget_seconds=28.0 if (rescue_blur or force_vlm or image_base64) else 15.0,
     )
     if r1.model:
         meta["model"] = r1.model
@@ -598,8 +599,9 @@ def _run_verify_and_repair_vlm(
             extra_images=crop_images,
             image_detail="high",
             tier="repair",
-            max_tokens=1600,
-            timeout_seconds=22.0,
+            reasoning_effort="low",
+            max_tokens=3000,
+            timeout_seconds=24.0,
             budget_seconds=28.0,
         )
         meta["repairRounds"] = 2

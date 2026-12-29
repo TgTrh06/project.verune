@@ -161,8 +161,8 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
     const url = new URL('/internal/v1/reconciliation/extract', this.config.API_AGENT_SERVICE_URL);
     try {
       const timeoutMs = input.forceVlm
-        ? Math.max(this.config.API_AGENT_TIMEOUT_MS, 50_000)
-        : Math.max(this.config.API_AGENT_TIMEOUT_MS, 35_000);
+        ? Math.max(this.config.API_AGENT_TIMEOUT_MS, 75_000)
+        : Math.max(this.config.API_AGENT_TIMEOUT_MS, 55_000);
       const res = await fetch(url, {
         method: 'POST',
         headers: this.headers(),
