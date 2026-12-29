@@ -142,8 +142,9 @@ def test_blurry_image_triggers_enhanced_vlm_rescue_with_extended_budget():
     assert res.ocrFields.get("totalVnd") == 5500000
     assert mock_chat.call_count == 1
     kwargs = mock_chat.call_args.kwargs
-    assert kwargs.get("budget_seconds") == 24.0
-    assert kwargs.get("timeout_seconds") == 18.0
+    assert kwargs.get("budget_seconds") == 28.0
+    assert kwargs.get("timeout_seconds") == 24.0
+    assert kwargs.get("reasoning_effort") == "low"
     assert kwargs.get("image_detail") == "high"
     assert kwargs.get("tier") == "primary"
     assert kwargs.get("image_base64")

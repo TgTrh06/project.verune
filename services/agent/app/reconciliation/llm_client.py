@@ -236,6 +236,7 @@ class ReconciliationLlmClient:
         extra_images: list[tuple[str, str, str]] | None = None,
         image_detail: Literal["auto", "high", "low"] = "high",
         tier: Literal["primary", "repair"] = "primary",
+        reasoning_effort: Literal["low", "medium", "high"] | None = None,
         temperature: float = 0.05,
         max_tokens: int = 1200,
         json_mode: bool = False,
@@ -283,8 +284,8 @@ class ReconciliationLlmClient:
             {"role": "user", "content": user_content},
         ]
 
-        default_budget = 26.0 if has_images else self.total_budget_seconds
-        default_timeout = 18.0 if has_images else self.timeout_seconds
+        default_budget = 30.0 if has_images else self.total_budget_seconds
+        default_timeout = 24.0 if has_images else self.timeout_seconds
         total_budget = default_budget if budget_seconds is None else max(2.0, budget_seconds)
         per_req_timeout = default_timeout if timeout_seconds is None else max(2.0, timeout_seconds)
         deadline = time.monotonic() + total_budget
@@ -306,6 +307,8 @@ class ReconciliationLlmClient:
                 }
                 if json_mode:
                     payload["response_format"] = {"type": "json_object"}
+                if reasoning_effort and target.name == "beeknoee":
+                    payload["reasoning_effort"] = reasoning_effort
 
                 headers = {
                     "Authorization": f"Bearer {target.api_key}",
@@ -353,6 +356,7 @@ class ReconciliationLlmClient:
         extra_images: list[tuple[str, str, str]] | None = None,
         image_detail: Literal["auto", "high", "low"] = "high",
         tier: Literal["primary", "repair"] = "primary",
+        reasoning_effort: Literal["low", "medium", "high"] | None = None,
         temperature: float = 0.05,
         max_tokens: int = 1200,
         json_mode: bool = False,
@@ -369,6 +373,7 @@ class ReconciliationLlmClient:
             extra_images=extra_images,
             image_detail=image_detail,
             tier=tier,
+            reasoning_effort=reasoning_effort,
             temperature=temperature,
             max_tokens=max_tokens,
             json_mode=json_mode,
@@ -388,6 +393,7 @@ class ReconciliationLlmClient:
         extra_images: list[tuple[str, str, str]] | None = None,
         image_detail: Literal["auto", "high", "low"] = "high",
         tier: Literal["primary", "repair"] = "primary",
+        reasoning_effort: Literal["low", "medium", "high"] | None = None,
         temperature: float = 0.05,
         max_tokens: int = 1400,
         allow_live: bool = True,
@@ -402,6 +408,7 @@ class ReconciliationLlmClient:
             extra_images=extra_images,
             image_detail=image_detail,
             tier=tier,
+            reasoning_effort=reasoning_effort,
             temperature=temperature,
             max_tokens=max_tokens,
             json_mode=True,
