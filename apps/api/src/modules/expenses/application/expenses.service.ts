@@ -1079,6 +1079,116 @@ export class ExpensesService {
     return updated ? toJobRecord(updated) : toJobRecord(job);
   }
 
+  async rescanInvoice(
+    actor: ExpensesPrincipal,
+    expenseId: string,
+    invoiceId: string,
+    options?: { forceVlm?: boolean },
+  ) {
+    if (actor.role === 'vendor') throw new BusinessError('FORBIDDEN');
+    this.enforceRateLimit('rescan', actor.id, 20, 60_000);
+    const expense = await this.repo.getExpense(actor.organizationId, expenseId);
+    const invoice = await this.repo.getInvoice(actor.organizationId, expenseId, invoiceId);
+    if (!expense || !invoice) throw new BusinessError('NOT_FOUND');
+    if (expense.status === 'approved' || expense.status === 'cancelled') {
+      throw new BusinessError('STATE_CONFLICT');
+    }
+
+    const content = await this.storage.getObject(invoice.storageKey, invoice.storageBackend);
+    const docType = inferExpenseDocType(invoice.filename, invoice.mimeType);
+    const forceVlm = options?.forceVlm ?? true;
+    const extracted = await this.agent.extract({
+      filename: invoice.filename,
+      mimeType: invoice.mimeType,
+      docType,
+      content,
+      forceVlm,
+    });
+
+    const vendor = await this.repo.getVendor(actor.organizationId, expense.vendorId);
+    const buyerTaxCode = await this.repo.getOrganizationTaxCode(actor.organizationId);
+    const watchlistTaxCodes = await this.repo.listWatchlistTaxCodes(actor.organizationId);
+    const existing = await this.repo.listExistingHashesAndKeys(actor.organizationId, {
+      excludeInvoiceId: invoice.id,
+      excludeExpenseId: expense.id,
+    });
+    const policy = await this.getApprovalPolicy(actor.organizationId);
+
+    const match = await this.agent.match({
+      expected: {
+        code: expense.code,
+        expectedSubtotalVnd: expense.expectedSubtotalVnd,
+        expectedVatVnd: expense.expectedVatVnd,
+        expectedTotalVnd: expense.expectedTotalVnd,
+        vendorTaxCode: vendor?.taxCode ?? '',
+        buyerTaxCode,
+        currency: expense.currency,
+      },
+      extracted: {
+        ...extracted.fields,
+        discountVnd: extracted.discountVnd ?? 0,
+        feeVnd: extracted.feeVnd ?? 0,
+      },
+      tolerancePct: policy.tolerancePct,
+      toleranceVnd: policy.toleranceVnd,
+      runFraudShield: true,
+      sha256: invoice.sha256,
+      existingDocHashes: existing.hashes,
+      existingInvoiceKeys: existing.invoiceKeys,
+      hasDigitalSignature: extracted.hasDigitalSignature,
+      watchlistTaxCodes,
+    });
+
+    const updatedInvoice = await this.repo.updateInvoice(actor.organizationId, invoice.id, {
+      extractedFields: extracted.fields,
+      templateCode: extracted.templateCode ?? null,
+      taxAuthorityCode: extracted.taxAuthorityCode ?? null,
+      sellerBankAccount: extracted.sellerBankAccount ?? null,
+      sellerBankName: extracted.sellerBankName ?? null,
+      hasDigitalSignature: extracted.hasDigitalSignature,
+      signatureValid: extracted.signatureValid ?? null,
+      signatureDetails: extracted.signatureDetails ?? null,
+      lineItems: extracted.lineItems ?? [],
+      boundingBoxes: extracted.boundingBoxes ?? [],
+      fieldConfidences: extracted.fieldConfidences ?? {},
+      extractionProvider: extracted.provider,
+      matchStatus: match.matchStatus,
+      mismatchReasons: match.mismatchReasons,
+      fraudFindings: match.fraudFindings,
+    });
+
+    if (invoice.isActive) {
+      const nextStatus: ExpenseEntity['status'] =
+        match.fraudFindings.length > 0 || match.matchStatus === 'mismatch' ? 'mismatch' : 'matched';
+      await this.repo.updateExpense(actor.organizationId, expense.id, {
+        status: expense.status === 'proposed' ? 'proposed' : nextStatus,
+      });
+    }
+
+    await this.recordAudit(
+      actor,
+      'INVOICE_DEEP_RESCANNED',
+      'expense_invoice',
+      invoice.id,
+      {
+        expenseId: expense.id,
+        forceVlm,
+        provider: extracted.provider,
+        matchStatus: match.matchStatus,
+        fraudCount: match.fraudFindings.length,
+      },
+    );
+
+    const detail = await this.getExpenseDetail(actor, expenseId);
+    return {
+      ...detail,
+      rescannedInvoice: updatedInvoice ? toInvoiceRecord(updatedInvoice) : toInvoiceRecord(invoice),
+      warnings: extracted.warnings ?? [],
+      sellerName: extracted.sellerName ?? null,
+      buyerName: extracted.buyerName ?? null,
+    };
+  }
+
   async editInvoiceFields(
     actor: ExpensesPrincipal,
     expenseId: string,

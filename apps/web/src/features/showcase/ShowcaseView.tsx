@@ -49,7 +49,7 @@ import {
   useI18n,
 } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
-import { formatVnd, getRoleLabel } from '../../shared/lib/format';
+import { formatDateVi, formatVnd, getRoleLabel } from '../../shared/lib/format';
 import { SOFT_EASE } from '../../shared/lib/motion';
 
 const CATEGORY_META: Record<
@@ -138,6 +138,7 @@ export function ShowcaseView({
     cachedDemo?.samples[0]?.id ?? null,
   );
   const [runningId, setRunningId] = useState<string | null>(null);
+  const [deepScanning, setDeepScanning] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [result, setResult] = useState<DemoEvaluateResponse | null>(null);
   const labWorkbenchRef = useRef<HTMLDivElement | null>(null);
@@ -321,6 +322,37 @@ export function ShowcaseView({
     }
   };
 
+  const handleForceDeepScan = async () => {
+    if (deepScanning || runningId !== null) return;
+    setDeepScanning(true);
+    try {
+      const evaluated =
+        uploadedFile && selectedId === 'user-upload'
+          ? await expensesApi.evaluateDemoUpload(uploadedFile, { forceVlm: true })
+          : activeSample
+            ? await expensesApi.evaluateDemoSample(activeSample.id, { forceVlm: true })
+            : null;
+      if (evaluated) {
+        setResult(evaluated);
+        setScanNonce(n => n + 1);
+        onNotice?.(
+          bi(
+            'Đã hoàn tất Quét sâu AI Vision (bỏ qua cache & Smart-Skip).',
+            'Deep AI Vision Scan completed (cache & Smart-Skip bypassed).',
+          ),
+        );
+      }
+    } catch (err) {
+      onNotice?.(
+        err instanceof Error
+          ? err.message
+          : bi('Không thể quét sâu AI Vision lúc này.', 'Deep AI Vision scan failed.'),
+      );
+    } finally {
+      setDeepScanning(false);
+    }
+  };
+
   const go = (hash: string) => {
     if (onNavigate) onNavigate(hash);
     else location.hash = hash.startsWith('#') ? hash : `#${hash}`;
@@ -330,6 +362,7 @@ export function ShowcaseView({
 
   return (
     <div
+      data-theme="dark"
       className={cn(
         'relative min-h-dvh w-full overflow-x-hidden text-[#f4fafb]',
         !sharedStage && 'bg-[#061417]',
@@ -624,7 +657,7 @@ export function ShowcaseView({
               {loading ? (
                 <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-4">
                   {Array.from({ length: 4 }).map((_, idx) => (
-                    <div key={idx} className="skeleton-shimmer h-14 min-w-[205px] shrink-0 rounded-xl bg-white/[0.06] sm:min-w-0" />
+                    <div key={idx} className="skeleton-shimmer h-14 min-w-[205px] shrink-0 rounded-xl sm:min-w-0" />
                   ))}
                 </div>
               ) : (
@@ -754,7 +787,10 @@ export function ShowcaseView({
                 />
 
                 {/* Left (52%): Interactive Document Scan Viewer */}
-                <div className="dark relative z-10 min-w-0 rounded-2xl border border-white/10 bg-[#061317] p-3 text-foreground">
+                <div
+                  data-theme="dark"
+                  className="relative z-10 min-w-0 rounded-2xl border border-white/10 bg-[#061317] p-3 text-foreground"
+                >
                   {viewerFilename ? (
                     <DocumentScanViewer
                       darkSurface
@@ -763,6 +799,15 @@ export function ShowcaseView({
                       fileUrl={viewerUrl}
                       localFile={selectedId === 'user-upload' ? uploadedFile : null}
                       extractedFields={result?.extractedFields ?? null}
+                      sellerName={result?.sellerName ?? null}
+                      buyerName={result?.buyerName ?? null}
+                      sellerBankAccount={result?.sellerBankAccount ?? null}
+                      sellerBankName={result?.sellerBankName ?? null}
+                      discountVnd={result?.discountVnd ?? 0}
+                      feeVnd={result?.feeVnd ?? 0}
+                      warnings={result?.warnings ?? []}
+                      onForceDeepScan={() => void handleForceDeepScan()}
+                      deepScanning={deepScanning}
                       templateCode={result?.templateCode}
                       taxAuthorityCode={result?.taxAuthorityCode}
                       vendorName={activeSample ? getDemoSampleCopy(activeSample, locale).title : undefined}
@@ -844,7 +889,7 @@ export function ShowcaseView({
                         </div>
                         <div className="grid gap-2.5 sm:grid-cols-2">
                           {Array.from({ length: 8 }).map((_, i) => (
-                            <div key={i} className="skeleton-shimmer h-14 rounded-xl bg-white/[0.06]" />
+                            <div key={i} className="skeleton-shimmer h-14 rounded-xl" />
                           ))}
                         </div>
                       </m.div>
@@ -892,7 +937,7 @@ export function ShowcaseView({
                           {[
                             { key: 'invoiceNumber', label: bi('Số hóa đơn', 'Invoice No.'), value: result.extractedFields.invoiceNumber || '—' },
                             { key: 'invoiceSeries', label: bi('Ký hiệu hóa đơn', 'Series'), value: result.extractedFields.invoiceSeries || '—' },
-                            { key: 'issueDate', label: bi('Ngày lập', 'Issue Date'), value: result.extractedFields.issueDate || '—' },
+                            { key: 'issueDate', label: bi('Ngày lập', 'Issue Date'), value: result.extractedFields.issueDate ? formatDateVi(result.extractedFields.issueDate, locale) : '—' },
                             { key: 'sellerTaxCode', label: bi('MST bên bán', 'Seller Tax ID'), value: result.extractedFields.sellerTaxCode || '—' },
                             { key: 'buyerTaxCode', label: bi('MST bên mua', 'Buyer Tax ID'), value: result.extractedFields.buyerTaxCode || '—' },
                             { key: 'subtotalVnd', label: bi('Tiền trước thuế', 'Subtotal'), value: formatVnd(result.extractedFields.subtotalVnd, locale) },

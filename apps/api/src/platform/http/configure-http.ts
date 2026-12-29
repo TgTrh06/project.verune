@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import helmet from 'helmet';
 import type { ApiConfig } from '../config/api-config';
 import { ApiErrorFilter, safeError } from './api-error.filter';
+import { sharedApiMetrics } from '../metrics/metrics.service';
 
 export function configureHttp(app: NestExpressApplication, config: ApiConfig): void {
   app.disable('x-powered-by');
@@ -22,10 +23,19 @@ export function configureHttp(app: NestExpressApplication, config: ApiConfig): v
     }),
   );
 
-  app.use((_request: Request, response: Response, next: NextFunction) => {
+  app.use((request: Request, response: Response, next: NextFunction) => {
     // Generate at the server boundary, so untrusted input never reaches logs.
+    const started = performance.now();
     response.setHeader('X-Request-ID', randomUUID());
     response.setHeader('Cache-Control', 'no-store');
+    response.on('finish', () => {
+      sharedApiMetrics.recordRequest(
+        request.method,
+        request.originalUrl || request.url || '/',
+        response.statusCode,
+        performance.now() - started,
+      );
+    });
     next();
   });
 

@@ -145,6 +145,9 @@ export function ExpenseDetailPage({
   // Clarification thread
   const [commentBody, setCommentBody] = useState('');
   const [postingComment, setPostingComment] = useState(false);
+  const [deepScanning, setDeepScanning] = useState(false);
+  const [rescanWarnings, setRescanWarnings] = useState<string[] | undefined>(undefined);
+  const [scanNonce, setScanNonce] = useState(0);
 
   // Interactive Scan Viewer + 2-way SVG Bezier connectors
   const workbenchRef = useRef<HTMLDivElement | null>(null);
@@ -501,6 +504,29 @@ export function ExpenseDetailPage({
       onNotice((err as Error).message || bi('Không thể hủy khoản chi phí.', 'Failed to cancel expense.'));
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleForceDeepScan = async () => {
+    if (!detail || !displayInvoice || deepScanning || session.role === 'vendor' || locked) return;
+    setDeepScanning(true);
+    try {
+      const updated = await expensesApi.rescanInvoice(detail.expense.id, displayInvoice.id, { forceVlm: true });
+      invalidateViewCache(cacheOwner);
+      setDetail(updated);
+      setDraft(buildDraft(updated.activeInvoice));
+      setRescanWarnings(updated.warnings);
+      setScanNonce(n => n + 1);
+      onNotice(
+        bi(
+          'Đã hoàn tất Quét sâu AI Vision (2 vòng Verify-and-Repair) và cập nhật lại dữ liệu đối chiếu.',
+          'Deep AI Vision Scan (2-round Verify-and-Repair) completed and updated matching data.',
+        ),
+      );
+    } catch (err) {
+      onNotice((err as Error).message || bi('Không thể thực hiện quét sâu AI Vision.', 'Deep AI Vision scan failed.'));
+    } finally {
+      setDeepScanning(false);
     }
   };
 
@@ -913,6 +939,7 @@ export function ExpenseDetailPage({
                   <InvoiceDocumentViewer
                     expenseId={expense.id}
                     invoice={displayInvoice}
+                    liveFields={viewingHistorical ? null : draft}
                     vendorName={expense.vendorName}
                     organizationName={session.organizationName}
                     activeField={activeField}
@@ -924,6 +951,14 @@ export function ExpenseDetailPage({
                     onToggleOverlays={() => setShowScanOverlays(v => !v)}
                     registerDocAnchor={registerDocAnchor}
                     onViewportChange={bumpViewportRev}
+                    scanNonce={scanNonce}
+                    extraWarnings={rescanWarnings}
+                    deepScanning={deepScanning}
+                    onForceDeepScan={
+                      session.role !== 'vendor' && !locked && !viewingHistorical
+                        ? () => void handleForceDeepScan()
+                        : undefined
+                    }
                   />
                 ) : (
               <div className="my-auto py-2">

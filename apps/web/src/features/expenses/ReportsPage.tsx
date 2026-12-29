@@ -43,7 +43,7 @@ import {
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
-import { formatCompactVnd, formatVnd } from '../../shared/lib/format';
+import { formatCompactVnd, formatDateVi, formatVnd } from '../../shared/lib/format';
 import { VIEW_TRANSITION } from '../../shared/lib/motion';
 import { getExpenseStatusMeta } from './expenseStatus';
 
@@ -491,7 +491,7 @@ export function ReportsPage({
                               </div>
                             </TableCell>
                             <TableCell className="whitespace-nowrap font-mono text-[13px] text-muted-foreground tabular-nums">
-                              {row.issueDate}
+                              {formatDateVi(row.issueDate, locale)}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">
                               {formatVnd(row.subtotalVnd, locale)}

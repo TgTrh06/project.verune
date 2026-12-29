@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: verune-core-api
+    metrics_path: /metrics
+    static_configs:
+      # Local dev target (replace with api-production-f39495da.up.railway.app & scheme: https for Cloud)
+      - targets: ["host.docker.internal:3000"]
+        labels:
+          service: "core-api"
+          env: "local"
+
+  - job_name: verune-ai-agent
+    metrics_path: /metrics
+    static_configs:
+      # Local dev target (replace with agent public domain & scheme: https if exposed)
+      - targets: ["host.docker.internal:8090"]
+        labels:
+          service: "invoice-agent"
+          env: "local"

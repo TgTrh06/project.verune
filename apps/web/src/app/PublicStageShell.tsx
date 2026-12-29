@@ -95,6 +95,7 @@ export function PublicStageShell({
     <div
       data-testid="public-stage-shell"
       data-stage-view={view}
+      data-theme="dark"
       className="relative min-h-dvh w-full overflow-x-hidden bg-[#061417] text-[#f4fafb]"
     >
       {/* Persistent Continuous Crisp Ocean Teal Stage Backdrop with Smooth Spatial Parallax */}

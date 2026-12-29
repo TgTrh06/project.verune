@@ -108,6 +108,7 @@ class ExtractDocumentRequest(BaseModel):
     mimeType: str = "application/octet-stream"
     docType: DocType
     contentBase64: str
+    forceVlm: bool = False
 
 
 class ExtractDocumentResponse(BaseModel):

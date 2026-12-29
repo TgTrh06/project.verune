@@ -59,29 +59,44 @@ export function formatPct(ratio: number | null | undefined): string {
   return `${Math.round(ratio * 1000) / 10}%`;
 }
 
-export function formatDateTimeVi(iso: string | null | undefined, locale?: AppLocale): string {
-  if (!iso) return '—';
-  const active = locale ?? getLocale();
-  try {
-    return new Intl.DateTimeFormat(active === 'en' ? 'en-US' : 'vi-VN', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
 }
 
-export function formatDateVi(iso: string | null | undefined, locale?: AppLocale): string {
-  if (!iso) return '—';
-  const active = locale ?? getLocale();
-  try {
-    return new Intl.DateTimeFormat(active === 'en' ? 'en-US' : 'vi-VN', {
-      dateStyle: 'short',
-    }).format(new Date(iso));
-  } catch {
-    return iso;
+function parseDateParts(iso: string): { dd: string; mm: string; yyyy: string; hh?: string; min?: string } | null {
+  const trimmed = iso.trim();
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (dateOnly) {
+    return { yyyy: dateOnly[1], mm: dateOnly[2], dd: dateOnly[3] };
   }
+  const dt = new Date(trimmed);
+  if (Number.isNaN(dt.getTime())) return null;
+  return {
+    dd: pad2(dt.getDate()),
+    mm: pad2(dt.getMonth() + 1),
+    yyyy: String(dt.getFullYear()),
+    hh: pad2(dt.getHours()),
+    min: pad2(dt.getMinutes()),
+  };
+}
+
+/** Always formats as `HH:mm · dd/mm/yyyy` across both VI and EN locales. */
+export function formatDateTimeVi(iso: string | null | undefined, _locale?: AppLocale): string {
+  if (!iso) return '—';
+  const parts = parseDateParts(iso);
+  if (!parts) return iso;
+  if (parts.hh !== undefined && parts.min !== undefined) {
+    return `${parts.hh}:${parts.min} · ${parts.dd}/${parts.mm}/${parts.yyyy}`;
+  }
+  return `${parts.dd}/${parts.mm}/${parts.yyyy}`;
+}
+
+/** Always formats as `dd/mm/yyyy` across both VI and EN locales. */
+export function formatDateVi(iso: string | null | undefined, _locale?: AppLocale): string {
+  if (!iso) return '—';
+  const parts = parseDateParts(iso);
+  if (!parts) return iso;
+  return `${parts.dd}/${parts.mm}/${parts.yyyy}`;
 }
 
 export const ROLE_LABELS: Record<AccountRole, string> = {

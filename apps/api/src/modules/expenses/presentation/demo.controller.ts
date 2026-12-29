@@ -57,7 +57,11 @@ export class DemoController {
   @Post('samples/:sampleId/evaluate')
   @HttpCode(200)
   async evaluateSample(@Param('sampleId') sampleId: string, @Req() req: Request) {
-    return this.demo.evaluateSample(sampleId, req.ip ?? 'unknown');
+    const forceVlm =
+      req.query?.forceVlm === 'true' ||
+      (req.body as { forceVlm?: unknown } | undefined)?.forceVlm === true ||
+      (req.body as { forceVlm?: unknown } | undefined)?.forceVlm === 'true';
+    return this.demo.evaluateSample(sampleId, req.ip ?? 'unknown', { forceVlm });
   }
 
   @Public()
@@ -71,6 +75,10 @@ export class DemoController {
   )
   async evaluateUpload(@Req() req: Request, @UploadedFile() file?: Express.Multer.File) {
     if (!file) throw new BadRequestException();
-    return this.demo.evaluateUpload(file, req.ip ?? 'unknown');
+    const forceVlm =
+      req.query?.forceVlm === 'true' ||
+      (req.body as { forceVlm?: unknown } | undefined)?.forceVlm === true ||
+      (req.body as { forceVlm?: unknown } | undefined)?.forceVlm === 'true';
+    return this.demo.evaluateUpload(file, req.ip ?? 'unknown', { forceVlm });
   }
 }

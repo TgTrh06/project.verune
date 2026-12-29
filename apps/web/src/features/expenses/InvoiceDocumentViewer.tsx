@@ -1,4 +1,4 @@
-import type { ExpenseInvoiceRecord } from '@verune/contracts';
+import type { ExpenseInvoiceRecord, InvoiceExtractedFields } from '@verune/contracts';
 import { expensesApi } from '../../shared/api/expenses';
 import {
   DocumentScanViewer,
@@ -8,6 +8,7 @@ import {
 export function InvoiceDocumentViewer({
   expenseId,
   invoice,
+  liveFields,
   vendorName,
   organizationName,
   activeField,
@@ -20,9 +21,13 @@ export function InvoiceDocumentViewer({
   registerDocAnchor,
   onViewportChange,
   scanNonce,
+  onForceDeepScan,
+  deepScanning = false,
+  extraWarnings,
 }: {
   expenseId: string;
   invoice: ExpenseInvoiceRecord;
+  liveFields?: Partial<InvoiceExtractedFields> | null;
   vendorName?: string;
   organizationName: string;
   activeField?: string | null;
@@ -35,11 +40,16 @@ export function InvoiceDocumentViewer({
   registerDocAnchor?: (fieldKey: string, el: HTMLElement | null) => void;
   onViewportChange?: () => void;
   scanNonce?: number;
+  onForceDeepScan?: () => void;
+  deepScanning?: boolean;
+  extraWarnings?: string[];
 }) {
   const fileUrl = expensesApi.invoiceFileUrl(expenseId, invoice.id);
-  const effectiveFields = invoice.editedFields
-    ? { ...(invoice.extractedFields ?? {}), ...invoice.editedFields }
-    : invoice.extractedFields;
+  const effectiveFields = liveFields
+    ? { ...(invoice.extractedFields ?? {}), ...(invoice.editedFields ?? {}), ...liveFields }
+    : invoice.editedFields
+      ? { ...(invoice.extractedFields ?? {}), ...invoice.editedFields }
+      : invoice.extractedFields;
 
   return (
     <DocumentScanViewer
@@ -49,6 +59,13 @@ export function InvoiceDocumentViewer({
       loadArrayBuffer={() => expensesApi.fetchInvoiceBuffer(expenseId, invoice.id)}
       loadText={() => expensesApi.fetchInvoiceText(expenseId, invoice.id)}
       extractedFields={effectiveFields}
+      sellerName={invoice.sellerName ?? null}
+      buyerName={invoice.buyerName ?? null}
+      discountVnd={invoice.discountVnd ?? 0}
+      feeVnd={invoice.feeVnd ?? 0}
+      warnings={extraWarnings ?? invoice.warnings ?? []}
+      onForceDeepScan={onForceDeepScan}
+      deepScanning={deepScanning}
       templateCode={invoice.templateCode}
       taxAuthorityCode={invoice.taxAuthorityCode}
       sellerBankAccount={invoice.sellerBankAccount}

@@ -203,16 +203,38 @@ export const expensesApi = {
   listDemoSamples: (signal?: AbortSignal) =>
     request<{ samples: DemoSampleDescriptor[] }>('/demo/samples', { signal }),
   downloadDemoSampleUrl: (sampleId: string) => `${apiUrl}/demo/samples/${encodeURIComponent(sampleId)}/download`,
-  evaluateDemoSample: (sampleId: string) =>
-    request<DemoEvaluateResponse>(`/demo/samples/${encodeURIComponent(sampleId)}/evaluate`, { method: 'POST' }),
-  evaluateDemoUpload: (file: File) => {
+  evaluateDemoSample: (sampleId: string, options?: { forceVlm?: boolean }) =>
+    request<DemoEvaluateResponse>(
+      options?.forceVlm
+        ? `/demo/samples/${encodeURIComponent(sampleId)}/evaluate?forceVlm=true`
+        : `/demo/samples/${encodeURIComponent(sampleId)}/evaluate`,
+      { method: 'POST' },
+    ),
+  evaluateDemoUpload: (file: File, options?: { forceVlm?: boolean }) => {
     const form = new FormData();
     form.append('file', file);
-    return request<DemoEvaluateResponse>('/demo/evaluate-upload', {
-      method: 'POST',
-      body: form,
-    });
+    if (options?.forceVlm) form.append('forceVlm', 'true');
+    return request<DemoEvaluateResponse>(
+      options?.forceVlm ? '/demo/evaluate-upload?forceVlm=true' : '/demo/evaluate-upload',
+      {
+        method: 'POST',
+        body: form,
+      },
+    );
   },
+  rescanInvoice: (expenseId: string, invoiceId: string, options?: { forceVlm?: boolean }) =>
+    mutation<
+      ExpenseDetailResponse & {
+        rescannedInvoice: ExpenseInvoiceRecord;
+        warnings?: string[];
+        sellerName?: string | null;
+        buyerName?: string | null;
+      }
+    >(
+      `/expenses/${encodeURIComponent(expenseId)}/invoices/${encodeURIComponent(invoiceId)}/rescan`,
+      'POST',
+      { forceVlm: options?.forceVlm ?? true },
+    ),
 
   getAdminAgentMonitor: (signal?: AbortSignal) =>
     request<AgentMonitorMetrics>('/admin/agent/monitor', { signal }),

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from './platform/config/config.module';
 import { HealthModule } from './platform/health/health.module';
+import { MetricsModule } from './platform/metrics/metrics.module';
 import { OpenApiModule } from './platform/openapi/openapi.module';
 import { SecurityModule } from './platform/security/security.module';
 import { IdentityModule } from './modules/identity/identity.module';
@@ -12,6 +13,7 @@ import { ExpensesModule } from './modules/expenses/expenses.module';
     ConfigModule,
     SecurityModule,
     HealthModule,
+    MetricsModule,
     OpenApiModule,
     IdentityModule,
     PreferencesModule,

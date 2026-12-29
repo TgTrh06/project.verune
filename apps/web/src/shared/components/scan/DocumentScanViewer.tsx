@@ -13,6 +13,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileCheck2,
   FileText,
   Loader2,
   Maximize2,
@@ -20,20 +21,23 @@ import {
   ScanLine,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { cn } from '../../lib/cn';
-import { formatVnd } from '../../lib/format';
+import { formatDateVi, formatVnd } from '../../lib/format';
 import { Badge, Button, CopyButton, Dialog } from '../ui';
 import {
+  SCAN_CORE_FIELDS,
   SCAN_FIELD_LABEL_MAP,
   SCAN_TONE_COLORS,
   selectDisplayBoxes,
   transformNormalizedBox,
   type ScanFieldTone,
 } from './scanFieldConfig';
+import { StandardizedInvoiceView } from './StandardizedInvoiceView';
 
 export interface DocumentScanViewerProps {
   filename: string;
@@ -46,8 +50,15 @@ export interface DocumentScanViewerProps {
   loadText?: () => Promise<string>;
   /** Direct local File blob URL (for #demo ephemeral drag-and-drop previews) */
   localFile?: File | null;
-  /** Extracted metadata for structured Decree 123 XML view */
+  /** Extracted metadata for structured Decree 123 XML / Reconstructed view */
   extractedFields?: Partial<InvoiceExtractedFields> | null;
+  sellerName?: string | null;
+  buyerName?: string | null;
+  discountVnd?: number;
+  feeVnd?: number;
+  warnings?: string[];
+  onForceDeepScan?: () => void;
+  deepScanning?: boolean;
   templateCode?: string | null;
   taxAuthorityCode?: string | null;
   sellerBankAccount?: string | null;
@@ -576,8 +587,18 @@ function PdfScanViewer({
           onScroll={() => onViewportChange?.()}
         >
           {loading && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-background/65 backdrop-blur-[1px]">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <div
+              className={cn(
+                'absolute inset-0 z-30 flex items-center justify-center backdrop-blur-[1px]',
+                darkSurface ? 'bg-[#040f12]/82' : 'bg-background/70',
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-flex items-center gap-2 text-xs font-medium',
+                  darkSurface ? 'text-[#c4dce0]' : 'text-muted-foreground',
+                )}
+              >
                 <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
                 <span>{bi('Đang kết xuất PDF…', 'Rendering PDF…')}</span>
               </span>
@@ -983,7 +1004,10 @@ function XmlScanViewer({
         </div>
       ) : (
         <div
-          className="relative space-y-4 overflow-hidden rounded-xl border border-border bg-background p-4 text-xs shadow-xs"
+          className={cn(
+            'relative space-y-4 overflow-hidden rounded-xl border p-4 text-xs shadow-xs',
+            darkSurface ? 'border-white/14 bg-[#07161a] text-[#eef6f8]' : 'border-border bg-background',
+          )}
           onScroll={() => onViewportChange?.()}
         >
           {sweepKey > 0 && <LaserSweepOverlay key={sweepKey} active />}
@@ -1023,7 +1047,7 @@ function XmlScanViewer({
                 <span>{bi('Ngày lập:', 'Issue Date:')}</span>
                 <XmlScanAnchor
                   fieldKey="issueDate"
-                  value={ext.issueDate || '—'}
+                  value={ext.issueDate ? formatDateVi(ext.issueDate, locale) : '—'}
                   tone={fieldTones?.issueDate}
                   activeField={activeField}
                   onHoverField={onHoverField}
@@ -1054,7 +1078,7 @@ function XmlScanViewer({
 
           {/* Seller / Buyer Grid */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-border/75 bg-muted/25 p-2.5">
+            <div className={cn('rounded-lg border p-2.5', darkSurface ? 'border-white/12 bg-white/[0.03]' : 'border-border/75 bg-muted/25')}>
               <div className="text-[11px] font-semibold text-muted-foreground uppercase">
                 {bi('Đơn vị bán hàng (NBan)', 'Seller (NBan)')}
               </div>
@@ -1079,7 +1103,7 @@ function XmlScanViewer({
                 </div>
               )}
             </div>
-            <div className="rounded-lg border border-border/75 bg-muted/25 p-2.5">
+            <div className={cn('rounded-lg border p-2.5', darkSurface ? 'border-white/12 bg-white/[0.03]' : 'border-border/75 bg-muted/25')}>
               <div className="text-[11px] font-semibold text-muted-foreground uppercase">
                 {bi('Đơn vị mua hàng (NMua)', 'Buyer (NMua)')}
               </div>
@@ -1233,6 +1257,181 @@ function XmlScanViewer({
   );
 }
 
+function RasterWithReconstructionTabs(
+  props: DocumentScanViewerProps & { viewerKind: 'pdf' | 'image' },
+) {
+  const { bi } = useI18n();
+  const [viewTab, setViewTab] = useState<'original' | 'standardized'>('original');
+  const darkSurface = Boolean(props.darkSurface);
+  const ext = props.extractedFields ?? {};
+  const confs = props.fieldConfidences ?? {};
+  const warnings = props.warnings ?? [];
+
+  const hasLowConfOrMissing = useMemo(() => {
+    const lowConf = SCAN_CORE_FIELDS.some(f => {
+      const c = confs[f.key];
+      return typeof c === 'number' && c < 0.85;
+    });
+    const missingAny = SCAN_CORE_FIELDS.some(f => {
+      const v = ext[f.key as keyof InvoiceExtractedFields];
+      if (f.key === 'subtotalVnd' || f.key === 'totalVnd') return !(typeof v === 'number' && v > 0);
+      if (f.key === 'vatAmountVnd') return typeof v !== 'number';
+      return !String(v ?? '').trim();
+    });
+    const noisyWarning = warnings.some(w => /BLUR|DESKEW|ILLUMINATION|TESSERACT/i.test(w));
+    return Boolean(props.extractedFields) && (lowConf || missingAny || noisyWarning);
+  }, [confs, ext, props.extractedFields, warnings]);
+
+  const switchTab = (next: 'original' | 'standardized') => {
+    setViewTab(next);
+    window.setTimeout(() => props.onViewportChange?.(), 60);
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5" data-testid="document-scan-tabs-wrapper">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs',
+          darkSurface
+            ? 'border-white/14 bg-white/[0.04] text-[#d7edf0]'
+            : 'border-border bg-muted/35 text-foreground',
+        )}
+      >
+        <div
+          role="tablist"
+          className={cn(
+            'inline-flex rounded-md border p-0.5',
+            darkSurface ? 'border-white/15 bg-[#061417]' : 'border-border bg-background',
+          )}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewTab === 'original'}
+            data-testid="tab-scan-original"
+            onClick={() => switchTab('original')}
+            className={cn(
+              'inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-[11.5px] font-medium transition-colors',
+              viewTab === 'original'
+                ? 'bg-primary text-primary-foreground'
+                : darkSurface
+                  ? 'text-[#b5d0d5] hover:text-white'
+                  : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <FileText className="size-3.5" aria-hidden="true" />
+            <span>
+              {props.viewerKind === 'pdf'
+                ? bi('Bản gốc (PDF + BBox)', 'Original (PDF + BBox)')
+                : bi('Bản gốc (Ảnh + BBox)', 'Original (Image + BBox)')}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewTab === 'standardized'}
+            data-testid="tab-scan-standardized"
+            onClick={() => switchTab('standardized')}
+            className={cn(
+              'inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-[11.5px] font-medium transition-colors',
+              viewTab === 'standardized'
+                ? 'bg-primary text-primary-foreground'
+                : darkSurface
+                  ? 'text-[#b5d0d5] hover:text-white'
+                  : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <FileCheck2 className="size-3.5" aria-hidden="true" />
+            <span>{bi('Bản tái lập NĐ123', 'Reconstructed NĐ123')}</span>
+          </button>
+        </div>
+
+        {props.onForceDeepScan && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={props.deepScanning}
+            data-testid="force-deep-scan-btn"
+            onClick={props.onForceDeepScan}
+            className={cn(
+              'h-7 gap-1.5 px-2.5 text-[11.5px]',
+              darkSurface &&
+                'border-[#2ec4d6]/45 bg-[#2ec4d6]/12 text-[#9ceef7] hover:bg-[#2ec4d6]/24 hover:text-white',
+            )}
+          >
+            {props.deepScanning ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="size-3.5" aria-hidden="true" />
+            )}
+            <span>
+              {props.deepScanning
+                ? bi('Đang quét AI Vision…', 'Deep scanning…')
+                : bi('Quét sâu AI Vision', 'Deep AI Vision Scan')}
+            </span>
+          </Button>
+        )}
+      </div>
+
+      {viewTab === 'original' && hasLowConfOrMissing && (
+        <div
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-[11.5px]',
+            darkSurface
+              ? 'border-[#2ec4d6]/30 bg-[#0c2b30]/75 text-[#c8edf2]'
+              : 'border-primary/25 bg-primary/8 text-foreground',
+          )}
+        >
+          <span>
+            {bi(
+              'Ảnh scan có vùng mờ/nghiêng hoặc độ tin cậy < 85%. Xem bản tái lập chuẩn NĐ123 để đối chiếu dễ hơn.',
+              'Blurry/low-confidence regions detected (< 85%). Switch to Reconstructed NĐ123 view for clearer review.',
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => switchTab('standardized')}
+            className="cursor-pointer font-semibold text-primary underline underline-offset-2 hover:opacity-80"
+          >
+            {bi('Mở bản tái lập', 'Open Reconstructed')}
+          </button>
+        </div>
+      )}
+
+      {viewTab === 'standardized' ? (
+        <StandardizedInvoiceView
+          filename={props.filename}
+          extractedFields={props.extractedFields}
+          sellerName={props.sellerName}
+          buyerName={props.buyerName}
+          vendorName={props.vendorName}
+          organizationName={props.organizationName}
+          templateCode={props.templateCode}
+          taxAuthorityCode={props.taxAuthorityCode}
+          sellerBankAccount={props.sellerBankAccount}
+          sellerBankName={props.sellerBankName}
+          discountVnd={props.discountVnd}
+          feeVnd={props.feeVnd}
+          lineItems={props.lineItems}
+          fieldConfidences={props.fieldConfidences}
+          fieldTones={props.fieldTones}
+          activeField={props.activeField}
+          onHoverField={props.onHoverField}
+          onSelectField={props.onSelectField}
+          registerDocAnchor={props.registerDocAnchor}
+          onSwitchToOriginal={() => switchTab('original')}
+          darkSurface={darkSurface}
+        />
+      ) : props.viewerKind === 'pdf' ? (
+        <PdfScanViewer {...props} />
+      ) : (
+        <ImageScanViewer {...props} />
+      )}
+    </div>
+  );
+}
+
 export function DocumentScanViewer(props: DocumentScanViewerProps) {
   const { bi } = useI18n();
   const mime = props.mimeType.toLowerCase();
@@ -1242,10 +1441,10 @@ export function DocumentScanViewer(props: DocumentScanViewerProps) {
     return <XmlScanViewer {...props} />;
   }
   if (mime.includes('pdf') || lowerName.endsWith('.pdf')) {
-    return <PdfScanViewer {...props} />;
+    return <RasterWithReconstructionTabs {...props} viewerKind="pdf" />;
   }
   if (mime.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(lowerName)) {
-    return <ImageScanViewer {...props} />;
+    return <RasterWithReconstructionTabs {...props} viewerKind="image" />;
   }
 
   return (

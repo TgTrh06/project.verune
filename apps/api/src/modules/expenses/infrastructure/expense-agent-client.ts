@@ -156,9 +156,13 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
     mimeType: string;
     docType: 'invoice_xml' | 'invoice_pdf' | 'invoice_image';
     content: Buffer;
+    forceVlm?: boolean;
   }): Promise<ExpenseExtractResult> {
     const url = new URL('/internal/v1/reconciliation/extract', this.config.API_AGENT_SERVICE_URL);
     try {
+      const timeoutMs = input.forceVlm
+        ? Math.max(this.config.API_AGENT_TIMEOUT_MS, 50_000)
+        : Math.max(this.config.API_AGENT_TIMEOUT_MS, 35_000);
       const res = await fetch(url, {
         method: 'POST',
         headers: this.headers(),
@@ -167,8 +171,9 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
           mimeType: input.mimeType,
           docType: input.docType,
           contentBase64: input.content.toString('base64'),
+          forceVlm: Boolean(input.forceVlm),
         }),
-        signal: AbortSignal.timeout(this.config.API_AGENT_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) throw new Error(`Agent extract HTTP ${res.status}`);
       const data = (await res.json()) as {
@@ -179,6 +184,7 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         boundingBoxes?: OcrBoundingBox[];
         fieldConfidences?: Record<string, number>;
         signatureDetails?: InvoiceSignatureDetails | null;
+        warnings?: string[];
       };
       const xml = data.xmlParsedFields ?? null;
       const merged = { ...(xml ?? {}), ...(data.ocrFields ?? {}) };
@@ -195,6 +201,9 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
 
       return {
         provider: data.extractionProvider ?? 'agent-service',
+        sellerName: merged.sellerName ? String(merged.sellerName) : null,
+        buyerName: merged.buyerName ? String(merged.buyerName) : null,
+        warnings: Array.isArray(data.warnings) ? data.warnings.map(String) : [],
         hasDigitalSignature,
         signatureValid,
         signatureDetails: data.signatureDetails ?? (xml

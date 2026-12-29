@@ -905,7 +905,11 @@ export class DemoService {
     return file;
   }
 
-  async evaluateSample(sampleId: string, clientIp = 'unknown'): Promise<DemoEvaluateResponse> {
+  async evaluateSample(
+    sampleId: string,
+    clientIp = 'unknown',
+    options?: { forceVlm?: boolean },
+  ): Promise<DemoEvaluateResponse> {
     this.enforceEvaluateRateLimit(clientIp);
     const samples = await this.agent.listDemoSamples();
     const sample = samples.find(item => item.id === sampleId);
@@ -919,6 +923,7 @@ export class DemoService {
       mimeType: file.mimeType,
       docType,
       content: file.content,
+      forceVlm: Boolean(options?.forceVlm),
     });
     const match = await this.agent.match({
       expected: {
@@ -944,6 +949,13 @@ export class DemoService {
       sample,
       extractionProvider: extracted.provider,
       extractedFields: extracted.fields,
+      sellerName: extracted.sellerName ?? null,
+      buyerName: extracted.buyerName ?? null,
+      sellerBankAccount: extracted.sellerBankAccount ?? null,
+      sellerBankName: extracted.sellerBankName ?? null,
+      discountVnd: extracted.discountVnd ?? 0,
+      feeVnd: extracted.feeVnd ?? 0,
+      warnings: extracted.warnings ?? [],
       templateCode: extracted.templateCode ?? null,
       taxAuthorityCode: extracted.taxAuthorityCode ?? null,
       hasDigitalSignature: extracted.hasDigitalSignature,
@@ -963,6 +975,7 @@ export class DemoService {
   async evaluateUpload(
     file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
     clientIp = 'unknown',
+    options?: { forceVlm?: boolean },
   ): Promise<DemoEvaluateResponse> {
     this.enforceEvaluateRateLimit(clientIp);
     const safeMime = inferAllowedExpenseMimeType(file.originalname, file.mimetype);
@@ -988,6 +1001,7 @@ export class DemoService {
       mimeType: safeMime,
       docType,
       content: file.buffer,
+      forceVlm: Boolean(options?.forceVlm),
     });
 
     const ext = extracted.fields;
@@ -1034,6 +1048,13 @@ export class DemoService {
       sample: syntheticSample,
       extractionProvider: extracted.provider,
       extractedFields: ext,
+      sellerName: extracted.sellerName ?? null,
+      buyerName: extracted.buyerName ?? null,
+      sellerBankAccount: extracted.sellerBankAccount ?? null,
+      sellerBankName: extracted.sellerBankName ?? null,
+      discountVnd: extracted.discountVnd ?? 0,
+      feeVnd: extracted.feeVnd ?? 0,
+      warnings: extracted.warnings ?? [],
       templateCode: extracted.templateCode ?? null,
       taxAuthorityCode: extracted.taxAuthorityCode ?? null,
       hasDigitalSignature: extracted.hasDigitalSignature,
