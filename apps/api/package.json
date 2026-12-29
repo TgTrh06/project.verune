@@ -2,7 +2,7 @@
   "name": "@verune/api",
   "version": "0.1.0",
   "private": true,
-  "description": "Verune: Multi-tenant B2B Smart Invoice & Document Reconciliation Core API.",
+  "description": "Verune: Single-Enterprise B2B Smart Invoice & Document Reconciliation Core API.",
   "scripts": {
     "db:migrate": "node scripts/migrate.cjs",
     "predev": "pnpm --filter @verune/contracts build",

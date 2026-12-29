@@ -2,7 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
-const { percentile, workloadSlot, summarize } = require('./load-core.cjs');
+const { percentile, workloadSlot, summarize, validTaxCodeForIndex } = require('./load-core.cjs');
+
+test('validTaxCodeForIndex generates unique mod-11 valid Vietnamese tax codes per VU', () => {
+  const seen = new Set();
+  const weights = [31, 29, 23, 19, 17, 13, 7, 5, 3];
+  for (let i = 0; i < 60; i++) {
+    const mst = validTaxCodeForIndex(i);
+    assert.match(mst, /^\d{10}$/);
+    assert.ok(!seen.has(mst), `duplicate MST ${mst} at index ${i}`);
+    seen.add(mst);
+    const sum = weights.reduce((acc, w, idx) => acc + Number(mst[idx]) * w, 0);
+    assert.equal(Number(mst[9]), 10 - (sum % 11), `invalid checksum for ${mst}`);
+  }
+});
 
 test('load metrics use nearest-rank percentiles and preserve the 60/20/15/5 expenses workload', () => {
   assert.equal(percentile([1, 2, 3, 4, 100], 0.95), 100);

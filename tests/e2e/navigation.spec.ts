@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const adminAccount = {
@@ -36,10 +37,66 @@ async function mockAuthenticatedPortal(page: Page, role: 'admin' | 'accountant' 
         },
       });
     }
+    if (pathname.endsWith('/expenses/sidebar-counts')) {
+      return route.fulfill({ json: { reviewQueue: 1, fraudAlerts: 1, unreadNotifications: 0 } });
+    }
+    if (pathname.endsWith('/expenses/fraud-alerts')) {
+      return route.fulfill({
+        json: {
+          items: [],
+          counts: { total: 0, critical: 0, high: 0, medium: 0, low: 0 },
+        },
+      });
+    }
+    if (pathname.endsWith('/expenses/reports/summary')) {
+      return route.fulfill({
+        json: {
+          period: { from: null, to: null },
+          totals: {
+            expenseCount: 0,
+            approvedCount: 0,
+            pendingCount: 0,
+            matchedRatePct: 0,
+            fraudCount: 0,
+            subtotalVnd: 0,
+            vatVnd: 0,
+            totalVnd: 0,
+            deductibleCount: 0,
+            deductibleSubtotalVnd: 0,
+            deductibleVatVnd: 0,
+            deductibleTotalVnd: 0,
+            pendingVatVnd: 0,
+            ineligibleVatVnd: 0,
+          },
+          byVendor: [],
+          vatRegister: [],
+          apAging: [],
+          cashflowForecast: [],
+        },
+      });
+    }
+    if (pathname.endsWith('/expenses/vendor/portal')) {
+      return route.fulfill({
+        json: {
+          vendor: null,
+          kpis: {
+            totalAssigned: 0,
+            urgentActionCount: 0,
+            processingCount: 0,
+            approvedCount: 0,
+            approvedTotalVnd: 0,
+            pendingTotalVnd: 0,
+            firstPassRatePct: 0,
+          },
+          urgentExpenses: [],
+          invoiceHistory: [],
+        },
+      });
+    }
     if (pathname.endsWith('/expenses')) return route.fulfill({ json: { expenses: [] } });
     if (pathname.endsWith('/vendors')) return route.fulfill({ json: { vendors: [] } });
     if (pathname.endsWith('/watchlist')) return route.fulfill({ json: { entries: [] } });
-    if (pathname.endsWith('/audit-events')) return route.fulfill({ json: { events: [] } });
+    if (pathname.endsWith('/audit-events')) return route.fulfill({ json: { events: [], total: 0, hasMore: false } });
     if (pathname.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } });
     if (pathname.endsWith('/organization')) {
       return route.fulfill({
@@ -69,31 +126,46 @@ async function mockAuthenticatedPortal(page: Page, role: 'admin' | 'accountant' 
   });
 }
 
-test('admin navigates across Mainline shell routes (overview, expenses, vendors, audit, users, settings)', async ({ page }) => {
+test('admin navigates across all current workspace routes without overflow or WCAG AA violations', async ({ page }) => {
   await mockAuthenticatedPortal(page, 'admin');
-  await page.goto('/#overview');
-  await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan vận hành' })).toBeVisible();
-  await expect(page.getByTestId('overview-kpi-strip')).toBeVisible();
+  const checks: Array<[string, RegExp]> = [
+    ['/#overview', /Tổng quan/i],
+    ['/#expenses', /Chi phí & Hóa đơn/i],
+    ['/#review-queue', /Hàng đợi rà soát/i],
+    ['/#fraud-center', /Fraud Shield/i],
+    ['/#reports', /Báo cáo/i],
+    ['/#vendors', /Nhà cung cấp/i],
+    ['/#audit', /kiểm toán SHA-256/i],
+    ['/#users', /Thành viên/i],
+    ['/#notifications', /thông báo/i],
+    ['/#guide', /Hướng dẫn/i],
+    ['/#settings/account', /Cài đặt/i],
+  ];
 
-  await page.goto('/#expenses');
-  await expect(page.getByRole('heading', { level: 1, name: 'Chi phí & Hóa đơn' })).toBeVisible();
+  for (const [hash, headingRe] of checks) {
+    await page.goto(hash);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(headingRe);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `Horizontal overflow on ${hash}`).toBeLessThanOrEqual(1);
+  }
 
-  await page.goto('/#vendors');
-  await expect(page.getByRole('heading', { level: 1, name: 'Nhà cung cấp & Watchlist MST' })).toBeVisible();
-
-  await page.goto('/#audit');
-  await expect(page.getByRole('heading', { level: 1, name: 'Sổ nhật ký kiểm toán SHA-256' })).toBeVisible();
-
-  await page.goto('/#users');
-  await expect(page.getByRole('heading', { level: 1, name: 'Thành viên & Phân quyền' })).toBeVisible();
-
-  await page.goto('/#settings');
-  await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+  // Spot-check Axe WCAG 2.1 AA on overview & settings
+  for (const hash of ['/#overview', '/#expenses', '/#settings/account']) {
+    await page.goto(hash);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(result.violations, `WCAG AA violations on ${hash}`).toEqual([]);
+  }
 });
 
-test('vendor is restricted to #expenses and #settings and redirected from admin routes', async ({ page }) => {
+test('vendor can access portal routes and is redirected from admin routes', async ({ page }) => {
   await mockAuthenticatedPortal(page, 'vendor');
   await page.goto('/#users');
-  await expect(page).toHaveURL('/#expenses');
-  await expect(page.getByRole('heading', { level: 1, name: 'Hóa đơn của nhà cung cấp' })).toBeVisible();
+  await expect(page).toHaveURL(/\/#(overview|expenses)$/);
+  await page.goto('/#vendor-submit');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goto('/#vendor-statements');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });

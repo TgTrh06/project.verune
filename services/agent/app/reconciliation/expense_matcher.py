@@ -22,7 +22,7 @@ def _normalize_invoice_number(raw: str | None) -> str:
 
 
 def _normalize_invoice_series(raw: str | None) -> str:
-    return re.sub(r"\s+", "", (raw or "").strip()).upper()
+    return re.sub(r"[\s\-/_]+", "", (raw or "").strip()).upper()
 
 
 def _normalize_invoice_key(raw_key: str) -> str:

@@ -608,7 +608,7 @@ export function VerticalFolderTabs<T extends string>({
             {showGroupHeader && (
               <div
                 className={cn(
-                  'px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground/85 uppercase select-none',
+                  'px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase select-none',
                   idx > 0 ? 'mt-4 border-t border-border/60 pt-3.5 mr-3' : 'pt-0.5',
                 )}
               >

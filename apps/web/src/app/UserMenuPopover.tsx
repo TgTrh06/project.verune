@@ -26,7 +26,6 @@ export function UserMenuPopover({
         <button
           type="button"
           title={bi('Tài khoản', 'Account')}
-          aria-label={bi(`Tài khoản của ${displayName}`, `${displayName}'s account`)}
           data-testid="user-menu-trigger"
           className="inline-flex h-9 max-w-[216px] cursor-pointer items-center gap-2 rounded-lg border border-border/95 bg-secondary/85 pr-2.5 pl-1.5 text-left shadow-2xs transition-[background-color,border-color] duration-150 hover:border-foreground/25 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-[#244147] dark:bg-[#14262a] dark:hover:border-[#325962] dark:hover:bg-[#193036]"
         >

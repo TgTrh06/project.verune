@@ -11,7 +11,7 @@ function vercelArgs(action, env) {
   if (!/^[a-f0-9]{40}$/.test(env.DEPLOY_SHA || '')) {
     throw new Error('A verified commit is required for Vercel deployment.');
   }
-  return ['deploy', '--yes', '--build-env', `VITE_API_URL=${env.API_URL}/api/v1`, '--prod'];
+  return ['deploy', '--yes', '--build-env', 'VITE_API_URL=/api/v1', '--prod'];
 }
 
 function runVercel(action, env, run = spawnSync) {

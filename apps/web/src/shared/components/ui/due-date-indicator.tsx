@@ -101,7 +101,7 @@ export function getDueDateMeta(
 }
 
 const LEVEL_CLASS: Record<DueDateUrgency, string> = {
-  none: 'text-muted-foreground/70',
+  none: 'text-muted-foreground',
   completed: 'text-muted-foreground',
   overdue: 'font-semibold text-rose',
   today: 'font-semibold text-rose',

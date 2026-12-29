@@ -520,6 +520,7 @@ export function AuthView({
           >
             <a
               href="#login"
+              aria-label="Verune"
               onClick={e => {
                 e.preventDefault();
                 if (mode === 'forgot') returnToLogin();

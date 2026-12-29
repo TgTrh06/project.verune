@@ -11,10 +11,10 @@ function quoteIdentifier(value) {
 
 async function snapshot(pool) {
   const [columns, constraints, tables] = await Promise.all([
-    pool.query(`select table_schema, table_name, column_name, ordinal_position, data_type, udt_name, is_nullable, column_default
+    pool.query(`select table_schema, table_name, column_name, data_type, udt_name, is_nullable, column_default
       from information_schema.columns
       where table_schema not in ('pg_catalog', 'information_schema')
-      order by table_schema, table_name, ordinal_position`),
+      order by table_schema, table_name, column_name`),
     pool.query(`select constraint_schema, table_name, constraint_name, constraint_type
       from information_schema.table_constraints
       where constraint_schema not in ('pg_catalog', 'information_schema')

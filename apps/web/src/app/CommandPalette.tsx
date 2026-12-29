@@ -334,8 +334,8 @@ export function CommandPalette({
           type="button"
           data-testid="command-palette-trigger"
           aria-label={bi(
-            'Tìm nhanh mã chi phí, nhà cung cấp hoặc trang (Ctrl+K)',
-            'Quick search expenses, vendors or pages (Ctrl+K)',
+            'Tìm nhanh mã chi phí, NCC, trang… Ctrl K',
+            'Quick search expenses, vendors, pages… Ctrl K',
           )}
           className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-muted/45 px-0 text-[13px] text-muted-foreground transition-[background-color,border-color,color] duration-150 hover:border-foreground/25 hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-72 lg:justify-start lg:px-2.5 xl:w-96"
         >

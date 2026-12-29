@@ -12,7 +12,9 @@ const businessStatuses: Record<BusinessErrorCode, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   STATE_CONFLICT: 409,
+  UNPROCESSABLE_ENTITY: 422,
   RATE_LIMITED: 429,
+  GATEWAY_TIMEOUT: 504,
 };
 
 const errors: Record<number, [string, string]> = {
@@ -24,7 +26,9 @@ const errors: Record<number, [string, string]> = {
   429: ['RATE_LIMITED', 'Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút.'],
   413: ['PAYLOAD_TOO_LARGE', 'The request body is too large.'],
   415: ['UNSUPPORTED_MEDIA_TYPE', 'The request encoding is not supported.'],
+  422: ['UNPROCESSABLE_ENTITY', 'The uploaded document could not be processed.'],
   503: ['SERVICE_UNAVAILABLE', 'The service is not ready.'],
+  504: ['GATEWAY_TIMEOUT', 'The upstream OCR service timed out.'],
 };
 
 function sanitizeDetails(raw: unknown): ErrorDetail[] {

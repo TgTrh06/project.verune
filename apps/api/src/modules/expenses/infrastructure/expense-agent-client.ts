@@ -11,6 +11,7 @@ import type {
   OcrBoundingBox,
 } from '@verune/contracts';
 import { API_CONFIG, type ApiConfig } from '../../../platform/config/api-config';
+import { BusinessError } from '../../../shared/kernel/business-error';
 import type {
   ExpenseAgentPort,
   ExpenseExtractResult,
@@ -228,11 +229,21 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         },
       };
     } catch (err) {
-      if (process.env.NODE_ENV === 'production') {
-        this.logger.error({ event: 'expense_agent_extract_failed', error: (err as Error).message });
-        throw err;
+      const errName = (err as { name?: string })?.name ?? '';
+      const errMsg = (err as Error)?.message ?? String(err);
+      if (errName === 'TimeoutError' || errName === 'AbortError' || /timeout|aborted/i.test(errMsg)) {
+        this.logger.warn({ event: 'expense_agent_extract_timeout', error: errMsg });
+        throw new BusinessError('GATEWAY_TIMEOUT', {
+          message: 'Dịch vụ OCR xử lý quá lâu với ảnh mờ hoặc độ phân giải cao. Vui lòng chụp lại rõ nét hơn hoặc nhập tay.',
+        });
       }
-      this.logger.warn({ event: 'expense_agent_extract_fallback', error: (err as Error).message });
+      if (process.env.NODE_ENV === 'production') {
+        this.logger.error({ event: 'expense_agent_extract_failed', error: errMsg });
+        throw new BusinessError('UNPROCESSABLE_ENTITY', {
+          message: 'Không thể đọc tệp hóa đơn. Vui lòng kiểm tra định dạng hoặc chất lượng ảnh và thử lại.',
+        });
+      }
+      this.logger.warn({ event: 'expense_agent_extract_fallback', error: errMsg });
       return this.extractLocalFallback(input);
     }
   }
@@ -624,12 +635,13 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
         const clean = v.trim().toUpperCase();
         return /^\d+$/.test(clean) ? clean.replace(/^0+/, '') || '0' : clean;
       };
+      const normSeries = (v: string) => v.trim().toUpperCase().replace(/[\s\-/_]+/g, '');
       const normKey = (k: string) => {
         const parts = k.split('|');
         if (parts.length !== 3) return k.trim().toUpperCase();
-        return `${parts[0].trim()}|${parts[1].trim().toUpperCase()}|${normNum(parts[2])}`;
+        return `${parts[0].trim()}|${normSeries(parts[1])}|${normNum(parts[2])}`;
       };
-      const key = `${ext.sellerTaxCode.trim()}|${ext.invoiceSeries.trim().toUpperCase()}|${normNum(ext.invoiceNumber)}`;
+      const key = `${ext.sellerTaxCode.trim()}|${normSeries(ext.invoiceSeries)}|${normNum(ext.invoiceNumber)}`;
       const existingNorm = (input.existingInvoiceKeys ?? []).map(normKey);
       if (
         (input.sha256 && (input.existingDocHashes ?? []).includes(input.sha256)) ||

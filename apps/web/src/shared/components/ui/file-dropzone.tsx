@@ -103,42 +103,44 @@ export function FileDropzone({
   };
 
   return (
-    <div
-      role="button"
-      tabIndex={disabled || loading ? -1 : 0}
-      aria-disabled={disabled || loading || undefined}
-      data-testid={testId}
-      data-dragging={dragging ? 'true' : 'false'}
-      onClick={openPicker}
-      onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openPicker();
-        }
-      }}
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      className={cn(
-        'group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed text-center transition-[border-color,background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        compact ? 'gap-1.5 px-4 py-4' : 'gap-2 px-5 py-7',
-        dragging
-          ? 'scale-[1.005] border-primary bg-primary/10 shadow-[0_0_0_4px_rgba(12,107,120,0.12)]'
-          : 'border-border bg-muted/25 hover:border-primary/55 hover:bg-primary/[0.04]',
-        (disabled || loading) && 'pointer-events-none opacity-60',
-        className,
-      )}
-    >
+    <div className="relative">
       <input
         ref={inputRef}
         type="file"
         accept={accept}
         disabled={disabled || loading}
+        aria-label={title}
         className="sr-only"
         onChange={handleChange}
         tabIndex={-1}
       />
+      <div
+        role="button"
+        tabIndex={disabled || loading ? -1 : 0}
+        aria-disabled={disabled || loading || undefined}
+        data-testid={testId}
+        data-dragging={dragging ? 'true' : 'false'}
+        onClick={openPicker}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          'group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed text-center transition-[border-color,background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          compact ? 'gap-1.5 px-4 py-4' : 'gap-2 px-5 py-7',
+          dragging
+            ? 'scale-[1.005] border-primary bg-primary/10 shadow-[0_0_0_4px_rgba(12,107,120,0.12)]'
+            : 'border-border bg-muted/25 hover:border-primary/55 hover:bg-primary/[0.04]',
+          (disabled || loading) && 'pointer-events-none opacity-60',
+          className,
+        )}
+      >
 
       <span
         className={cn(
@@ -177,6 +179,7 @@ export function FileDropzone({
           : subtitle}
       </div>
 
+      </div>
       {file && onClear && !loading && (
         <button
           type="button"
@@ -186,7 +189,7 @@ export function FileDropzone({
           }}
           aria-label="Xóa tệp đã chọn"
           className={cn(
-            'absolute top-2 right-2 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border transition-colors sm:top-2.5 sm:right-2.5 sm:size-7',
+            'absolute top-2 right-2 z-10 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border transition-colors sm:top-2.5 sm:right-2.5 sm:size-7',
             darkSurface
               ? 'border-white/15 bg-white/[0.08] text-[#c4dce0] hover:bg-white/15 hover:text-white'
               : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',

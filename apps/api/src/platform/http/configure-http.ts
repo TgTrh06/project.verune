@@ -12,7 +12,7 @@ export function configureHttp(app: NestExpressApplication, config: ApiConfig): v
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      frameguard: false,
+      frameguard: { action: 'deny' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],

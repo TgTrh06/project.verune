@@ -256,3 +256,49 @@ def test_monitor_endpoints_and_12case_benchmark_gates(monkeypatch) -> None:
         assert all(c.passed for c in non_ocr), f"Non-OCR benchmark failed: {[c.model_dump() for c in non_ocr if not c.passed]}"
         pdf_cases = [c for c in non_ocr if c.bboxApplicable]
         assert all(c.bboxFieldsMapped == 8 for c in pdf_cases)
+
+
+def test_duplicate_invoice_normalizes_series_punctuation() -> None:
+    from app.reconciliation.expense_matcher import (
+        ExpectedExpenseInput,
+        ExtractedExpenseInvoiceInput,
+        ExpenseMatchRequest,
+        match_expense_invoice,
+    )
+
+    req = ExpenseMatchRequest(
+        expected=ExpectedExpenseInput(
+            code="EXP-DUP-P1",
+            expectedSubtotalVnd=10_000_000,
+            expectedVatVnd=1_000_000,
+            expectedTotalVnd=11_000_000,
+            vendorTaxCode="0312456782",
+            buyerTaxCode="0101245486",
+        ),
+        extracted=ExtractedExpenseInvoiceInput(
+            invoiceNumber="00000102",
+            invoiceSeries="1C26-TVR",
+            issueDate="2026-12-28",
+            sellerTaxCode="0312456782",
+            buyerTaxCode="0101245486",
+            subtotalVnd=10_000_000,
+            vatAmountVnd=1_000_000,
+            totalVnd=11_000_000,
+        ),
+        existingInvoiceKeys=["0312456782|1C26TVR|102"],
+        runFraudShield=True,
+        hasDigitalSignature=True,
+    )
+    res = match_expense_invoice(req)
+    assert "DUPLICATE_INVOICE" in [f.code for f in res.fraudFindings]
+
+
+def test_invoice_number_regex_handles_noisy_vietnamese_ocr_labels() -> None:
+    for sample in (
+        "S6 hoa don: 00000210\nKý hiệu: 1C26TBM",
+        "Số hoá đơn: 00000210\nKý hiệu: 1C26TBM",
+        "Sô hóa đơn 00000210\nMST: 0312345679",
+        "Số: 00000210\nNgày lập: 23/12/2026",
+    ):
+        fields, _ = parse_invoice_text_fields(sample)
+        assert fields.get("invoiceNumber") == "00000210", f"Failed on {sample!r}: {fields}"

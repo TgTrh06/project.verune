@@ -4,7 +4,9 @@ export type BusinessErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'STATE_CONFLICT'
-  | 'RATE_LIMITED';
+  | 'UNPROCESSABLE_ENTITY'
+  | 'RATE_LIMITED'
+  | 'GATEWAY_TIMEOUT';
 
 export interface ErrorDetail {
   field: string;

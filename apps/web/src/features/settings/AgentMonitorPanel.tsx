@@ -405,7 +405,12 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-border md:max-h-64 md:overflow-y-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={bi('Nhật ký trace trích xuất gần nhất', 'Recent extraction traces')}
+              className="overflow-x-auto overscroll-x-contain rounded-xl border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-h-64 md:overflow-y-auto"
+            >
               <div className="border-b border-border/60 bg-muted/20 px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground md:hidden">
                 {bi('← Vuốt ngang xem đủ cột trace →', '← Swipe horizontally for all trace columns →')}
               </div>
