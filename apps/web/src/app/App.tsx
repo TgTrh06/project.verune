@@ -32,6 +32,10 @@ const loadAppLayout = () => import('./AppLayout');
 const loadSettingsFeature = () => import('../features/settings/public-api');
 const loadShowcaseFeature = () => import('../features/showcase/public-api');
 
+if (typeof window !== 'undefined' && window.location.hash.replace(/^#\/?/, '').startsWith('demo')) {
+  void loadShowcaseFeature();
+}
+
 const AppLayout = lazy(() => loadAppLayout().then(m => ({ default: m.AppLayout })));
 const OverviewPage = lazy(() => loadOverviewPage().then(m => ({ default: m.OverviewPage })));
 const ExpensesListPage = lazy(() => loadExpensesListPage().then(m => ({ default: m.ExpensesListPage })));
@@ -194,6 +198,31 @@ function WorkspaceRouteSkeleton() {
   );
 }
 
+function DemoStageFallback() {
+  const locale = getLocale();
+  return (
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="rounded-2xl border border-white/14 bg-[#08191e]/82 p-5 sm:p-6">
+        <div className="h-5 w-40 rounded-md bg-white/10" />
+        <h1 className="m-0 mt-3 text-[22px] font-bold tracking-tight text-[#f4fafb] sm:text-[28px]">
+          {biText(locale, 'Phòng Lab OCR 8 trường & Sandbox Demo', '8-Field OCR Lab & Demo Sandbox')}
+        </h1>
+        <p className="m-0 mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#a8cbd2]">
+          {biText(
+            locale,
+            'Khởi tạo doanh nghiệp mẫu tách biệt 1 chạm và kiểm chứng trích xuất hóa đơn điện tử Nghị định 123 trực quan.',
+            'Provision an isolated enterprise sandbox in one click and test Decree 123 invoice OCR live.',
+          )}
+        </p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="h-[340px] rounded-2xl border border-white/12 bg-[#08191e]/70 lg:col-span-5" />
+        <div className="h-[340px] rounded-2xl border border-white/12 bg-[#08191e]/70 lg:col-span-7" />
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const { route, navigate, session, checking, notice, notify, signOut, retryConnection, authenticated } =
     useAppSession();
@@ -258,7 +287,9 @@ export function App() {
     };
   }, [session?.subject]);
 
-  if (checking && route.view !== 'demo') return <AuthLoading />;
+  if (checking && route.view !== 'demo' && (route.view !== 'login' || Boolean(session))) {
+    return <AuthLoading />;
+  }
 
   if (route.view === 'demo' || !session) {
     const stageView = route.view === 'demo' ? 'demo' : 'login';
@@ -267,7 +298,7 @@ export function App() {
         <PublicStageShell view={stageView} direction={stageDirection}>
           {stageView === 'demo' ? (
             <RouteErrorBoundary resetKey="demo">
-              <Suspense fallback={<AuthLoading />}>
+              <Suspense fallback={<DemoStageFallback />}>
                 <ShowcaseView
                   sharedStage
                   signedIn={Boolean(session)}

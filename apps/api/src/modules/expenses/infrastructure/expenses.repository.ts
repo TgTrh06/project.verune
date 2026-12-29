@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type {
   AgentDbExtractionStats,
   ApprovalPolicy,
@@ -1140,5 +1140,23 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
       jobSuccessRatePct,
       avgJobDurationMs,
     };
+  }
+
+  async listStorageObjectsByOrgIds(
+    organizationIds: string[],
+  ): Promise<Array<{ storageKey: string; storageBackend: 's3' | 'local' }>> {
+    if (organizationIds.length === 0) return [];
+    const storageRows = await this.uow
+      .reader()
+      .select({
+        storageKey: expenseInvoices.storageKey,
+        storageBackend: expenseInvoices.storageBackend,
+      })
+      .from(expenseInvoices)
+      .where(inArray(expenseInvoices.organizationId, organizationIds));
+    return storageRows.map(row => ({
+      storageKey: row.storageKey,
+      storageBackend: row.storageBackend === 's3' ? 's3' : 'local',
+    }));
   }
 }

@@ -7,6 +7,9 @@
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/BeVietnamPro-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/BeVietnamPro-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/login-stage-vero.webp" as="image" type="image/webp" fetchpriority="high" />
     <script>
       (() => { let theme = 'light'; try { theme = localStorage.getItem('verune.theme') || 'light'; } catch {} const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.style.colorScheme = dark ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]').content = dark ? '#121816' : '#f8f7f2'; })();
     </script>

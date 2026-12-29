@@ -31,6 +31,12 @@ export interface AccountProvisioning {
   findAccountByEmail(email: string, context?: TransactionContext): Promise<AccountIdentity | undefined>;
   listAccountsByIds(accountIds: string[]): Promise<AccountIdentity[]>;
   listAccountsByRole(organizationId: string, role: AccountRole, context?: TransactionContext): Promise<AccountIdentity[]>;
+  listDemoOrganizationIdsToClean?(options: {
+    ttlHours: number;
+    maxActive: number;
+    now?: Date;
+  }): Promise<{ removeOrgIds: string[]; remainingCount: number }>;
+  deleteOrganizationsByIds?(organizationIds: string[]): Promise<void>;
 }
 
 export const ACCOUNT_ACCESS = Symbol('ACCOUNT_ACCESS');

@@ -22,7 +22,8 @@ export class DemoController {
 
   @Public()
   @Get('config')
-  getConfig() {
+  getConfig(@Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=600');
     return this.demo.getConfig();
   }
 
@@ -36,7 +37,7 @@ export class DemoController {
   @Public()
   @Get('samples')
   async listSamples(@Res({ passthrough: true }) res: Response) {
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=600');
     const samples = await this.demo.listSamples();
     return { samples };
   }

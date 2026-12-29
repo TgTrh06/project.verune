@@ -166,6 +166,8 @@ class ReconciliationLlmClient:
         max_tokens: int = 800,
         json_mode: bool = False,
         allow_live: bool = True,
+        timeout_seconds: float | None = None,
+        budget_seconds: float | None = None,
     ) -> tuple[str | None, str]:
         """Returns (response_text_or_None, provider_used_name)."""
         if not allow_live:
@@ -191,7 +193,9 @@ class ReconciliationLlmClient:
             {"role": "user", "content": user_content},
         ]
 
-        deadline = time.monotonic() + self.total_budget_seconds
+        total_budget = self.total_budget_seconds if budget_seconds is None else max(2.0, budget_seconds)
+        per_req_timeout = self.timeout_seconds if timeout_seconds is None else max(2.0, timeout_seconds)
+        deadline = time.monotonic() + total_budget
         client = self._get_client()
 
         for target in providers:
@@ -200,7 +204,7 @@ class ReconciliationLlmClient:
             remaining = deadline - time.monotonic()
             if remaining <= 0.75:
                 break
-            req_timeout = min(self.timeout_seconds, remaining)
+            req_timeout = min(per_req_timeout, remaining)
             try:
                 payload: dict[str, Any] = {
                     "model": target.model,
@@ -254,6 +258,8 @@ class ReconciliationLlmClient:
         temperature: float = 0.1,
         max_tokens: int = 900,
         allow_live: bool = True,
+        timeout_seconds: float | None = None,
+        budget_seconds: float | None = None,
     ) -> tuple[dict[str, Any] | None, str]:
         text, provider = self.chat_completion(
             system_prompt=system_prompt,
@@ -264,6 +270,8 @@ class ReconciliationLlmClient:
             max_tokens=max_tokens,
             json_mode=True,
             allow_live=allow_live,
+            timeout_seconds=timeout_seconds,
+            budget_seconds=budget_seconds,
         )
         if not text:
             return None, provider

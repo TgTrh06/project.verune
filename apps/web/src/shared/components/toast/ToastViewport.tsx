@@ -210,10 +210,10 @@ export function ToastViewport({ hasMobileBottomNav = true }: { hasMobileBottomNa
   return (
     <section
       className={cn(
-        'toast-viewport pointer-events-none fixed right-3 left-3 z-[90] grid gap-2.5 sm:left-auto sm:right-4 sm:w-[372px]',
+        'toast-viewport pointer-events-none fixed right-3 left-3 z-[90] grid gap-2.5 sm:left-auto sm:right-4 sm:w-[372px] md:top-16 md:bottom-auto',
         hasMobileBottomNav
-          ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4'
-          : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-4',
+          ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]',
       )}
       aria-label={bi('Thông báo hệ thống', 'System notifications')}
     >

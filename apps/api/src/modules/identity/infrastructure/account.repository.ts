@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, like } from 'drizzle-orm';
 import { PostgresUnitOfWork } from '../../../platform/database/postgres-unit-of-work';
 import type { TransactionContext } from '../../../shared/kernel/unit-of-work';
 import type { AccountAccess, AccountProvisioning, AccountRemoval } from '../application/account.ports';
@@ -196,5 +196,39 @@ export class DrizzleAccountRepository implements AccountAccess, AccountRemoval, 
       role: normalizeRole(row.role),
       vendorId: row.vendorId ?? null,
     }));
+  }
+
+  async listDemoOrganizationIdsToClean(options: {
+    ttlHours: number;
+    maxActive: number;
+    now?: Date;
+  }): Promise<{ removeOrgIds: string[]; remainingCount: number }> {
+    const now = options.now ?? new Date();
+    const cutoff = new Date(now.getTime() - Math.max(1, options.ttlHours) * 60 * 60 * 1000);
+    const maxActive = Math.max(0, Math.floor(options.maxActive));
+    const demoOrgs = await this.transactions
+      .reader()
+      .select({ id: organizations.id, createdAt: organizations.createdAt })
+      .from(organizations)
+      .where(like(organizations.name, 'Verune Demo Corp #%'))
+      .orderBy(desc(organizations.createdAt));
+
+    const removeOrgIds: string[] = [];
+    for (let i = 0; i < demoOrgs.length; i += 1) {
+      const org = demoOrgs[i];
+      if (org.createdAt < cutoff || i >= maxActive) {
+        removeOrgIds.push(org.id);
+      }
+    }
+    return {
+      removeOrgIds,
+      remainingCount: Math.max(0, demoOrgs.length - removeOrgIds.length),
+    };
+  }
+
+  async deleteOrganizationsByIds(organizationIds: string[]): Promise<void> {
+    const unique = [...new Set(organizationIds)].filter(Boolean);
+    if (unique.length === 0) return;
+    await this.transactions.reader().delete(organizations).where(inArray(organizations.id, unique));
   }
 }
