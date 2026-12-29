@@ -1,8 +1,10 @@
 # Kịch bản Demo Live (7–10 phút) & Bộ Q&A Phản biện Hội đồng — Verune
 
-> **Tên đề tài:** *Xây dựng nền tảng đối chiếu hóa đơn điện tử đầu vào và phát hiện gian lận thanh toán B2B tích hợp trí tuệ nhân tạo*
-> **Môi trường Demo Live:** https://pyneath.vercel.app · **OpenAPI 3.1:** https://api-production-f39495da.up.railway.app/api/docs
-> **Bộ slide đồng bộ (12 slide chuẩn mẫu EPU):** `docs/bao-cao/Slide-Bao-ve-DATN-Verune-EPU.pptx` & `docs/bao-cao/slide-verune-epu.html`
+> **Tên đề tài chính thức:** *Nghiên cứu và xây dựng hệ thống đối chiếu hóa đơn điện tử và phát hiện gian lận thanh toán B2B ứng dụng trí tuệ nhân tạo*  
+> **SVTH:** Trịnh Thanh Tùng (`MSV: 22810310321 · Lớp: D17CNPM5 · Khóa: 2022 - 2027`) · **GVHD:** TS. Nguyễn Thị Hồng Khánh  
+> **Môi trường Demo Live:** https://pyneath.vercel.app · **OpenAPI 3.1:** https://api-production-f39495da.up.railway.app/api/docs  
+> **Chỉ số Stage 3 (CI `52483737802` · `968a88d`):** **`98,0/100` (Hạng A+ · 0 P0–P3)** · Benchmark **`12/12` (`100%` FieldAcc · `100%` BBoxCov · `FraudF1 = 1,00` · `p50 = 13,9ms` · `p95 = 358,1ms`)** · Lighthouse **`99/100/100/100` (Desktop) / `92/100/100/100` (Mobile)** · Axe **`0/28`** · API Coverage **`90,75%`**  
+> **Bộ slide đồng bộ (12 slide chuẩn mẫu EPU · Tháng 01/2027):** `docs/bao-cao/Slide-Bao-ve-DATN-Verune-EPU.pptx` & `docs/bao-cao/slide-verune-epu.html`
 
 ---
 
@@ -19,7 +21,7 @@
 | **S07** | Ch.3 · AI lai 3 tầng & Scan Bezier 2 chiều | 1:00 | XML `lxml` → PDF `pdfplumber` → Tesseract `vie+eng` + Union BBox |
 | **S08** | Ch.3 · Smart-Skip VLM & Circuit Breaker `120s` | 0:45 | Cổng `≥ 0,85`, khóa regex `≥ 0,90`, failover đa nhà cung cấp |
 | **S09** | Ch.3 · Fraud Shield 5 luật & SHA-256 | 0:45 | Mod-11, Watchlist, trùng hóa đơn (`F1 = 1,00`) & `verify()` |
-| **S10** | Ch.3 & 4 · Benchmark 12 ca & CI/CD `main` | 0:55 | `98,96%` Field · `98,21%` BBox · `p95 = 1.705ms` · 4/4 Gates PASS |
+| **S10** | Ch.3 & 4 · Benchmark 12 ca & CI/CD `main` | 0:55 | `12/12 (100%)` · `p50 = 13,9ms` · `p95 = 358,1ms` · **`98,0/100` (A+)** |
 | **S11** | Live Demo 4 màn & Mã QR Mobile | 0:30 | Mời Hội đồng quét QR `pyneath.vercel.app/#demo` trên điện thoại |
 | **S12** | Kết luận, Hướng phát triển & Q&A | 0:30 | Tổng kết đóng góp, hướng GDT/ERP/VLM & cảm ơn Hội đồng |
 
@@ -61,7 +63,7 @@
 - **Thao tác:**
   1. Vào **Cài đặt → Giám sát AI & Benchmark (`#settings/monitor`)**.
   2. Trình bày trạng thái **Tesseract `vie+eng`**, **Circuit Breakers `120s`**, **Smart Skip Rate**, **Cache Hit Rate**, **First-Pass Zero-Override Accuracy** và biểu đồ tần suất sửa tay 8 trường từ PostgreSQL thật.
-  3. Bấm **Chạy Benchmark 12 ca** ngay trước Hội đồng (~3–5 giây) → hiển thị kết quả thật: **Field Accuracy `98,96%` (cổng ≥ 95%)**, **BBox Coverage `98,21%` (cổng ≥ 90%)**, **Fraud F1 `100,0%` (cổng = 100%)**, **p95 `1.705ms` (cổng < 2.500ms)**.
+  3. Bấm **Chạy Benchmark 12 ca** ngay trước Hội đồng (~2–4 giây) → hiển thị kết quả thật: **12/12 ĐẠT · Field Accuracy `100,0%` (cổng ≥ 95%)**, **BBox Coverage `100,0%` (cổng ≥ 90%)**, **Fraud F1 `1,00` (cổng = 1,00)**, **p50 `13,9ms` · p95 `358,1ms` (cổng < 2.500ms)**.
 - **Câu chốt:** *"Mọi con số trên báo cáo đều được đo trực tiếp từ hạ tầng Production và khóa chặt bởi CI Quality Gate mỗi khi triển khai."*
 
 ---
@@ -73,8 +75,8 @@
    - Hóa đơn điện tử Việt Nam có tỷ lệ lớn là XML NĐ123 và PDF vector — dùng parser xác định (`lxml`, `pdfplumber`) cho độ chính xác tuyệt đối 100%, độ trễ **1,7–49ms**, chi phí **0đ** và không bao giờ ảo giác (hallucination). Vision-LLM chỉ được kích hoạt khi thiếu trường hoặc độ tin cậy `< 0,85` (**Smart Skip**).
 2. **Làm sao ngăn LLM sửa sai các trường mà regex đã đọc đúng?**
    - Áp dụng **khóa bảo vệ regex (`REGEX_LOCK_CONFIDENCE = 0,90`)** và **targeted repair prompt**: chỉ gửi các trường thiếu/mờ cho LLM, không ghi đè trường regex đạt `≥ 0,90`, sau đó hậu kiểm định dạng ISO date, số nguyên VND và chuẩn mod-11 MST.
-3. **Tại sao trong Benchmark 12 ca có 1 ca `BM10` đạt 7/8 trường (`98,96%`) thay vì 12/12 tuyệt đối?**
-   - Đó là **kết quả thực nghiệm trung thực trên Ubuntu Tesseract `vie+eng` thật**: ở `BM10_SCAN_PNG_RISKY_MST`, Tesseract vẫn phát hiện **100% cả 2 cảnh báo gian lận (`MST_CHECKSUM_INVALID` + `MST_WATCHLIST_HIT`, F1 = 1.0)** và đọc đúng 7/8 trường, chỉ sót `invoiceNumber` do đặc thù kerning font ảnh scan tổng hợp — minh họa rõ lý do cần cơ chế **Smart-Skip VLM dự phòng** và **màn hình hậu kiểm dây nối Bezier** cho kế toán.
+3. **Làm thế nào Verune đạt từ `11/12 (98,96%)` lên tuyệt đối `12/12 (100%)` trên Benchmark CI và giảm 79% độ trễ `p95`?**
+   - Ở phiên bản đầu, ca `BM10_SCAN_PNG_RISKY_MST` hụt `invoiceNumber='00000210'` (`7/8`, `1.936ms`). Sau khi bổ sung regex chịu nhiễu tiếng Việt cho nhãn số hóa đơn, chuyển chiến lược OCR sang **primary-first** (bỏ qua OSD trên ảnh đứng thẳng, chỉ chạy OSD thu nhỏ & xoay toàn độ phân giải khi lượt đầu `< 3` trường) và khử nhiễu ngưỡng cao, toàn bộ **12/12 ca đều đạt 8/8 trường (`100%`) và 56/56 BBox (`100%`)**, `p50` giảm còn **`13,9ms`**, `p95` giảm từ `1.705ms` xuống **`358,1ms` (`-79%`)**. Đối với ca mờ cực đoan nhân tạo `edge2`, hệ thống trả `HTTP 200` an toàn (`0/8`, không lỗi `500`) và nhắc kế toán hậu kiểm tay.
 4. **Hóa đơn ảnh mờ/chụp điện thoại kích thước nhỏ xử lý thế nào?**
    - Tiền xử lý tự động: chặn ảnh bom `> 40 MP`, phóng to ảnh `< 1200px` bằng `LANCZOS`, xoay theo EXIF, chuyển xám + `autocontrast(cutoff=1)` + `UnsharpMask(1.2, 135%, 3)`, chạy Tesseract `--oem 3 --psm 6` và tự dự phòng `--psm 4` khi thiếu `≥ 3` trường.
 5. **Nếu nhà cung cấp LLM bên ngoài bị treo hoặc hết hạn mức API thì hệ thống có bị sập theo không?**
@@ -124,4 +126,21 @@
 24. **Chuỗi Drizzle Migration `0001 → 0006` đảm bảo an toàn dữ liệu và idempotency trên Production ra sao?**
     - Toàn bộ migration đều viết theo nguyên tắc **idempotent** (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `DROP CONSTRAINT IF EXISTS` trước khi tạo lại CHECK constraint). Từ bản `0001` (nền tảng) → `0002` (sửa `currency`/`due_date`/cascade) → `0003` (tinh gọn Single-Enterprise, dọn 10 bảng cũ) → `0004` (`password_reset_codes`) → `0005` (`expense_comments`, `organization_counters`, `SKIP LOCKED`, `approval_policy`, index kép) → `0006` (`bounding_boxes jsonb DEFAULT '[]'`), hệ thống nâng cấp mượt mà mà không gây downtime hay mất dữ liệu.
 25. **Giải pháp tối ưu Mobile (`360–430px`) & Tablet (`768px`) cho buổi bảo vệ QR trực tiếp của Hội đồng gồm những gì?**
-    - Áp dụng đồng bộ 4 kỹ thuật: (1) `viewport-fit=cover` + `overflow-x: clip` + `text-base sm:text-sm` chống iOS Safari tự zoom input, (2) **Mobile Bottom Nav** phân vai trò có badge (Admin `5`, Kế toán `5`, NCC `4`) và Topbar gọn, (3) **Bảng dữ liệu Hybrid** (thẻ xếp dọc `md:hidden` cho danh sách nghiệp vụ, cột neo trái sticky + gợi ý vuốt ngang cho bảng kế toán TT80/Audit), (4) **`DocumentScanViewer` cảm ứng** (PDF Auto-Fit qua `ResizeObserver`, vùng chạm BBox `-inset-2`, Sticky Mobile Action Bar phía trên Bottom Nav). Đã kiểm định tự động **24/24 ca Headless Chrome** & **6/6 kiểm tra live Production** (`scrollWidth === innerWidth`, `0` lỗi runtime).
+    - Áp dụng đồng bộ 4 kỹ thuật: (1) `viewport-fit=cover` + `overflow-x: clip` + `text-base sm:text-sm` chống iOS Safari tự zoom input, (2) **Mobile Bottom Nav** phân vai trò có badge (Admin `5`, Kế toán `5`, NCC `4`) và Topbar gọn, (3) **Bảng dữ liệu Hybrid** (thẻ xếp dọc `md:hidden` cho danh sách nghiệp vụ, cột neo trái sticky + gợi ý vuốt ngang cho bảng kế toán TT80/Audit), (4) **`DocumentScanViewer` cảm ứng** (PDF Auto-Fit qua `ResizeObserver`, vùng chạm BBox `-inset-2`, Sticky Mobile Action Bar phía trên Bottom Nav). Đã kiểm định tự động **28/28 lượt quét Axe WCAG 2.1 AA (`0` vi phạm)**, **Lighthouse Mobile `92/100/100/100`**, và **WebKit iPhone 13 `200 OK` + SSE**.
+
+---
+
+## PHẦN 3 — 5 CÂU HỎI PHẢN BIỆN CHÍNH THỨC THEO RUBRIC ĐATN KHOA CNTT (EPU)
+
+> *Bám sát trực tiếp bảng câu hỏi phản biện trong `1. Đồ án tốt nghiệp - Nội dung.docx` và `RUBRIC` chính thức của Trường Đại học Điện lực.*
+
+1. **Phạm vi bài toán có phù hợp chưa?**
+   - **Trả lời:** Rất phù hợp và sắc nét. Đề tài tập trung giải quyết trọn vẹn khâu **đối chiếu hóa đơn điện tử đầu vào (AP) và phát hiện gian lận thanh toán B2B** cho một doanh nghiệp bên mua theo đúng chuẩn pháp lý Việt Nam (NĐ123/2020, TT78/2021, TT80/2021, TT105/2020). Không dàn trải sang bài toán ERP toàn diện hay xuất hóa đơn đầu ra, phạm vi đủ sâu để hiện thực hóa hoàn chỉnh cả 4 tầng (Web, API, AI/OCR Agent, PostgreSQL 17) và triển khai Cloud thực tế.
+2. **Phần triển khai thực hiện đã bao quát đủ phạm vi của bài toán chưa?**
+   - **Trả lời:** Bao quát đầy đủ **14/14 Use Case (`UC01–UC14`)** chia 3 phân hệ rõ ràng: (1) Xác thực HttpOnly/CSRF, OTP 6 số, RBAC, SoD, NCC/Watchlist, Sandbox Demo 1 chạm; (2) Vòng đời khoản chi 9 trạng thái, upload v1/v2 kiểm tra magic-byte, hàng đợi `SKIP LOCKED`, cổng đối tác NCC nộp nhanh, thông báo SSE/Email; (3) Pipeline AI lai 3 tầng, dây nối SVG Bezier hai chiều, Fraud Shield 5 luật luôn bật, báo cáo GTGT TT80/Excel OOXML, chuỗi băm kiểm toán SHA-256 và Admin AI Monitor.
+3. **Kết quả thực nghiệm và đánh giá có đảm bảo độ tin cậy không?**
+   - **Trả lời:** Hoàn toàn tái lập được và khóa chặt bởi CI/CD tự động trên `main` (`CI Run 52483737802`). Mọi chỉ số đều đo thật qua **3 vòng kiểm thử Stage 1–3 (`77,5 → 93,0 → 98,0/100 · Hạng A+`)**: Benchmark **12/12 (`100%` FieldAcc, `100%` BBoxCov, `FraudF1=1,00`, `p50=13,9ms`, `p95=358,1ms`)**, **0/28** vi phạm Axe WCAG 2.1 AA, Lighthouse Desktop **`99/100/100/100`** / Mobile **`92/100/100/100`**, API V8 Coverage **`90,75%` (`58/58` PG17)**, Python **`87,0%` (`36/36`)**, chịu tải PG17 **30 VU (`0%` lỗi)** và backup/restore **`15` bảng PASS**. Các giới hạn (ảnh mờ cực đoan `edge2`, chữ ký số mức cấu trúc thẻ) đều được công bố trung thực.
+4. **Tính ứng dụng và mở rộng trong tương lai thế nào?**
+   - **Trả lời:** Sản phẩm đã sẵn sàng dùng thử trực tiếp tại `https://pyneath.vercel.app/#demo` (hỗ trợ cả Desktop và quét QR Mobile cho Hội đồng) và có tài liệu OpenAPI 3.1 chuẩn hóa để tích hợp ERP. Bốn hướng mở rộng thực tiễn gồm: (1) xác thực chứng thư số CA/OCSP/CRL & tra cứu API cổng Tổng cục Thuế, (2) đối chiếu 3 chiều PO – GRN – Hóa đơn hai chiều với MISA AMIS/SAP/Odoo, (3) fine-tune mô hình OCR tiếng Việt trên tập ảnh chụp điện thoại đa nhà phát hành, và (4) ứng dụng di động cho cấp duyệt chi.
+5. **Câu hỏi phản biện chuyên sâu bổ sung: Nếu doanh nghiệp triển khai thật trên iPhone Safari và lượng hóa đơn tăng đột biến lên hàng chục nghìn tờ/ngày thì kiến trúc có nghẽn hay lỗi bảo mật cookie không?**
+   - **Trả lời:** Về **iPhone Safari WebKit**, Verune đã định tuyến qua **Vercel Same-Origin Rewrite Proxy (`/api/v1/*` → Railway)** để cookie `HttpOnly` luôn là **First-Party** (không bị Apple ITP chặn `403`, SSE hoạt động ổn định `200 OK`), đồng thời bật `CDN-Cache-Control` cho dữ liệu demo công khai (`p50=113ms`, `p95=170ms`). Về **khả năng mở rộng**, hàng đợi PostgreSQL `FOR UPDATE SKIP LOCKED` cho phép chạy ngang nhiều worker song song an toàn mà không trùng job; bộ nhớ đệm SHA-256 LRU và **Smart-Skip `100%`** giữ 0 chi phí LLM cho hóa đơn XML/PDF vector rõ nét (`0,7–24,4ms`), và khi tích hợp VLM thì **Circuit Breaker `120s`** bảo vệ toàn hệ thống khỏi sụp đổ dây chuyền.
