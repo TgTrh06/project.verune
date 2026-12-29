@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Biểu đồ lớp UML 2.5 — Phân hệ 2: Expenses, AP, Vendor &amp; Audit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1460px; }
+  .canvas { width: 1460px; padding: 22px 26px 18px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 8px; margin-bottom: 13px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 2px; }
+  .title { font-size: 19.5px; font-weight: 800; color: #0F2B5B; }
+  .sub { font-size: 11.2px; color: #475569; margin-top: 2px; }
+  .badge { font-size: 10.2px; font-weight: 700; color: #0F2B5B; background: #EEF2F7; border: 1.5px solid #0F2B5B; border-radius: 999px; padding: 4px 12px; }
+
+  .stage { position: relative; width: 1408px; height: 830px; }
+  svg.links { position: absolute; inset: 0; width: 1408px; height: 830px; pointer-events: none; z-index: 1; }
+  .pkg { position: absolute; border: 1.4px dashed #94A3B8; border-radius: 10px; background: #F8FAFC; z-index: 0; }
+  .pkg-lbl { position: absolute; top: -10px; left: 14px; background: #FFFFFF; padding: 1px 8px; font-size: 9.8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0E7490; border: 1px solid #CBD5E1; border-radius: 4px; }
+
+  .cls { position: absolute; z-index: 2; background: #FFFFFF; border: 1.6px solid #0F2B5B; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgba(15,43,91,0.05); }
+  .cls-agg { border: 2.2px solid #061395; }
+  .cls-svc { border-color: #0E7490; }
+  .cls-dom { border-color: #047857; }
+  .cls-port { border-color: #B45309; border-style: dashed; }
+  .cls-head { background: #0F2B5B; color: #FFF; padding: 4.5px 8px; text-align: center; }
+  .cls-agg .cls-head { background: #061395; }
+  .cls-svc .cls-head { background: #0E7490; }
+  .cls-dom .cls-head { background: #047857; }
+  .cls-port .cls-head { background: #FFFBEB; color: #92400E; border-bottom: 1.3px solid #D97706; }
+  .stereo { font-size: 8.5px; font-weight: 600; opacity: .92; display: block; line-height: 1.1; }
+  .cname { font-size: 11.4px; font-weight: 800; }
+  .sec { padding: 4px 7.5px; font-family: Consolas, monospace; font-size: 9.1px; line-height: 1.38; color: #1E293B; }
+  .sec + .sec { border-top: 1px solid #CBD5E1; background: #FCFDFE; }
+  .mult { font: 700 8.8px Consolas, monospace; fill: #334155; }
+  .rl { font: 700 9px "Segoe UI", Arial, sans-serif; fill: #0E7490; }
+  .legend { margin-top: 10px; border-top: 1px solid #CBD5E1; padding-top: 7px; display: flex; flex-wrap: wrap; gap: 20px; font-size: 10px; color: #334155; }
+  .legend b { color: #0F2B5B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 2 · Biểu đồ lớp UML 2.5 (2/3) · apps/api/src/modules/expenses</div>
+      <div class="title">Biểu đồ lớp Phân hệ 2 — Nghiệp vụ AP, Hóa đơn đa phiên bản, Đối tác &amp; Kiểm toán</div>
+      <div class="sub">Bao phủ đủ 9 bảng nghiệp vụ AP, Aggregate Root Expense, Hàng đợi bền vững SKIP LOCKED, Domain Utilities &amp; các cổng Ports</div>
+    </div>
+    <div class="badge">9 Thực thể · 3 Service · 3 Domain · 3 Port</div>
+  </div>
+
+  <div class="stage">
+    <div class="pkg" style="left:6px;top:12px;width:1396px;height:476px;"><span class="pkg-lbl">«package» AP Domain Entities &amp; Aggregate Root (9 bảng PostgreSQL 17)</span></div>
+    <div class="pkg" style="left:6px;top:508px;width:1396px;height:312px;"><span class="pkg-lbl">«package» Application Services, Queue Worker, Domain Logic &amp; Ports</span></div>
+
+    <svg class="links" viewBox="0 0 1408 830" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M1,1 L9,5 L1,9" fill="none" stroke="#0E7490" stroke-width="1.5"/>
+        </marker>
+      </defs>
+
+      <!-- Vendor o-- 0..* Expense (Aggregation RESTRICT) -->
+      <path d="M254,112 L316,112" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="254,112 263,106 272,112 263,118" fill="#FFFFFF" stroke="#0F2B5B" stroke-width="1.7"/>
+      <text x="275" y="105" class="mult">1</text><text x="294" y="105" class="mult">0..*</text>
+
+      <!-- Expense *-- 0..* ExpenseInvoice -->
+      <path d="M582,112 L646,112" fill="none" stroke="#061395" stroke-width="1.9"/>
+      <polygon points="582,112 591,106 600,112 591,118" fill="#061395"/>
+      <text x="603" y="105" class="mult">1</text><text x="622" y="105" class="mult">0..*</text>
+
+      <!-- ExpenseInvoice *-- 0..* ExtractionJob -->
+      <path d="M916,112 L982,112" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="916,112 925,106 934,112 925,118" fill="#0F2B5B"/>
+      <text x="937" y="105" class="mult">1</text><text x="957" y="105" class="mult">0..*</text>
+
+      <!-- Expense *-- 0..* ExpenseComment -->
+      <path d="M448,308 L448,342" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="448,308 442,317 448,326 454,317" fill="#0F2B5B"/>
+      <text x="458" y="330" class="mult">0..*</text>
+
+      <!-- ExpenseService dependencies -->
+      <path d="M180,536 L180,492 L380,492 L380,308" fill="none" stroke="#0E7490" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+      <text x="278" y="486" class="rl">«orchestrate»</text>
+
+      <!-- ExpensesService -> Domain utilities -->
+      <path d="M350,624 L694,624" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+      <text x="530" y="618" class="rl" fill="#047857">«validate / hash / export»</text>
+
+      <!-- ExpensesService -> ExtractionQueueService -->
+      <path d="M350,670 L402,670" fill="none" stroke="#0E7490" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+      <text x="376" y="662" text-anchor="middle" class="rl">enqueue</text>
+
+      <!-- ExtractionQueueService -> ExtractionJob -->
+      <path d="M522,690 L522,796 L1106,796 L1106,294" fill="none" stroke="#0E7490" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arr2)"/>
+
+      <!-- ExpensesService -> Ports -->
+      <path d="M350,746 L1018,746" fill="none" stroke="#B45309" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+      <text x="860" y="739" class="rl" fill="#B45309">«depends on Ports»</text>
+
+      <!-- DemoService -> ExpensesService -->
+      <path d="M522,580 L350,580" fill="none" stroke="#0E7490" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+    </svg>
+
+    <!-- ROW 1 LEFT -->
+    <div class="cls" style="left:22px;top:36px;width:232px;">
+      <div class="cls-head"><span class="stereo">«entity»</span><span class="cname">Vendor</span></div>
+      <div class="sec">
+        + id, organizationId: uuid<br>
+        + code, name, email: string<br>
+        + taxCode: string «UQ org»<br>
+        + status: 'active'|'inactive'
+      </div>
+      <div class="sec">+ toVendorRecord()</div>
+    </div>
+
+    <div class="cls" style="left:22px;top:194px;width:232px;">
+      <div class="cls-head"><span class="stereo">«entity»</span><span class="cname">WatchlistEntry</span></div>
+      <div class="sec">
+        + id, organizationId: uuid<br>
+        + taxCode: string «UQ org»<br>
+        + companyName, reason: string<br>
+        + riskLevel: 'medium'|'high'|'critical'<br>
+        + createdBy: uuid | null
+      </div>
+      <div class="sec">+ toWatchlistRecord()</div>
+    </div>
+
+    <div class="cls" style="left:22px;top:362px;width:232px;">
+      <div class="cls-head"><span class="stereo">«entity · 0005»</span><span class="cname">OrganizationCounter</span></div>
+      <div class="sec">
+        + organizationId: uuid «PK/FK»<br>
+        + scope: string «PK»<br>
+        + nextValue: int (atomic)
+      </div>
+      <div class="sec">+ nextExpenseCode(): string</div>
+    </div>
+
+    <!-- AGGREGATE ROOT: EXPENSE -->
+    <div class="cls cls-agg" style="left:316px;top:36px;width:266px;">
+      <div class="cls-head"><span class="stereo">«aggregate root»</span><span class="cname">Expense</span></div>
+      <div class="sec">
+        + id, organizationId, vendorId: uuid<br>
+        + code: string «EXP-YYYY-NNNN»<br>
+        + title, description, currency: str<br>
+        + expectedSubtotalVnd: bigint<br>
+        + expectedVatVnd: bigint<br>
+        + expectedTotalVnd: bigint<br>
+        + vatRatePct: int | null<br>
+        + dueDate: string | null<br>
+        + status: ExpenseStatus (9 TT)<br>
+        + activeInvoiceId: uuid | null<br>
+        + proposedBy / decidedBy: uuid?<br>
+        + decisionReason / reopenedReason
+      </div>
+      <div class="sec">
+        + canUploadInvoice(): boolean<br>
+        + isTransitionAllowed(next): bool
+      </div>
+    </div>
+
+    <!-- EXPENSE COMMENT -->
+    <div class="cls" style="left:316px;top:342px;width:266px;">
+      <div class="cls-head"><span class="stereo">«entity · 0005»</span><span class="cname">ExpenseComment</span></div>
+      <div class="sec">
+        + id, organizationId, expenseId: uuid<br>
+        + authorId: uuid | null<br>
+        + authorName, authorRole: string<br>
+        + body: string · createdAt: Date
+      </div>
+      <div class="sec">+ toCommentRecord()</div>
+    </div>
+
+    <!-- EXPENSE INVOICE -->
+    <div class="cls" style="left:646px;top:36px;width:270px;">
+      <div class="cls-head"><span class="stereo">«entity · 0006 bbox»</span><span class="cname">ExpenseInvoice</span></div>
+      <div class="sec">
+        + id, organizationId, expenseId: uuid<br>
+        + version: int «v1→v2» · isActive: bool<br>
+        + filename, mimeType, sha256: string<br>
+        + storageKey, storageBackend: string<br>
+        + extractedFields: jsonb<br>
+        + editedFields: jsonb | null<br>
+        + lineItems: LineItem[] (jsonb)<br>
+        + boundingBoxes: OcrBoundingBox[]<br>
+        + fieldConfidences / overrideHistory<br>
+        + signatureDetails / hasDigitalSig<br>
+        + matchStatus: 'pending'|'matched'|'mismatch'<br>
+        + fraudFindings: FraudFlag[] (5 luật)
+      </div>
+      <div class="sec">
+        + mergeExtractedFields()<br>
+        + hasCriticalFraud(): boolean
+      </div>
+    </div>
+
+    <!-- NOTIFICATION -->
+    <div class="cls" style="left:646px;top:338px;width:270px;">
+      <div class="cls-head"><span class="stereo">«entity · SSE»</span><span class="cname">Notification</span></div>
+      <div class="sec">
+        + id, organizationId, recipientUserId<br>
+        + type: NotificationType (10 CHECK)<br>
+        + title, body, linkPath: string<br>
+        + metadata: jsonb · readAt: Date?<br>
+        + emailStatus: 'pending'|'sent'|'failed'|'skip'
+      </div>
+      <div class="sec">+ markRead(now: Date)</div>
+    </div>
+
+    <!-- EXTRACTION JOB -->
+    <div class="cls" style="left:982px;top:36px;width:246px;">
+      <div class="cls-head"><span class="stereo">«entity · SKIP LOCKED»</span><span class="cname">ExtractionJob</span></div>
+      <div class="sec">
+        + id, expenseId, invoiceId: uuid<br>
+        + status: queued|processing|retrying|<br>&nbsp;&nbsp;completed|failed<br>
+        + attempts / maxAttempts (3)<br>
+        + lockedUntil: Date? (lease 90s)<br>
+        + lockedBy, lastError: string?<br>
+        + startedAt, finishedAt: Date?
+      </div>
+      <div class="sec">+ isLeaseExpired(now): boolean</div>
+    </div>
+
+    <!-- AUDIT EVENT -->
+    <div class="cls" style="left:982px;top:276px;width:398px;">
+      <div class="cls-head"><span class="stereo">«immutable entity · SHA-256 Chain»</span><span class="cname">AuditEvent</span></div>
+      <div class="sec">
+        + id, organizationId: uuid<br>
+        + seq: int «UQ (org, seq), monotonic»<br>
+        + actorId: uuid | null · actorRole: string<br>
+        + action, targetType, targetId: string<br>
+        + payload: Record&lt;string, unknown&gt; (jsonb)<br>
+        + prevHash: string (64 hex / genesis '0'×64)<br>
+        + eventHash: string (SHA-256)
+      </div>
+      <div class="sec">
+        + isGenesis(): boolean
+      </div>
+    </div>
+
+    <!-- ROW 2: SERVICES, DOMAIN, PORTS -->
+    <div class="cls cls-svc" style="left:22px;top:536px;width:328px;">
+      <div class="cls-head"><span class="stereo">«application service»</span><span class="cname">ExpensesService</span></div>
+      <div class="sec">
+        − repo: ExpensesRepository<br>
+        − storage: DocumentStoragePort<br>
+        − queue: ExtractionQueuePort<br>
+        − agent: ExpenseAgentPort<br>
+        − events: NotificationEventsPort
+      </div>
+      <div class="sec">
+        + createExpense / updateExpense / cancelExpense()<br>
+        + uploadMultipartInvoice(actor, id, file)<br>
+        + parseDraftInvoice(actor, file)<br>
+        + processExtractionJob(jobId)<br>
+        + editInvoiceFields(actor, expId, invId, data)<br>
+        + proposeExpense / decideExpense / reopenExpense()<br>
+        + batchProposeExpenses / batchApproveExpenses()<br>
+        + listVendors / createVendor / createWatchlistEntry()<br>
+        + addComment / listNotifications / markRead()<br>
+        + getReportSummary / exportReportsXlsx()<br>
+        + verifyAuditChain / getAgentMonitor / runBenchmark()
+      </div>
+    </div>
+
+    <div class="cls cls-svc" style="left:402px;top:536px;width:240px;">
+      <div class="cls-head"><span class="stereo">«application service»</span><span class="cname">DemoService</span></div>
+      <div class="sec">
+        − expenses: ExpensesService<br>
+        − agent: ExpenseAgentPort
+      </div>
+      <div class="sec">
+        + listSamples()<br>
+        + runStatelessExtraction()<br>
+        + provisionIsolatedSandbox()
+      </div>
+    </div>
+
+    <div class="cls cls-svc" style="left:402px;top:654px;width:240px;">
+      <div class="cls-head"><span class="stereo">«infrastructure worker»</span><span class="cname">ExtractionQueueService</span></div>
+      <div class="sec">
+        − pollIntervalMs: int<br>
+        − leaseDurationSec: int (90s)
+      </div>
+      <div class="sec">
+        + enqueue(expenseId, invId)<br>
+        + claimNextSkipLocked()<br>
+        + completeJob / retryWithBackoff()
+      </div>
+    </div>
+
+    <div class="cls cls-dom" style="left:694px;top:536px;width:270px;">
+      <div class="cls-head"><span class="stereo">«domain utilities»</span><span class="cname">AuditHashChain · MstValidator · XlsxExporter</span></div>
+      <div class="sec">
+        «AuditHashChain»<br>
+        + computeAuditEventHash(e): hex64<br>
+        + verifyAuditEventChain(list): Result
+      </div>
+      <div class="sec">
+        «MstValidator»<br>
+        + validateVietnamTaxCode(mst): bool
+      </div>
+      <div class="sec">
+        «XlsxExporter · Pure-Node OOXML»<br>
+        + buildVatReportXlsx(rows): Buffer
+      </div>
+    </div>
+
+    <div class="cls cls-port" style="left:1018px;top:536px;width:362px;">
+      <div class="cls-head"><span class="stereo">«interfaces / ports»</span><span class="cname">Storage · Events · ExpenseAgentPort</span></div>
+      <div class="sec">
+        «DocumentStoragePort» (S3 / Local FS)<br>
+        + put(key, buf, mime) · get(key) · delete(key)
+      </div>
+      <div class="sec">
+        «NotificationEventsPort» (SSE Stream)<br>
+        + emit(orgId, userId, evt) · subscribe(...)
+      </div>
+      <div class="sec">
+        «ExpenseAgentPort» (HttpExpenseAgentClient)<br>
+        + extract(file) · match(input)<br>
+        + getMonitorMetrics() · runBenchmark()
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b>◆──</b> Composition (CASCADE)</span>
+    <span><b>◇──</b> Aggregation (RESTRICT)</span>
+    <span><b>----&gt;</b> Dependency / Port</span>
+    <span><b>Xanh dương đậm:</b> Aggregate Root</span>
+    <span><b>Xanh lá:</b> Domain Pure Logic</span>
+    <span><b>Vàng nét đứt:</b> Interfaces / Ports</span>
+  </div>
+</div>
+</body>
+</html>

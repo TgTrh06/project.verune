@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Biểu đồ lớp UML 2.5 — Phân hệ 1: Identity &amp; Preferences</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1420px; }
+  .canvas { width: 1420px; padding: 24px 28px 20px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 9px; margin-bottom: 14px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 2px; }
+  .title { font-size: 20px; font-weight: 800; color: #0F2B5B; }
+  .sub { font-size: 11.5px; color: #475569; margin-top: 2px; }
+  .badge { font-size: 10.5px; font-weight: 700; color: #0F2B5B; background: #EEF2F7; border: 1.5px solid #0F2B5B; border-radius: 999px; padding: 4px 12px; }
+
+  .stage { position: relative; width: 1364px; height: 730px; }
+  svg.links { position: absolute; inset: 0; width: 1364px; height: 730px; pointer-events: none; z-index: 1; }
+  .pkg { position: absolute; border: 1.5px dashed #94A3B8; border-radius: 10px; background: #F8FAFC; z-index: 0; }
+  .pkg-lbl { position: absolute; top: -11px; left: 14px; background: #FFFFFF; padding: 1px 8px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0E7490; border: 1px solid #CBD5E1; border-radius: 4px; }
+
+  .cls { position: absolute; z-index: 2; background: #FFFFFF; border: 1.7px solid #0F2B5B; border-radius: 7px; overflow: hidden; box-shadow: 0 2px 5px rgba(15,43,91,0.06); }
+  .cls-svc { border-color: #0E7490; }
+  .cls-port { border-color: #B45309; border-style: dashed; }
+  .cls-head { background: #0F2B5B; color: #FFFFFF; padding: 6px 10px; text-align: center; }
+  .cls-svc .cls-head { background: #0E7490; }
+  .cls-port .cls-head { background: #FFFBEB; color: #92400E; border-bottom: 1.4px solid #D97706; }
+  .stereo { font-size: 9px; font-weight: 600; opacity: .9; display: block; margin-bottom: 1px; letter-spacing: .03em; }
+  .cname { font-family: "Segoe UI", Arial, sans-serif; font-size: 12.2px; font-weight: 800; }
+  .sec { padding: 5px 9px; font-family: Consolas, monospace; font-size: 9.7px; line-height: 1.44; color: #1E293B; }
+  .sec + .sec { border-top: 1.2px solid #CBD5E1; background: #FCFDFE; }
+  .m { color: #0F2B5B; font-weight: 600; }
+  .rel-lbl { font: 700 9.6px "Segoe UI", Arial, sans-serif; fill: #0F2B5B; }
+  .mult { font: 700 9.5px Consolas, monospace; fill: #334155; }
+  .legend { margin-top: 12px; border-top: 1px solid #CBD5E1; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 22px; font-size: 10.2px; color: #334155; }
+  .legend b { color: #0F2B5B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 2 · Biểu đồ lớp UML 2.5 (1/3) · modules/identity &amp; modules/preferences</div>
+      <div class="title">Biểu đồ lớp Phân hệ 1 — Định danh, Bảo mật phiên/OTP &amp; Tùy chọn cá nhân</div>
+      <div class="sub">Đầy đủ 3 ngăn (Tên lớp / Thuộc tính / Phương thức), phạm vi (+ / −), stereotype &amp; nguyên tắc Đảo ngược phụ thuộc (Ports &amp; Adapters)</div>
+    </div>
+    <div class="badge">6 Thực thể/VO · 6 Dịch vụ/Cổng</div>
+  </div>
+
+  <div class="stage">
+    <!-- Packages -->
+    <div class="pkg" style="left:6px;top:14px;width:1352px;height:366px;"><span class="pkg-lbl">«package» Domain Entities &amp; Value Objects</span></div>
+    <div class="pkg" style="left:6px;top:404px;width:1352px;height:316px;"><span class="pkg-lbl">«package» Application Services, Repositories &amp; Ports</span></div>
+
+    <svg class="links" viewBox="0 0 1364 730" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M1,1 L9,5 L1,9" fill="none" stroke="#0E7490" stroke-width="1.6"/>
+        </marker>
+        <marker id="arr-imp" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+          <polygon points="0,1 10,6 0,11" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+        </marker>
+      </defs>
+
+      <!-- Organization *-- ApprovalPolicy (Composition) -->
+      <path d="M156,222 L156,256" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="156,222 150,231 156,240 162,231" fill="#0F2B5B"/>
+      <text x="166" y="246" class="mult">1</text>
+
+      <!-- Organization 1 *-- 0..* User -->
+      <path d="M294,116 L360,116" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="294,116 303,110 312,116 303,122" fill="#0F2B5B"/>
+      <text x="315" y="108" class="mult">1</text>
+      <text x="334" y="108" class="mult">0..*</text>
+
+      <!-- User 1 *-- 0..* Session -->
+      <path d="M624,104 L696,104" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="624,104 633,98 642,104 633,110" fill="#0F2B5B"/>
+      <text x="646" y="96" class="mult">1</text>
+      <text x="668" y="96" class="mult">0..*</text>
+
+      <!-- User 1 *-- 0..* PasswordResetCode -->
+      <path d="M624,200 L664,200 L664,284 L696,284" fill="none" stroke="#0F2B5B" stroke-width="1.8"/>
+      <polygon points="624,200 633,194 642,200 633,206" fill="#0F2B5B"/>
+      <text x="648" y="192" class="mult">1</text>
+      <text x="670" y="276" class="mult">0..*</text>
+
+      <!-- User 1 *-- 0..1 UserPreference -->
+      <path d="M976,104 L1038,104 L1038,156 L1068,156" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+      <path d="M624,244 L646,244 L646,356 L1200,356 L1200,254" fill="none" stroke="#0F2B5B" stroke-width="1.7"/>
+      <polygon points="624,244 633,238 642,244 633,250" fill="#0F2B5B"/>
+      <rect x="1032" y="335" width="146" height="17" rx="3" fill="#F8FAFC"/>
+      <text x="1105" y="347" text-anchor="middle" class="rel-lbl">1 : 0..1 (user_id PK/FK)</text>
+
+      <!-- IdentityService dependencies -->
+      <path d="M244,442 L244,394 L492,394 L492,282" fill="none" stroke="#0E7490" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+      <text x="360" y="388" class="rel-lbl" fill="#0E7490">«manage»</text>
+
+      <!-- IdentityService --> IdentityRepository -->
+      <path d="M358,530 L422,530" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+      <text x="390" y="522" text-anchor="middle" class="rel-lbl" fill="#0E7490">«use»</text>
+
+      <!-- IdentityService --> AccountRepository -->
+      <path d="M358,640 L422,640" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+
+      <!-- IdentityService --> MailerPort -->
+      <path d="M244,696 L244,712 L840,712 L840,680" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+      <text x="560" y="707" class="rel-lbl" fill="#0E7490">«send OTP»</text>
+
+      <!-- PreferencesService --> PreferencesRepository -->
+      <path d="M1196,554 L1196,594" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+      <!-- PreferencesService --> UserPreference -->
+      <path d="M1260,442 L1260,254" fill="none" stroke="#0E7490" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-open)"/>
+
+      <!-- Repositories implement Ports note -->
+      <path d="M684,530 L740,530" fill="none" stroke="#B45309" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-imp)"/>
+    </svg>
+
+    <!-- ROW 1: DOMAIN ENTITIES -->
+    <div class="cls" style="left:24px;top:40px;width:270px;">
+      <div class="cls-head"><span class="stereo">«entity»</span><span class="cname">Organization</span></div>
+      <div class="sec">
+        + id: uuid<br>
+        + name: string<br>
+        + taxCode: string<br>
+        + status: 'active' | 'inactive'<br>
+        + approvalPolicy: ApprovalPolicy<br>
+        + createdAt: Date
+      </div>
+      <div class="sec">
+        + isSingleEnterprise(): boolean<br>
+        + getTaxCode(): string
+      </div>
+    </div>
+
+    <div class="cls" style="left:24px;top:256px;width:270px;">
+      <div class="cls-head"><span class="stereo">«value object · jsonb»</span><span class="cname">ApprovalPolicy</span></div>
+      <div class="sec">
+        + tolPct: number (mặc định 2.0)<br>
+        + tolVnd: number (mặc định 50000)<br>
+        + selfApproveMaxVnd: number<br>
+        + enforceSeparationOfDuties: boolean
+      </div>
+      <div class="sec">
+        + maxAllowedDiff(total: number): number
+      </div>
+    </div>
+
+    <div class="cls" style="left:360px;top:40px;width:264px;">
+      <div class="cls-head"><span class="stereo">«entity»</span><span class="cname">User</span></div>
+      <div class="sec">
+        + id: uuid<br>
+        + organizationId: uuid<br>
+        + vendorId: uuid | null<br>
+        + email: string «UNIQUE»<br>
+        + fullName: string<br>
+        − passwordHash: string (scrypt)<br>
+        + role: 'admin'|'accountant'|'vendor'<br>
+        + status: 'active' | 'disabled'
+      </div>
+      <div class="sec">
+        + isStaff(): boolean<br>
+        + isAdmin(): boolean<br>
+        + canAccessVendor(id: uuid): boolean
+      </div>
+    </div>
+
+    <div class="cls" style="left:696px;top:40px;width:280px;">
+      <div class="cls-head"><span class="stereo">«entity»</span><span class="cname">Session</span></div>
+      <div class="sec">
+        + tokenHash: string «PK SHA-256»<br>
+        + userId: uuid | null «FK»<br>
+        + csrfToken: string<br>
+        + expiresAt: Date «INDEX»
+      </div>
+      <div class="sec">
+        + isExpired(now: Date): boolean<br>
+        + matchesCsrf(header: string): boolean
+      </div>
+    </div>
+
+    <div class="cls" style="left:696px;top:194px;width:280px;">
+      <div class="cls-head"><span class="stereo">«entity · 0004»</span><span class="cname">PasswordResetCode</span></div>
+      <div class="sec">
+        + id: uuid · organizationId, userId: uuid<br>
+        − codeHash: string (SHA-256)<br>
+        − resetTokenHash: string | null<br>
+        + attempts: int (0) · maxAttempts: int (5)<br>
+        + expiresAt / verifiedAt / consumedAt: Date
+      </div>
+      <div class="sec">
+        + canAttempt(): boolean<br>
+        + isConsumable(now: Date): boolean
+      </div>
+    </div>
+
+    <div class="cls" style="left:1068px;top:60px;width:270px;">
+      <div class="cls-head"><span class="stereo">«entity · 1:0..1»</span><span class="cname">UserPreference</span></div>
+      <div class="sec">
+        + userId: uuid «PK/FK»<br>
+        + theme: 'light'|'dark'|'system'<br>
+        + palette: string ('pine')<br>
+        + ocrConfidenceThreshold: int (85)<br>
+        + locale: 'vi' | 'en'<br>
+        + updatedAt: Date
+      </div>
+      <div class="sec">
+        + clampsThreshold(v: int): int
+      </div>
+    </div>
+
+    <!-- ROW 2: SERVICES, REPOS & PORTS -->
+    <div class="cls cls-svc" style="left:24px;top:442px;width:334px;">
+      <div class="cls-head"><span class="stereo">«application service»</span><span class="cname">IdentityService</span></div>
+      <div class="sec">
+        − repository: IdentityRepository<br>
+        − crypto: IdentityCrypto<br>
+        − mailer: MailerPort
+      </div>
+      <div class="sec">
+        + session(token?: string)<br>
+        + login(email, password): AccountIdentity<br>
+        + getOrganization(actor): OrganizationEntity<br>
+        + listOrgUsers(actor): AdminUserRecord[]<br>
+        + updateOrgUserRole(actor, userId, role)<br>
+        + updateOrgUserStatus(actor, userId, status)<br>
+        + changePassword / resetOrgUserPassword()<br>
+        + requestPasswordReset(email)<br>
+        + verifyPasswordResetCode(email, code)<br>
+        + resetPasswordWithToken(email, tok, pwd)<br>
+        + csrf(tok, header, originOk) / logout()
+      </div>
+    </div>
+
+    <div class="cls cls-svc" style="left:422px;top:430px;width:262px;">
+      <div class="cls-head"><span class="stereo">«repository · Drizzle»</span><span class="cname">IdentityRepository</span></div>
+      <div class="sec">
+        − db: DatabaseService
+      </div>
+      <div class="sec" style="line-height:1.34;">
+        + findSession(hash): Session<br>
+        + saveSession(session): void<br>
+        + revokeUserSessions(userId): void<br>
+        + saveResetCode(code): void<br>
+        + findLatestResetCode(userId)<br>
+        + consumeResetToken(id): void
+      </div>
+    </div>
+
+    <div class="cls cls-svc" style="left:422px;top:594px;width:262px;">
+      <div class="cls-head"><span class="stereo">«repository · Drizzle»</span><span class="cname">AccountRepository</span></div>
+      <div class="sec">
+        − db: DatabaseService
+      </div>
+      <div class="sec">
+        + findByEmail(email): User | null<br>
+        + listByOrg(orgId): User[]<br>
+        + updateRole / updateStatus()<br>
+        + updatePasswordHash(id, hash)
+      </div>
+    </div>
+
+    <div class="cls cls-port" style="left:740px;top:442px;width:246px;">
+      <div class="cls-head"><span class="stereo">«interface / port»</span><span class="cname">IdentityCrypto &amp; MailerPort</span></div>
+      <div class="sec">
+        «IdentityCrypto»<br>
+        + hashPassword(raw): Promise&lt;str&gt;<br>
+        + verifyPassword(raw, hash): bool<br>
+        + hashOpaqueToken(tok): string
+      </div>
+      <div class="sec">
+        «MailerPort»<br>
+        + sendPasswordResetOtp(to, code)
+      </div>
+    </div>
+
+    <div class="cls cls-svc" style="left:1048px;top:442px;width:290px;">
+      <div class="cls-head"><span class="stereo">«application service»</span><span class="cname">PreferencesService</span></div>
+      <div class="sec">
+        − repository: PreferencesRepository<br>
+        − clock: Clock
+      </div>
+      <div class="sec">
+        + get(userId: uuid): Promise&lt;Preferences&gt;<br>
+        + update(userId, patch): Promise&lt;Preferences&gt;
+      </div>
+    </div>
+
+    <div class="cls cls-svc" style="left:1048px;top:594px;width:290px;">
+      <div class="cls-head"><span class="stereo">«repository · Drizzle»</span><span class="cname">PreferencesRepository</span></div>
+      <div class="sec">
+        − db: DatabaseService
+      </div>
+      <div class="sec">
+        + findByUserId(userId): UserPreference<br>
+        + upsert(userId, values): UserPreference
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b>◆──</b> Composition (ON DELETE CASCADE)</span>
+    <span><b>----&gt;</b> Dependency / «use»</span>
+    <span><b>- - ▷</b> Realization (implements port)</span>
+    <span><b>+ / −</b> public / private</span>
+    <span><b>Bội số:</b> 1 · 0..1 · 0..*</span>
+  </div>
+</div>
+</body>
+</html>

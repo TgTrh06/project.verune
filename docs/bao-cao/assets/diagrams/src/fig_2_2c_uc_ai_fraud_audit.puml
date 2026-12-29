@@ -1,0 +1,50 @@
+@startuml fig_2_2c_uc_ai_fraud_audit
+!include theme.puml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 52
+
+title Phân hệ 3 — Trích xuất AI, Fraud Shield, Báo cáo thuế & Kiểm toán (UC04, UC06, UC08, UC09)
+
+actor "Kế toán viên\n(Accountant)" as KT
+actor "Quản trị viên\n(Admin)" as Admin
+actor "Worker Hàng đợi\n(SKIP LOCKED)" as Worker <<system>>
+
+Admin -up-|> KT
+
+rectangle "Phân hệ AI OCR, Fraud Shield, Báo cáo & Kiểm toán" {
+  usecase "UC04: Trích xuất lai 3 tầng\n& Ánh xạ Bounding Box [0..1]" as UC04
+  usecase "Tầng 1: XML NĐ123 (lxml)\nTầng 2: PDF Vector (pdfplumber)" as Tier12
+  usecase "Tầng 3: Tesseract vie+eng\n& Union BBox / Disambiguation" as Tier3
+  usecase "Cổng Smart-Skip VLM\n& Circuit Breaker 120s" as VLM
+
+  usecase "UC06: Đối chiếu dung sai kép\n& Lá chắn Fraud Shield 5 luật" as UC06
+  usecase "Kiểm tra MST Mod-11 &\nĐối chiếu mst_watchlist" as Mod11
+  usecase "Phát hiện trùng số HĐ,\nchữ ký số & tổng tiền" as Fraud5
+
+  usecase "UC08: Báo cáo GTGT TT80,\nAP Aging & Xuất MISA XLSX" as UC08
+  usecase "Sinh tệp OOXML 3 sheet\n(Pure-Node, 0 CVE)" as Xlsx
+
+  usecase "UC09: Xác minh Audit SHA-256\n& AI Monitor / Benchmark 12 ca" as UC09
+  usecase "Chạy kiểm định 12 ca\n& Kiểm tra Quality Gate" as BM
+}
+
+actor "Python AI Agent\nService" as Agent <<system>>
+
+Worker --> UC04
+KT --> UC06
+KT --> UC08
+Admin --> UC09
+
+UC04 ..> Tier12 : «include»
+UC04 ..> Tier3 : «include»
+UC04 <.. VLM : «extend»
+UC04 ..> Agent : «include»
+UC04 ..> UC06 : «include»
+UC06 ..> Mod11 : «include»
+UC06 ..> Fraud5 : «include»
+UC06 ..> Agent : «include»
+UC08 ..> Xlsx : «include»
+UC09 ..> BM : «extend»
+BM ..> Agent : «include»
+@enduml

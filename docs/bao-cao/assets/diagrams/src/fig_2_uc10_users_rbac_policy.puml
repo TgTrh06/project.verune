@@ -1,0 +1,67 @@
+@startuml fig_2_uc10_users_rbac_policy
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Biểu đồ tuần tự UC10: Quản trị thành viên, phân quyền RBAC & Chính sách phê duyệt SoD
+
+actor "Quản trị viên\n(Admin)" as Admin
+participant "Web UI\n(#users / #settings)" as Web
+participant "Identity & Prefs\nControllers" as Ctrl
+participant "IdentityService /\nExpensesService" as Svc
+database "PostgreSQL 17\n(users, organizations,\nuser_preferences, audit_events)" as DB
+
+== Luồng A: Quản trị vai trò & trạng thái thành viên ==
+Admin -> Web : Mở màn hình Thành viên (#users)\nvà thay đổi vai trò / khóa tài khoản
+activate Web
+Web -> Ctrl : PATCH /api/v1/admin/users/:id/role\nhoặc /status (X-CSRF-Token)
+activate Ctrl
+Ctrl -> Ctrl : Kiểm tra guard role === 'admin'
+Ctrl -> Svc : updateOrgUserRole(actor, userId, role)
+activate Svc
+Svc -> DB : UPDATE users SET role/status\nWHERE id=:id AND organization_id=:org
+activate DB
+DB --> Svc : AdminUserRecord
+deactivate DB
+alt Khóa tài khoản (status = 'disabled')
+  Svc -> DB : DELETE FROM sessions WHERE user_id=:id
+end
+Svc -> DB : APPEND audit_events (prev_hash → event_hash SHA-256)
+Svc --> Ctrl : 200 OK (User đã cập nhật)
+deactivate Svc
+Ctrl --> Web : 200 OK
+deactivate Ctrl
+Web --> Admin : Cập nhật danh sách & hiển thị thông báo thành công
+deactivate Web
+
+== Luồng B: Cập nhật Chính sách SoD & Ngưỡng dung sai kép ==
+Admin -> Web : Mở Cài đặt → Doanh nghiệp\n(tolPct, tolVnd, selfApproveMaxVnd, SoD)
+activate Web
+Web -> Ctrl : PATCH /api/v1/organization/policy (Zod validation)
+activate Ctrl
+Ctrl -> Svc : updateApprovalPolicy(actor, input)
+activate Svc
+Svc -> DB : UPDATE organizations SET approval_policy = jsonb
+activate DB
+DB --> Svc : OK
+deactivate DB
+Svc -> DB : APPEND audit_events (action='POLICY_UPDATED')
+Svc --> Ctrl : ApprovalPolicy đã lưu
+deactivate Svc
+Ctrl --> Web : 200 OK
+deactivate Ctrl
+Web --> Admin : Đồng bộ chính sách áp dụng tức thì cho UC06 & UC07
+deactivate Web
+
+== Luồng C: Lưu tùy chọn cá nhân (mọi vai trò) ==
+Admin -> Web : Chỉnh Theme / Ngôn ngữ VI-EN / Ngưỡng OCR (85%)
+activate Web
+Web -> Ctrl : PATCH /api/v1/preferences
+activate Ctrl
+Ctrl -> DB : UPSERT user_preferences (user_id PK)
+DB --> Ctrl : Preferences
+Ctrl --> Web : 200 OK
+deactivate Ctrl
+Web --> Admin : Áp dụng tức thì không tải lại trang
+deactivate Web
+@enduml

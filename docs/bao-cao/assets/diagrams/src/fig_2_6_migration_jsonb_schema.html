@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tiến hóa Migration 0001→0006 &amp; 8 cấu trúc JSONB cốt lõi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1420px; }
+  .canvas { width: 1420px; padding: 24px 28px 20px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 9px; margin-bottom: 14px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 2px; }
+  .title { font-size: 20px; font-weight: 800; color: #0F2B5B; }
+  .sub { font-size: 11.4px; color: #475569; margin-top: 2px; }
+  .badge { font-size: 10.4px; font-weight: 700; color: #0F2B5B; background: #EEF2F7; border: 1.5px solid #0F2B5B; border-radius: 999px; padding: 4px 12px; }
+
+  .sec-title { font-size: 12px; font-weight: 800; color: #0F2B5B; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+  .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 18px; position: relative; }
+  .mcard { border: 1.6px solid #0F2B5B; border-radius: 8px; background: #F8FAFC; overflow: hidden; }
+  .mcard.hi { border-color: #D97706; background: #FFFBEB; }
+  .mhead { background: #0F2B5B; color: #FFF; padding: 5px 8px; font-family: Consolas, monospace; font-size: 11px; font-weight: 800; }
+  .mcard.hi .mhead { background: #D97706; }
+  .mbody { padding: 7px 8px; font-size: 9.4px; line-height: 1.4; color: #1E293B; }
+  .mbody b { color: #0F2B5B; }
+  .mtag { display: inline-block; margin-top: 4px; font-family: Consolas, monospace; font-size: 8.6px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #E0F2FE; color: #075985; }
+  .mcard.hi .mtag { background: #FEF3C7; color: #92400E; }
+
+  .jgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .jcard { border: 1.6px solid #0E7490; border-radius: 8px; background: #FFFFFF; overflow: hidden; display: flex; flex-direction: column; }
+  .jhead { background: #0E7490; color: #FFF; padding: 6px 9px; font-family: Consolas, monospace; font-size: 10.6px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .jhead span.tbl { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.6px; opacity: .9; background: rgba(255,255,255,.18); padding: 1px 5px; border-radius: 4px; }
+  .jcard.amber { border-color: #D97706; } .jcard.amber .jhead { background: #D97706; }
+  .jcard.navy { border-color: #0F2B5B; } .jcard.navy .jhead { background: #0F2B5B; }
+  .jcard.em { border-color: #047857; } .jcard.em .jhead { background: #047857; }
+  pre.jcode { padding: 7px 9px; font-family: Consolas, monospace; font-size: 8.9px; line-height: 1.38; color: #0F172A; background: #F8FAFC; flex: 1; white-space: pre-wrap; word-break: break-word; }
+  .jfoot { padding: 4.5px 9px; border-top: 1px solid #CBD5E1; font-size: 9px; color: #475569; background: #FFFFFF; }
+  .footer { margin-top: 12px; border-top: 1px solid #CBD5E1; padding-top: 7px; display: flex; justify-content: space-between; font-size: 10px; color: #64748B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 2 · Mục 2.6.3 · Tiến hóa Schema &amp; Kiến trúc lai Quan hệ + JSONB</div>
+      <div class="title">Tiến hóa Migration Drizzle (0001 → 0006) &amp; Sơ đồ 8 Cấu trúc JSONB Cốt lõi</div>
+      <div class="sub">Kết hợp toàn vẹn quan hệ (14 bảng chuẩn hóa) với tính linh hoạt schema-validated (Zod v4) cho dữ liệu AI/OCR, chữ ký số và kiểm toán</div>
+    </div>
+    <div class="badge">PostgreSQL 17 • Idempotent Migrations</div>
+  </div>
+
+  <div class="sec-title">1. Dòng thời gian tiến hóa lược đồ (apps/api/drizzle/)</div>
+  <div class="timeline">
+    <div class="mcard">
+      <div class="mhead">0001_verune_init</div>
+      <div class="mbody">Khởi tạo nền tảng định danh, doanh nghiệp, hóa đơn, nhật ký băm SHA-256 &amp; các ràng buộc FK gốc.<br><span class="mtag">Nền tảng gốc</span></div>
+    </div>
+    <div class="mcard">
+      <div class="mhead">0002_cascade_fixes</div>
+      <div class="mbody">Bổ sung <b>currency</b> ('VND'), chuẩn hóa <b>due_date</b> text ISO &amp; NOT NULL tiền tệ; bật <b>ON DELETE CASCADE</b>.<br><span class="mtag">Patch an toàn</span></div>
+    </div>
+    <div class="mcard">
+      <div class="mhead">0003_single_enterprise</div>
+      <div class="mbody">Loại bỏ 10 bảng PO/GRN/3-way cũ; tinh gọn còn <b>11 bảng lõi</b> Single-Enterprise AP.<br><span class="mtag">DROP 10 → 11 bảng</span></div>
+    </div>
+    <div class="mcard">
+      <div class="mhead">0004_password_reset</div>
+      <div class="mbody">Thêm bảng <b>password_reset_codes</b> hỗ trợ OTP 6 số (max 5 lần sai, token dùng 1 lần).<br><span class="mtag">+1 → 12 bảng</span></div>
+    </div>
+    <div class="mcard hi">
+      <div class="mhead">0005_ap_workbench</div>
+      <div class="mbody">Sửa CHECK constraints; thêm <b>expense_comments</b>, <b>organization_counters</b>, leased <b>SKIP LOCKED</b>, <b>approval_policy</b> &amp; index kép.<br><span class="mtag">+2 → 14 bảng</span></div>
+    </div>
+    <div class="mcard hi">
+      <div class="mhead">0006_bounding_boxes</div>
+      <div class="mbody">Thêm cột <b>bounding_boxes jsonb DEFAULT '[]'</b> trên <b>expense_invoices</b> phục vụ Scan Viewer Bezier 2 chiều.<br><span class="mtag">★ Cột JSONB mới nhất</span></div>
+    </div>
+  </div>
+
+  <div class="sec-title">2. Bản đồ 8 cấu trúc JSONB cốt lõi (được kiểm tra bởi @verune/contracts Zod v4)</div>
+  <div class="jgrid">
+    <div class="jcard navy">
+      <div class="jhead"><span>1. approval_policy</span><span class="tbl">organizations</span></div>
+      <pre class="jcode">{
+  "tolPct": 2.0,
+  "tolVnd": 50000,
+  "selfApproveMaxVnd": 5000000,
+  "enforceSeparationOfDuties": true
+}</pre>
+      <div class="jfoot">Áp dụng động ở UC06 (dung sai kép MIN) &amp; UC07 (SoD).</div>
+    </div>
+
+    <div class="jcard">
+      <div class="jhead"><span>2. extracted_fields</span><span class="tbl">expense_invoices</span></div>
+      <pre class="jcode">{
+  "invoiceSeries": "1C26TVN",
+  "invoiceNumber": "00001234",
+  "invoiceDate": "2026-12-20",
+  "sellerTaxCode": "0312456782",
+  "buyerTaxCode": "0109998888",
+  "subtotalVnd": 15000000,
+  "vatVnd": 1500000,
+  "totalVnd": 16500000
+}</pre>
+      <div class="jfoot">8 trường bắt buộc chuẩn Nghị định 123/2020/NĐ-CP.</div>
+    </div>
+
+    <div class="jcard amber">
+      <div class="jhead"><span>3. bounding_boxes[] ★</span><span class="tbl">expense_invoices</span></div>
+      <pre class="jcode">[
+  {
+    "page": 1,
+    "fieldKey": "totalVnd",
+    "text": "16,500,000",
+    "x0": 0.72, "y0": 0.64,
+    "x1": 0.91, "y1": 0.67,
+    "confidence": 0.97
+  }
+]</pre>
+      <div class="jfoot">Tọa độ chuẩn hóa [0..1] không phụ thuộc độ phân giải.</div>
+    </div>
+
+    <div class="jcard">
+      <div class="jhead"><span>4. line_items[]</span><span class="tbl">expense_invoices</span></div>
+      <pre class="jcode">[
+  {
+    "name": "Gói dịch vụ Cloud Q4",
+    "unit": "Gói", "quantity": 1,
+    "unitPriceVnd": 15000000,
+    "vatRatePct": 10,
+    "amountVnd": 15000000
+  }
+]</pre>
+      <div class="jfoot">Dùng suy luận thuế GTGT an toàn (conf=0.78) khi thiếu.</div>
+    </div>
+
+    <div class="jcard navy">
+      <div class="jhead"><span>5. override_history[]</span><span class="tbl">expense_invoices</span></div>
+      <pre class="jcode">[
+  {
+    "field": "totalVnd",
+    "from": 16000000,
+    "to": 16500000,
+    "reason": "Sửa OCR nhầm số 5",
+    "by": "uuid", "at": "ISO-8601"
+  }
+]</pre>
+      <div class="jfoot">Lưu lịch sử ghi đè có giải trình, phục vụ AI Monitor.</div>
+    </div>
+
+    <div class="jcard amber">
+      <div class="jhead"><span>6. fraud_findings[]</span><span class="tbl">expense_invoices</span></div>
+      <pre class="jcode">[
+  {
+    "code": "MST_WATCHLIST_HIT",
+    "severity": "critical",
+    "message": "MST nằm trong Watchlist"
+  }
+]</pre>
+      <div class="jfoot">5 luật Fraud Shield luôn bật (F1 = 1,00 trên 12 ca).</div>
+    </div>
+
+    <div class="jcard em">
+      <div class="jhead"><span>7. signature_details</span><span class="tbl">expense_invoices</span></div>
+      <pre class="jcode">{
+  "present": true,
+  "valid": true,
+  "subject": "CN=CONG TY ABC...",
+  "issuer": "VNPT-CA",
+  "signedAt": "2026-12-20T09:12Z"
+}</pre>
+      <div class="jfoot">Phân tích thẻ XMLDSig &lt;DSCKS&gt; từ hóa đơn điện tử.</div>
+    </div>
+
+    <div class="jcard em">
+      <div class="jhead"><span>8. payload</span><span class="tbl">audit_events</span></div>
+      <pre class="jcode">{
+  "code": "EXP-2026-1003",
+  "fromStatus": "mismatch",
+  "toStatus": "approved",
+  "reason": "Xác nhận biên bản bù"
+}</pre>
+      <div class="jfoot">Đầu vào trực tiếp băm cùng prev_hash → SHA-256.</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Hình 2.16 — Tiến hóa Migration 0001→0006 &amp; Kiến trúc lai 8 cấu trúc JSONB trên PostgreSQL 17.</span>
+    <span>Trường Đại học Điện Lực (EPU) · Khóa luận Tốt nghiệp CNTT</span>
+  </div>
+</div>
+</body>
+</html>

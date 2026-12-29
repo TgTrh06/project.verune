@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Biểu đồ lớp UML 2.5 — Phân hệ 3: Python AI Agent Service</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1420px; }
+  .canvas { width: 1420px; padding: 24px 28px 20px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 9px; margin-bottom: 14px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 2px; }
+  .title { font-size: 20px; font-weight: 800; color: #0F2B5B; }
+  .sub { font-size: 11.4px; color: #475569; margin-top: 2px; }
+  .badge { font-size: 10.3px; font-weight: 700; color: #047857; background: #ECFDF5; border: 1.5px solid #047857; border-radius: 999px; padding: 4px 12px; }
+
+  .stage { position: relative; width: 1364px; height: 730px; }
+  svg.links { position: absolute; inset: 0; width: 1364px; height: 730px; pointer-events: none; z-index: 1; }
+  .pkg { position: absolute; border: 1.4px dashed #94A3B8; border-radius: 10px; background: #F8FAFC; z-index: 0; }
+  .pkg-lbl { position: absolute; top: -10px; left: 14px; background: #FFFFFF; padding: 1px 8px; font-size: 9.8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0E7490; border: 1px solid #CBD5E1; border-radius: 4px; }
+
+  .cls { position: absolute; z-index: 2; background: #FFFFFF; border: 1.6px solid #0F2B5B; border-radius: 7px; overflow: hidden; box-shadow: 0 2px 5px rgba(15,43,91,0.06); }
+  .cls-dto { border-color: #6366F1; }
+  .cls-ai { border-color: #0E7490; }
+  .cls-fraud { border-color: #B45309; }
+  .cls-eval { border-color: #047857; }
+  .cls-head { background: #0F2B5B; color: #FFF; padding: 5.5px 9px; text-align: center; }
+  .cls-dto .cls-head { background: #4338CA; }
+  .cls-ai .cls-head { background: #0E7490; }
+  .cls-fraud .cls-head { background: #B45309; }
+  .cls-eval .cls-head { background: #047857; }
+  .stereo { font-size: 8.8px; font-weight: 600; opacity: .92; display: block; }
+  .cname { font-size: 11.8px; font-weight: 800; }
+  .sec { padding: 4.5px 8.5px; font-family: Consolas, monospace; font-size: 9.4px; line-height: 1.42; color: #1E293B; }
+  .sec + .sec { border-top: 1px solid #CBD5E1; background: #FCFDFE; }
+  .rl { font: 700 9.4px "Segoe UI", Arial, sans-serif; fill: #0E7490; }
+  .legend { margin-top: 12px; border-top: 1px solid #CBD5E1; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 20px; font-size: 10.2px; color: #334155; }
+  .legend b { color: #0F2B5B; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="header">
+    <div>
+      <div class="kicker">Chương 2 · Biểu đồ lớp UML 2.5 (3/3) · services/agent/app/reconciliation</div>
+      <div class="title">Biểu đồ lớp Phân hệ 3 — Dịch vụ Python 3.12 FastAPI AI Agent, OCR &amp; Benchmark</div>
+      <div class="sub">Phân rã đầy đủ Pydantic v2 DTOs, Pipeline trích xuất lai 3 tầng, Circuit Breaker 120s, Động cơ Fraud Shield 5 luật &amp; Hệ thống giám sát Telemetry</div>
+    </div>
+    <div class="badge">Python 3.12 · Pydantic v2 · FastAPI</div>
+  </div>
+
+  <div class="stage">
+    <div class="pkg" style="left:6px;top:12px;width:1352px;height:212px;"><span class="pkg-lbl">«package» Pydantic v2 Contract DTOs (models.py &amp; expense_matcher.py)</span></div>
+    <div class="pkg" style="left:6px;top:248px;width:1352px;height:242px;"><span class="pkg-lbl">«package» Hybrid Extraction Pipeline &amp; LLM Failover</span></div>
+    <div class="pkg" style="left:6px;top:514px;width:1352px;height:206px;"><span class="pkg-lbl">«package» Fraud Shield Engine, Telemetry &amp; 12-Case Benchmark Suite</span></div>
+
+    <svg class="links" viewBox="0 0 1364 730" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M1,1 L9,5 L1,9" fill="none" stroke="#0E7490" stroke-width="1.5"/>
+        </marker>
+      </defs>
+
+      <!-- DocumentExtractor -> XmlInvoiceParser -->
+      <path d="M350,378 L302,378" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+      <text x="326" y="370" text-anchor="middle" class="rl">tier 1</text>
+
+      <!-- DocumentExtractor -> ReconciliationLlmClient -->
+      <path d="M742,378 L792,378" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+      <text x="767" y="370" text-anchor="middle" class="rl">repair</text>
+
+      <!-- ReconciliationLlmClient -> ProviderCircuitBreaker -->
+      <path d="M1076,378 L1120,378" fill="none" stroke="#B45309" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+
+      <!-- DocumentExtractor -> ExtractResponse DTO -->
+      <path d="M510,282 L510,210" fill="none" stroke="#4338CA" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+
+      <!-- ExpenseMatcher -> MatchResponse DTO -->
+      <path d="M210,544 L210,502 L820,502 L820,210" fill="none" stroke="#B45309" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+
+      <!-- DocumentExtractor -> AgentTelemetry -->
+      <path d="M620,470 L620,544" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+      <rect x="628" y="485" width="58" height="16" rx="3" fill="#FFFFFF"/>
+      <text x="657" y="497" text-anchor="middle" class="rl" fill="#047857">record()</text>
+
+      <!-- BenchmarkRunner -> DocumentExtractor & ExpenseMatcher -->
+      <path d="M978,616 L882,616" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+      <path d="M1156,544 L1156,502 L480,502 L480,470" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr3)"/>
+    </svg>
+
+    <!-- DTO ROW -->
+    <div class="cls cls-dto" style="left:22px;top:40px;width:276px;">
+      <div class="cls-head"><span class="stereo">«BaseModel DTO»</span><span class="cname">ExtractDocumentRequest</span></div>
+      <div class="sec">
+        + filename: str · mime_type: str<br>
+        + content_base64: str<br>
+        + expected_vendor_tax_code: str?<br>
+        + expected_total_vnd: int?
+      </div>
+    </div>
+
+    <div class="cls cls-dto" style="left:328px;top:40px;width:302px;">
+      <div class="cls-head"><span class="stereo">«BaseModel DTO»</span><span class="cname">ExtractDocumentResponse</span></div>
+      <div class="sec">
+        + fields: dict · line_items: list[LineItem]<br>
+        + bounding_boxes: list[OcrBoundingBox]<br>
+        + field_confidences: dict[str, float]<br>
+        + provider: str · latency_ms: float<br>
+        + smart_skipped_vlm: bool · cache_hit: bool
+      </div>
+    </div>
+
+    <div class="cls cls-dto" style="left:660px;top:40px;width:296px;">
+      <div class="cls-head"><span class="stereo">«BaseModel DTO»</span><span class="cname">ExpenseMatchRequest / Response</span></div>
+      <div class="sec">
+        + expected: ExpectedExpenseInput<br>
+        + extracted: ExtractedExpenseInvoiceInput<br>
+        + watchlist: list[WatchlistItemInput]<br>
+        → status: matched | mismatch<br>
+        → mismatch_reasons / fraud_flags: list
+      </div>
+    </div>
+
+    <div class="cls cls-dto" style="left:986px;top:40px;width:352px;">
+      <div class="cls-head"><span class="stereo">«BaseModel DTO»</span><span class="cname">OcrBoundingBox &amp; FraudFlag</span></div>
+      <div class="sec">
+        OcrBoundingBox: page, text, x0, y0, x1, y1 [0..1]<br>
+        &nbsp;&nbsp;confidence: float · field_key: str?<br>
+        FraudFlag: code (5 luật), severity:<br>
+        &nbsp;&nbsp;medium | high | critical · message: str
+      </div>
+    </div>
+
+    <!-- EXTRACTION ROW -->
+    <div class="cls cls-ai" style="left:22px;top:282px;width:280px;">
+      <div class="cls-head"><span class="stereo">«module · Tier 1»</span><span class="cname">XmlInvoiceParser (xml_parser.py)</span></div>
+      <div class="sec">
+        − defusedxml / lxml safe parser (no XXE)<br>
+        − XMLDSig &lt;DSCKS&gt; inspector
+      </div>
+      <div class="sec">
+        + parse_xml_invoice(bytes): XmlParsedFields<br>
+        + extract_line_items(root): list[LineItem]<br>
+        + detect_digital_signature(root): dict
+      </div>
+    </div>
+
+    <div class="cls cls-ai" style="left:350px;top:282px;width:392px;">
+      <div class="cls-head"><span class="stereo">«orchestrator · Tiers 1–3»</span><span class="cname">DocumentExtractor (document_extractor.py)</span></div>
+      <div class="sec">
+        − MAX_PIXELS: 40 MP · REGEX_LOCK: 0.90<br>
+        − SHA-256 LRU cache (TTL in-memory)
+      </div>
+      <div class="sec">
+        + extract_document(req, use_cache=True)<br>
+        + _preprocess_for_tesseract(img): Image<br>
+        + _ocr_image_with_pytesseract(img, psm=6|4)<br>
+        + _group_boxes_into_lines() / _union_bbox()<br>
+        + _score_line_label_match(key, prefix, full)<br>
+        + _needs_llm_enrichment(fields, conf): bool<br>
+        + _apply_safe_vat_inference(fields, lines)
+      </div>
+    </div>
+
+    <div class="cls cls-ai" style="left:792px;top:282px;width:284px;">
+      <div class="cls-head"><span class="stereo">«adapter · Tier 3 Fallback»</span><span class="cname">ReconciliationLlmClient</span></div>
+      <div class="sec">
+        − targets: Beeknoee → OpenRouter → OpenAI<br>
+        − timeout: 6s/req · 9s total budget
+      </div>
+      <div class="sec">
+        + extract_missing_fields(text, keys)<br>
+        + vision_extract(image_bytes, keys)<br>
+        + _post_validate_llm_value(key, val)
+      </div>
+    </div>
+
+    <div class="cls cls-fraud" style="left:1120px;top:282px;width:218px;">
+      <div class="cls-head"><span class="stereo">«resilience pattern»</span><span class="cname">ProviderCircuitBreaker</span></div>
+      <div class="sec">
+        − failure_threshold: 2<br>
+        − cooldown_sec: 120.0<br>
+        − state: CLOSED | OPEN
+      </div>
+      <div class="sec">
+        + is_available(): bool<br>
+        + record_success() / failure()
+      </div>
+    </div>
+
+    <!-- FRAUD, TELEMETRY, BENCHMARK -->
+    <div class="cls cls-fraud" style="left:22px;top:544px;width:440px;">
+      <div class="cls-head"><span class="stereo">«domain engine · 5 Always-On Rules»</span><span class="cname">ExpenseMatcher &amp; FraudShield (expense_matcher.py)</span></div>
+      <div class="sec">
+        − _validate_vn_mst(tax_code): bool (Mod-11 TT105/2020)<br>
+        − _is_within_tolerance(exp, act, tol_pct, tol_vnd): bool<br>
+        − Rules: MST_CHECKSUM_INVALID · MST_WATCHLIST_HIT<br>
+        &nbsp;&nbsp;DUPLICATE_INVOICE · AMOUNT_TOTAL_MISMATCH · MISSING_DIGITAL_SIGNATURE
+      </div>
+      <div class="sec">
+        + match_expense_invoice(req: ExpenseMatchRequest): ExpenseMatchResponse
+      </div>
+    </div>
+
+    <div class="cls cls-eval" style="left:502px;top:544px;width:380px;">
+      <div class="cls-head"><span class="stereo">«observability · read-only»</span><span class="cname">AgentTelemetry (telemetry.py)</span></div>
+      <div class="sec">
+        − ring_buffer: deque[ExtractionTraceSummary]<br>
+        − smart_skip_count / cache_hit_count
+      </div>
+      <div class="sec">
+        + record_extraction(trace)<br>
+        + get_metrics(breakers): AgentMonitorMetricsResponse<br>
+        + _compute_percentiles(vals): p50 / p95 / p99
+      </div>
+    </div>
+
+    <div class="cls cls-eval" style="left:978px;top:544px;width:360px;">
+      <div class="cls-head"><span class="stereo">«CI Quality Gate · 12 Cases»</span><span class="cname">BenchmarkSuite (benchmark.py)</span></div>
+      <div class="sec">
+        − _build_golden_cases(): 12 ca (XML/PDF/Scan/PNG)<br>
+        − Gates: Field ≥ 95% · BBox ≥ 90% · F1 = 1.0 · p95 ≤ 2500ms
+      </div>
+      <div class="sec">
+        + run_benchmark_suite(): BenchmarkReport<br>
+        + _pct(values, p): float
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b>Tím:</b> Pydantic v2 DTO Contracts</span>
+    <span><b>Xanh Teal:</b> Hybrid OCR &amp; LLM Failover</span>
+    <span><b>Vàng Hổ phách:</b> Fraud Shield &amp; Circuit Breaker</span>
+    <span><b>Xanh Lá:</b> Telemetry &amp; 12-Case Benchmark Gate</span>
+  </div>
+</div>
+</body>
+</html>

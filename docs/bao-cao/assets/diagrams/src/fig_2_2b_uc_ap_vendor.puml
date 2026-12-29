@@ -1,0 +1,57 @@
+@startuml fig_2_2b_uc_ap_vendor
+!include theme.puml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 52
+
+title Phân hệ 2 — Nghiệp vụ AP, Cổng đối tác Nhà cung cấp & Giải trình (UC02, UC03, UC05, UC07, UC12, UC13)
+
+actor "Kế toán viên\n(Accountant)" as KT
+actor "Quản trị viên\n(Admin)" as Admin
+actor "Nhà cung cấp\n(Vendor)" as Vendor
+
+Admin -up-|> KT
+
+rectangle "Phân hệ Nghiệp vụ AP, Cổng NCC & Giải trình" {
+  usecase "UC02: Lập khoản chi &\nPhân công nhà cung cấp" as UC02
+  usecase "Parse nháp tự động\n(Zero-Typing parse-draft)" as ParseDraft
+  usecase "UC03: Tải hóa đơn đa phiên bản\n(v1→v2) & Hàng đợi SKIP LOCKED" as UC03
+  usecase "UC05: Rà soát Scan Viewer\nBezier 2 chiều & Ghi đè" as UC05
+  usecase "UC07: Đề xuất, Phê duyệt SoD,\nTừ chối, Hủy & Mở lại" as UC07
+  usecase "Thao tác hàng loạt\n(batch propose / approve)" as Batch
+
+  usecase "UC12: Cổng đối tác NCC\nNộp nhanh & Đối soát công nợ" as UC12
+  usecase "Kiểm tra nhanh NĐ123\ntrước khi nộp" as PreCheck
+  usecase "Xuất bảng kê đối soát CSV\n(cô lập vendorId)" as VendorCsv
+
+  usecase "UC13: Trao đổi giải trình &\nThông báo thời gian thực" as UC13
+  usecase "Đẩy sự kiện SSE\n& Gửi Email nền" as SSE
+  usecase "Ghi Audit Event\nSHA-256" as Audit
+}
+
+actor "S3 / Local Storage" as Storage <<system>>
+actor "Python AI Agent" as Agent <<system>>
+
+KT --> UC02
+KT --> UC03
+KT --> UC05
+KT --> UC07
+KT --> UC13
+
+Vendor --> UC12
+Vendor --> UC13
+
+UC02 <.. ParseDraft : «extend»
+ParseDraft ..> Agent : «include»
+UC02 ..> UC13 : «include»
+UC03 ..> Storage : «include»
+UC03 ..> UC13 : «include»
+UC05 ..> Audit : «include»
+UC07 <.. Batch : «extend»
+UC07 ..> Audit : «include»
+UC07 ..> UC13 : «include»
+UC12 ..> PreCheck : «include»
+UC12 ..> UC03 : «include»
+UC12 ..> VendorCsv : «extend»
+UC13 ..> SSE : «include»
+@enduml

@@ -31,3 +31,6 @@ services/agent/.venv/
 .env
 .env.*
 !.env.example
+
+# Local EPU reference template (extracted assets stored under docs/bao-cao/assets/epu-template/)
+docs/bao-cao/01 - Tổng quan về BlockChain.pptx

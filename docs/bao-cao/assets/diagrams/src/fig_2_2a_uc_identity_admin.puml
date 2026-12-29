@@ -1,0 +1,62 @@
+@startuml fig_2_2a_uc_identity_admin
+!include theme.puml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 52
+
+title Phân hệ 1 — Định danh, Quản trị RBAC, Danh mục NCC & Sandbox Demo (UC01, UC10, UC11, UC14)
+
+actor "Người dùng nội bộ\n(Admin / KT)" as Staff
+actor "Quản trị viên\n(Admin)" as Admin
+actor "Nhà cung cấp\n(Vendor)" as Vendor
+actor "Khách Sandbox\n(Guest)" as Guest
+
+Admin -up-|> Staff
+
+rectangle "Phân hệ Định danh, Quản trị & Sandbox" {
+  usecase "UC01: Đăng nhập HttpOnly\n& Quên mật khẩu OTP 6 số" as UC01
+  usecase "Cấp phiên CSRF\n& Đổi mật khẩu" as SubAuth
+  usecase "Thu hồi toàn bộ phiên\n(session revocation)" as SubRevoke
+
+  usecase "UC10: Quản trị thành viên,\nRBAC & Chính sách SoD" as UC10
+  usecase "Khóa / Mở tài khoản\n& Đổi vai trò" as SubRole
+  usecase "Cấu hình dung sai kép,\nhạn mức tự duyệt & SoD" as SubPolicy
+  usecase "Tùy chọn cá nhân\n(Theme, VI/EN, ngưỡng OCR)" as SubPrefs
+
+  usecase "UC11: Quản lý Nhà cung cấp\n& MST Watchlist" as UC11
+  usecase "Kiểm tra MST Mod-11\n& Cấp tài khoản cổng NCC" as SubMst
+  usecase "Thêm / Xóa MST rủi ro\n(medium / high / critical)" as SubWl
+
+  usecase "UC14: Sandbox Demo 1 chạm\n& Lab OCR ẩn danh" as UC14
+  usecase "Quét 4 mẫu NĐ123\ntrong bộ nhớ (không lưu DB)" as SubLab
+  usecase "Tạo org cô lập +\n6 hồ sơ EXP-2026-1001..1006" as SubSeed
+
+  usecase "Ghi Audit Event\nSHA-256" as Audit
+}
+
+actor "SMTP Mailer" as Mail <<system>>
+actor "Python AI Agent" as Agent <<system>>
+
+Staff --> UC01
+Staff --> SubPrefs
+Staff --> UC11
+Vendor --> UC01
+Admin --> UC10
+Guest --> UC14
+
+UC01 ..> SubAuth : «include»
+UC01 ..> SubRevoke : «include»
+UC01 ..> Mail : «include»
+
+UC10 ..> SubRole : «include»
+UC10 ..> SubPolicy : «include»
+UC10 ..> Audit : «include»
+
+UC11 ..> SubMst : «include»
+UC11 ..> SubWl : «include»
+UC11 ..> Audit : «include»
+
+UC14 ..> SubLab : «include»
+UC14 ..> SubSeed : «extend»
+SubLab ..> Agent : «include»
+@enduml
