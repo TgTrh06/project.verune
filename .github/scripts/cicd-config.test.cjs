@@ -26,10 +26,20 @@ function smokeRequest(overrides = {}) {
   return async (url, options) => {
     assert.equal(options.redirect, 'error');
     if (url === configured.WEB_URL) {
-      return new Response(overrides.web ?? '<title>Verune</title><script type="module" src="/assets/app.js"></script>');
+      return new Response(overrides.web ?? '<title>Verune</title><script type="module" src="/assets/app.js"></script>', {
+        headers: overrides.webHeaders ?? {
+          'content-security-policy': "default-src 'self'",
+          'x-content-type-options': 'nosniff',
+          'x-frame-options': 'DENY',
+          'referrer-policy': 'strict-origin-when-cross-origin',
+        },
+      });
     }
     if (url === `${configured.WEB_URL}/assets/app.js`) {
-      return new Response(overrides.script ?? `const api="${configured.API_URL}/api/v1";`);
+      return new Response(overrides.script ?? 'const api="/api/v1";');
+    }
+    if (url === `${configured.WEB_URL}/api/v1/auth/session`) {
+      return Response.json({}, { status: overrides.proxyStatus ?? 200 });
     }
     if (url.endsWith('/auth/session')) {
       return Response.json({}, {
@@ -111,7 +121,7 @@ test('smoke verifies web HTML, bundle API URL, all 4 demo samples, CORS and acce
 test('Vercel targets production only and rejects staging or unsupported actions', () => {
   const env = { ...configured, DEPLOY_SHA: sha };
   assert.deepEqual(vercelArgs('pull', env), ['pull', '--yes', '--environment=production']);
-  assert.deepEqual(vercelArgs('deploy', env), ['deploy', '--yes', '--build-env', `VITE_API_URL=${env.API_URL}/api/v1`, '--prod']);
+  assert.deepEqual(vercelArgs('deploy', env), ['deploy', '--yes', '--build-env', 'VITE_API_URL=/api/v1', '--prod']);
   assert.throws(() => vercelArgs('alias', env), /action/);
   assert.throws(() => vercelArgs('deploy', { ...env, DEPLOY_ENVIRONMENT: 'staging' }), /production/);
   assert.throws(() => vercelArgs('deploy', configured), /verified commit/);

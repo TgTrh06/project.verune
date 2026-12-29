@@ -366,15 +366,7 @@ export function ReviewQueuePage({
                   return (
                     <div
                       key={exp.id}
-                      role="button"
-                      tabIndex={0}
                       onClick={() => onNavigate(`expenses/${exp.id}`)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onNavigate(`expenses/${exp.id}`);
-                        }
-                      }}
                       className="flex cursor-pointer flex-col gap-2.5 px-3.5 py-3.5 transition-colors active:bg-muted/60"
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -390,9 +382,16 @@ export function ReviewQueuePage({
                         </div>
                         <Badge variant={meta.variant}>{meta.label}</Badge>
                       </div>
-                      <div className="line-clamp-2 text-[14px] font-medium leading-snug text-foreground">
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          onNavigate(`expenses/${exp.id}`);
+                        }}
+                        className="line-clamp-2 cursor-pointer text-left text-[14px] font-medium leading-snug text-foreground focus-visible:outline-none focus-visible:underline"
+                      >
                         {exp.title}
-                      </div>
+                      </button>
                       <div className="flex items-start justify-between gap-2 text-[12px] text-muted-foreground">
                         <div className="min-w-0">
                           <div className="truncate">{exp.vendorName ?? '—'}</div>

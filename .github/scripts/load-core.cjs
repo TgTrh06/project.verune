@@ -19,6 +19,21 @@ function percentile(values, fraction) {
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)];
 }
 
+function validTaxCodeForIndex(index) {
+  const weights = [31, 29, 23, 19, 17, 13, 7, 5, 3];
+  let seed = 10000000 + Math.abs(index) * 10 + 1;
+  while (seed < 99999999) {
+    const base = String(seed).padStart(9, '0');
+    const sum = weights.reduce((acc, w, i) => acc + Number(base[i]) * w, 0);
+    const mod = sum % 11;
+    if (mod >= 2 && mod <= 10) {
+      return `${base}${10 - mod}`;
+    }
+    seed += 1;
+  }
+  throw new Error('Could not generate valid Vietnamese tax code');
+}
+
 function workloadSlot(index) {
   const slot = index % 20;
   if (slot < 12) return 'read';
@@ -106,7 +121,7 @@ class LoadUser {
       body: {
         code: `NCC-${this.index}`,
         name: `Load Vendor ${this.index}`,
-        taxCode: '0100109106',
+        taxCode: validTaxCodeForIndex(this.index),
         email: `vendor-${runId}-${this.index}@example.test`,
       },
     });
@@ -296,4 +311,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { percentile, workloadSlot, summarize };
+module.exports = { percentile, workloadSlot, summarize, validTaxCodeForIndex };

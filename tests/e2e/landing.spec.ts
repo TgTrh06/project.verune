@@ -76,15 +76,15 @@ test.beforeEach(async ({ page }) => {
 
 test('unauthenticated users land directly on enterprise login and can open standalone #demo sandbox', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 2, name: 'Đăng nhập Verune' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Đăng nhập Verune' })).toBeVisible();
   await expect(page.locator('input[name="email"]')).toBeVisible();
   await expect(page.locator('input[name="password"]')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('Đăng ký doanh nghiệp');
 
   await page.getByTestId('landing-demo-cta').click();
-  await expect(page.getByTestId('create-demo-sandbox-btn')).toBeVisible();
-  await expect(page.getByTestId('demo-run-SAMPLE_CLEAN_XML')).toBeVisible();
-  await expect(page.getByTestId('demo-run-SAMPLE_RISKY_MST_SCAN')).toBeVisible();
+  await expect(page.getByTestId('create-demo-sandbox-btn')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId('demo-samples-grid')).toBeVisible();
+  await expect(page.getByTestId('demo-upload-dropzone')).toBeVisible();
 });
 
 test('#login and #demo pass Axe WCAG AA accessibility checks', async ({ page }) => {

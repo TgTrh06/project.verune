@@ -27,13 +27,19 @@ async function verifyWebTarget({ WEB_URL, API_URL }, get, { webAttempts = 6, pau
       catch { throw new Error('Web request failed or redirected. Check the configured Web URL.'); }
       const html = await web.text();
       if (web.status !== 200 || !/Verune/i.test(html)) throw new Error('Web smoke verification failed.');
+      for (const header of ['content-security-policy', 'x-content-type-options', 'x-frame-options', 'referrer-policy']) {
+        if (!web.headers.get(header)) throw new Error(`Web response is missing security header: ${header}.`);
+      }
       const script = html.match(/<script\b[^>]*\bsrc=["']([^"']+\.js(?:\?[^"']*)?)["']/i)?.[1];
       if (!script) throw new Error('Web application entry script is missing.');
       const assetUrl = new URL(script, WEB_URL);
       if (assetUrl.origin !== new URL(WEB_URL).origin) throw new Error('Web script must come from the configured Web origin.');
       const asset = await get(assetUrl.href);
       if (!asset.ok) throw new Error(`Web entry script returned HTTP ${asset.status}.`);
-      if (!(await asset.text()).includes(`${API_URL}/api/v1`)) throw new Error('Web build does not target the configured API.');
+      const body = await asset.text();
+      if (!body.includes('/api/v1') && !body.includes(`${API_URL}/api/v1`)) {
+        throw new Error('Web build does not target the configured API.');
+      }
       return;
     } catch (error) {
       lastError = error;
@@ -64,6 +70,10 @@ async function smoke({ WEB_URL, API_URL }, request = fetch, options = {}) {
   const session = await get(`${API_URL}/api/v1/auth/session`, { headers: { origin: WEB_URL } });
   if (session.status !== 200 || session.headers.get('access-control-allow-origin') !== WEB_URL || session.headers.get('access-control-allow-credentials') !== 'true') {
     throw new Error('API CORS/session configuration does not allow the production Web origin.');
+  }
+  const proxiedSession = await get(`${WEB_URL}/api/v1/auth/session`);
+  if (proxiedSession.status !== 200) {
+    throw new Error('Same-origin Web /api/v1/auth/session proxy failed.');
   }
 }
 

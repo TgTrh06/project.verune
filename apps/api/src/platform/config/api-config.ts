@@ -48,6 +48,8 @@ const schema = z.object({
   BOOTSTRAP_ADMIN_EMAIL: emptyToUndefined(z.string().trim().toLowerCase().pipe(z.email()).optional()).default('admin@verune.vn'),
   BOOTSTRAP_ADMIN_PASSWORD: emptyToUndefined(z.string().min(12).max(64).optional()).default('VeruneAdmin@2026'),
   DEMO_MODE: z.enum(['true', 'false']).default('false'),
+  DEMO_SANDBOX_RATE_LIMIT_MAX: integer(1, 500).default(40),
+  DEMO_EVALUATE_RATE_LIMIT_MAX: integer(1, 1000).default(90),
   REDIS_URL: emptyToUndefined(z.string().url().refine(value => {
     try { return ['redis:', 'rediss:'].includes(new URL(value).protocol); }
     catch { return false; }

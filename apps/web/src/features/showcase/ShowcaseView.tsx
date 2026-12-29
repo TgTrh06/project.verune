@@ -355,6 +355,7 @@ export function ShowcaseView({
         <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-15 sm:gap-3 sm:px-6 lg:px-8">
           <a
             href="#login"
+            aria-label="Verune"
             onClick={e => {
               e.preventDefault();
               go(signedIn ? defaultSignedInHash : 'login');

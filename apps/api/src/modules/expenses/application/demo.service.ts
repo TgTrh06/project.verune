@@ -100,6 +100,8 @@ export interface DemoSandboxDeps {
   storage?: DocumentStoragePort;
   sandboxRateLimitMax?: number;
   sandboxRateLimitWindowMs?: number;
+  evaluateRateLimitMax?: number;
+  evaluateRateLimitWindowMs?: number;
 }
 
 export const DEMO_ACCOUNTS_DEFAULTS = {
@@ -963,8 +965,8 @@ export class DemoService {
   }
 
   private enforceEvaluateRateLimit(clientIp: string): void {
-    const max = 30;
-    const windowMs = 60 * 1000;
+    const max = this.sandboxDeps?.evaluateRateLimitMax ?? 90;
+    const windowMs = this.sandboxDeps?.evaluateRateLimitWindowMs ?? 60 * 1000;
     const now = Date.now();
     const cutoff = now - windowMs;
     const key = clientIp || 'unknown';
@@ -987,7 +989,7 @@ export class DemoService {
   }
 
   private enforceSandboxRateLimit(clientIp: string): void {
-    const max = this.sandboxDeps?.sandboxRateLimitMax ?? 12;
+    const max = this.sandboxDeps?.sandboxRateLimitMax ?? 40;
     const windowMs = this.sandboxDeps?.sandboxRateLimitWindowMs ?? 15 * 60 * 1000;
     const now = Date.now();
     const cutoff = now - windowMs;

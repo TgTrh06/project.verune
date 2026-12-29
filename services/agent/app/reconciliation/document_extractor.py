@@ -251,14 +251,24 @@ def parse_invoice_text_fields(raw_text: str) -> tuple[dict[str, Any], list[LineI
     text = unicodedata.normalize("NFC", raw_text or "")
     fields: dict[str, Any] = {}
 
-    # Invoice number / SHDon (supports single-line & multiline label->value)
+    # Invoice number / SHDon (supports single-line, multiline, and Tesseract vie OCR quirks like "S6 hoa don" / "hoá đơn")
     m_inv = re.search(
-        r"(?:Số\s*hóa\s*đơn|Số\s*HĐ|Số\s*\(No\.?\)|Invoice\s*No\.?|SHDon)\s*[:#]?\s*[\r\n \t]*([A-Z0-9\-/]{2,24})",
+        r"(?:S[ốôồổỗộóòỏõọo6]\s*h[oóòỏõọ][aáàảãạ]\s*[đd][ơờởỡợo]n|S[ốôo6]\s*H[ĐD]|S[ốôo]\s*\(No\.?\)|Invoice\s*No\.?|SHDon|So\s*hoa\s*don)\s*[:#.;]?\s*[\r\n \t]*([A-Z0-9\-/]{2,24})",
         text,
         re.IGNORECASE,
     )
     if m_inv:
-        fields["invoiceNumber"] = m_inv.group(1).strip()
+        candidate = m_inv.group(1).strip()
+        if not re.fullmatch(r"(?:GTGT|VAT|HD|HĐ|NO)", candidate, re.IGNORECASE):
+            fields["invoiceNumber"] = candidate
+    if not fields.get("invoiceNumber"):
+        m_inv_line = re.search(
+            r"(?:^|\n)\s*S[ốôo6]\s*[:#]\s*([0-9][A-Z0-9\-/]{2,23})",
+            text,
+            re.IGNORECASE,
+        )
+        if m_inv_line:
+            fields["invoiceNumber"] = m_inv_line.group(1).strip()
 
     # Invoice series / KHHDon
     m_series = re.search(
@@ -734,11 +744,30 @@ def _preprocess_for_tesseract(image: Image.Image) -> tuple[Image.Image, list[str
     if max(w, h) < 1200 and max(w, h) > 0:
         scale_up = min(2.4, 1600.0 / float(max(w, h)))
         rgb = rgb.resize((max(1, int(round(w * scale_up))), max(1, int(round(h * scale_up)))), Image.Resampling.LANCZOS)
+        w, h = rgb.size
+    elif min(w, h) < 820 and min(w, h) > 0 and max(w, h) < 2800:
+        scale_up = min(2.0, 900.0 / float(min(w, h)), 2800.0 / float(max(w, h)))
+        if scale_up > 1.05:
+            rgb = rgb.resize((max(1, int(round(w * scale_up))), max(1, int(round(h * scale_up)))), Image.Resampling.LANCZOS)
+            w, h = rgb.size
+    if max(w, h) > 2800:
+        scale_down = 2800.0 / float(max(w, h))
+        rgb = rgb.resize((max(1, int(round(w * scale_down))), max(1, int(round(h * scale_down)))), Image.Resampling.LANCZOS)
 
     gray = ImageOps.grayscale(rgb)
     enhanced = ImageOps.autocontrast(gray, cutoff=1)
     sharpened = enhanced.filter(ImageFilter.UnsharpMask(radius=1.2, percent=135, threshold=3))
     return sharpened, warnings
+
+
+def _detect_osd_rotation(prepared: Image.Image) -> int:
+    """Returns clockwise rotation angle (90/180/270) reported by Tesseract OSD, or 0."""
+    try:
+        osd = pytesseract.image_to_osd(prepared, output_type=Output.DICT, timeout=3)
+        deg = int(osd.get("rotate", 0) or 0)
+        return deg if deg in (90, 180, 270) else 0
+    except Exception:
+        return 0
 
 
 def _extract_tesseract_pass(
@@ -747,9 +776,10 @@ def _extract_tesseract_pass(
     lang: str,
     config: str,
     page: int,
+    timeout: int = 7,
 ) -> tuple[str, list[OcrBoundingBox]]:
     width, height = prepared.size
-    data = pytesseract.image_to_data(prepared, lang=lang, config=config, output_type=Output.DICT)
+    data = pytesseract.image_to_data(prepared, lang=lang, config=config, output_type=Output.DICT, timeout=timeout)
     boxes: list[OcrBoundingBox] = []
     n = len(data.get("text", []))
     block_nums = data.get("block_num")
@@ -833,10 +863,11 @@ def _ocr_image_with_pytesseract(
     *,
     page: int = 1,
 ) -> tuple[str, list[OcrBoundingBox], list[str]]:
-    """Runs preprocessed Tesseract OCR (--oem 3 --psm 6 with --psm 4 fallback)."""
+    """Runs preprocessed Tesseract OCR (--oem 3 --psm 6) with bounded OSD auto-rotation and --psm 4 fallback."""
     warnings: list[str] = []
     resolve_tesseract_cmd()
     lang = _choose_tesseract_lang()
+    deadline = time.monotonic() + 12.0
     try:
         prepared, prep_warnings = _preprocess_for_tesseract(image)
         warnings.extend(prep_warnings)
@@ -846,7 +877,7 @@ def _ocr_image_with_pytesseract(
 
     try:
         text_primary, boxes_primary = _extract_tesseract_pass(
-            prepared, lang=lang, config="--oem 3 --psm 6", page=page
+            prepared, lang=lang, config="--oem 3 --psm 6", page=page, timeout=7
         )
     except TesseractNotFoundError:
         warnings.append(
@@ -857,22 +888,53 @@ def _ocr_image_with_pytesseract(
         warnings.append(f"TESSERACT_OCR_WARNING: {err}")
         return "", [], warnings
 
-    # Retry once with --psm 4 (single column / variable sizes) if sparse or >= 3 core fields missing
+    best_text, best_boxes = text_primary, boxes_primary
     fields_primary, _ = parse_invoice_text_fields(text_primary)
-    primary_found = _count_found_core_fields(fields_primary)
-    if len(boxes_primary) < 12 or primary_found <= 5:
+    best_found = _count_found_core_fields(fields_primary)
+
+    # Auto-rotate only when primary pass is very weak (< 3 core fields), avoiding overhead on clean scans.
+    if best_found < 3 and time.monotonic() < deadline - 2.0:
+        osd_deg = _detect_osd_rotation(prepared)
+        candidates: list[int] = []
+        if osd_deg in (90, 180, 270):
+            candidates.append(osd_deg)
+        for fallback_deg in (180, 90, 270):
+            if fallback_deg not in candidates:
+                candidates.append(fallback_deg)
+        for deg in candidates:
+            if time.monotonic() >= deadline - 1.5:
+                break
+            try:
+                rotated = prepared.rotate(-deg, expand=True)
+                rem_timeout = max(2, min(5, int(deadline - time.monotonic())))
+                r_text, r_boxes = _extract_tesseract_pass(
+                    rotated, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
+                )
+                r_fields, _ = parse_invoice_text_fields(r_text)
+                r_found = _count_found_core_fields(r_fields)
+                if r_found > best_found or (r_found == best_found and len(r_boxes) > len(best_boxes) + 8):
+                    best_text, best_boxes, best_found = r_text, r_boxes, r_found
+                    if r_found >= 4:
+                        warnings.append(f"AUTO_ROTATED_{deg}: Đã tự động xoay ảnh {deg}° để tối ưu OCR.")
+                        break
+            except Exception:
+                continue
+
+    # Retry once with --psm 4 (single column / variable sizes) if sparse or >= 3 core fields missing
+    if (len(best_boxes) < 12 or best_found <= 5) and time.monotonic() < deadline - 1.5:
         try:
+            rem_timeout = max(2, min(5, int(deadline - time.monotonic())))
             text_alt, boxes_alt = _extract_tesseract_pass(
-                prepared, lang=lang, config="--oem 3 --psm 4", page=page
+                prepared, lang=lang, config="--oem 3 --psm 4", page=page, timeout=rem_timeout
             )
             fields_alt, _ = parse_invoice_text_fields(text_alt)
             alt_found = _count_found_core_fields(fields_alt)
-            if alt_found > primary_found or (alt_found == primary_found and len(boxes_alt) > len(boxes_primary)):
+            if alt_found > best_found or (alt_found == best_found and len(boxes_alt) > len(best_boxes)):
                 return text_alt, boxes_alt, warnings
         except Exception:
             pass
 
-    return text_primary, boxes_primary, warnings
+    return best_text, best_boxes, warnings
 
 
 def _post_validate_llm_value(key: str, value: Any) -> Any | None:
@@ -1028,11 +1090,14 @@ def _downscale_image_for_vlm(
     raw_bytes: bytes,
     fallback_mime: str = "image/png",
     max_dim: int = 1280,
+    rotate_deg: int = 0,
 ) -> tuple[str, str]:
-    """Resizes large scans to max 1280px JPEG (q=82) to cut VLM upload/inference latency sharply."""
+    """Resizes large scans to max 1280px JPEG (q=82) and applies detected upright rotation for VLM."""
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:
             oriented = ImageOps.exif_transpose(img).convert("RGB")
+            if rotate_deg in (90, 180, 270):
+                oriented = oriented.rotate(-rotate_deg, expand=True)
             if max(oriented.size) > max_dim:
                 oriented.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
             out = io.BytesIO()
@@ -1432,7 +1497,13 @@ def extract_document(
     if missing_keys and default_llm_client.is_live_configured():
         llm_called = True
         fallback_mime = req.mimeType if req.mimeType.startswith("image/") else "image/png"
-        vlm_b64, vlm_mime = _downscale_image_for_vlm(raw_bytes, fallback_mime=fallback_mime)
+        detected_rot = 0
+        for w_item in warnings:
+            m_rot = re.match(r"AUTO_ROTATED_(90|180|270):", w_item)
+            if m_rot:
+                detected_rot = int(m_rot.group(1))
+                break
+        vlm_b64, vlm_mime = _downscale_image_for_vlm(raw_bytes, fallback_mime=fallback_mime, rotate_deg=detected_rot)
         fields, llm_lines, llm_provider = _llm_normalize_fields(
             raw_text=raw_text,
             existing_fields=fields,

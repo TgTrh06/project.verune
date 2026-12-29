@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -146,9 +147,11 @@ export class IdentityController {
 
   @Patch('organization')
   async updateOrganization(@Req() req: Request) {
+    const actor = principal(req);
+    if (actor.role !== 'admin') throw new ForbiddenException();
     const input = updateOrganizationSchema.safeParse(req.body);
     if (!input.success) throw new BadRequestException({ details: formatZodDetails(input.error) });
-    const org = await this.identity.core.updateOrganization(principal(req), input.data);
+    const org = await this.identity.core.updateOrganization(actor, input.data);
     return {
       organization: {
         ...org,

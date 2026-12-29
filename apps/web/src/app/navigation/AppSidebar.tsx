@@ -71,7 +71,7 @@ export function AppSidebar({
       <button
         type="button"
         data-testid={`nav-tab-${item.key}`}
-        aria-label={badgeCount > 0 ? `${label} (${badgeCount})` : label}
+        aria-label={compact ? (badgeCount > 0 ? `${label} (${badgeCount})` : label) : undefined}
         aria-current={active ? 'page' : undefined}
         onClick={() => navigate(item.hash)}
         onMouseEnter={() => onPrefetch?.(item.hash)}
