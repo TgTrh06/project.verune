@@ -214,6 +214,7 @@ export function NotificationBell({
           </span>
           {unread > 0 && (
             <span
+              aria-hidden="true"
               data-testid="notification-unread-badge"
               className="pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#d92d42] px-1 font-mono text-[10px] leading-none font-bold text-white shadow-xs ring-2 ring-background"
             >
