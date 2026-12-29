@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#047857;background:#ECFDF5;border:1.2px solid #047857;border-radius:4px;padding:3px 9px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+  .card{border:1.5px solid #CBD5E1;border-left:4.5px solid #0E7490;border-radius:5px;padding:9px 11px;background:#F8FAFC}
+  .card.hi{border-left-color:#047857;background:#ECFDF5}
+  .card.nv{border-left-color:#0F2B5B;background:#EFF4FA}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .cname{font-family:Consolas,monospace;font-size:12.8px;font-weight:800;color:#0F2B5B}
+  .tbl-b{font-family:Consolas,monospace;font-size:10.2px;font-weight:700;color:#fff;background:#0E7490;padding:1px 6px;border-radius:3px}
+  .card.hi .tbl-b{background:#047857}
+  .card.nv .tbl-b{background:#0F2B5B}
+  .desc{font-size:11.6px;font-weight:700;color:#1E293B;margin-bottom:3px}
+  .keys{font-family:Consolas,monospace;font-size:10.8px;color:#334155;line-height:1.38}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">PostgreSQL 17 • Kiến trúc dữ liệu lai (Schema Validation Zod v4)</div>
+      <div class="title">Bản đồ 8 Cột JSONB Cốt lõi &amp; Cấu trúc Trường Chính</div>
+    </div>
+    <div class="pill">8 JSONB • Kiểm chứng Zod v4</div>
+  </div>
+
+  <div class="grid">
+    <div class="card nv">
+      <div class="top"><span class="cname">1. approval_policy</span><span class="tbl-b">organizations</span></div>
+      <div class="desc">Chính sách dung sai kép &amp; Phân tách nhiệm vụ (SoD)</div>
+      <div class="keys">tolPct (2.0), tolVnd (50000), selfApproveMaxVnd, enforceSeparationOfDuties</div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="cname">2. extracted_fields</span><span class="tbl-b">expense_invoices</span></div>
+      <div class="desc">8 trường pháp lý chuẩn Nghị định 123/TT78</div>
+      <div class="keys">invoiceSeries, invoiceNumber, invoiceDate, seller/buyerTaxCode, subtotal/vat/totalVnd</div>
+    </div>
+    <div class="card hi">
+      <div class="top"><span class="cname">3. bounding_boxes ★</span><span class="tbl-b">expense_invoices</span></div>
+      <div class="desc">Tọa độ hộp bao [0..1] cho Scan Viewer Bezier (0006)</div>
+      <div class="keys">page, fieldKey, text, x0, y0, x1, y1, confidence</div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="cname">4. line_items</span><span class="tbl-b">expense_invoices</span></div>
+      <div class="desc">Chi tiết dòng hàng hóa / dịch vụ bóc từ XML/PDF</div>
+      <div class="keys">name, unit, quantity, unitPriceVnd, vatRatePct, amountVnd</div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="cname">5. override_history</span><span class="tbl-b">expense_invoices</span></div>
+      <div class="desc">Vết chỉnh sửa tay 8 trường OCR bắt buộc lý do</div>
+      <div class="keys">field, from, to, reason, by (uuid), at (ISO-8601)</div>
+    </div>
+    <div class="card nv">
+      <div class="top"><span class="cname">6. fraud_findings</span><span class="tbl-b">expense_invoices</span></div>
+      <div class="desc">Kết quả Lá chắn Gian lận 5 luật luôn bật</div>
+      <div class="keys">code (5 mã chuẩn), severity (med/hi/critical), message</div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="cname">7. signature_details</span><span class="tbl-b">expense_invoices</span></div>
+      <div class="desc">Chi tiết chữ ký số XMLDSig đọc từ thẻ &lt;DSCKS&gt;</div>
+      <div class="keys">present, valid, subject, issuer, signedAt</div>
+    </div>
+    <div class="card hi">
+      <div class="top"><span class="cname">8. payload</span><span class="tbl-b">audit_events</span></div>
+      <div class="desc">Ảnh chụp sự kiện bất biến băm chuỗi SHA-256</div>
+      <div class="keys">canonicalJson → SHA-256(seq | prev_hash | payload)</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

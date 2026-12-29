@@ -2,394 +2,104 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Hình 3.2 - Cổng Smart-Skip VLM, Targeted Repair & Circuit Breaker 120s</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    background: #FFFFFF;
-    font-family: "Segoe UI", Arial, sans-serif;
-    color: #0F172A;
-    width: 1380px;
-  }
-  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
-  .header {
-    display: flex; align-items: flex-end; justify-content: space-between;
-    border-bottom: 2.5px solid #0F2B5B; padding-bottom: 11px; margin-bottom: 18px;
-  }
-  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
-  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
-  .subtitle { font-size: 12px; color: #475569; margin-top: 3px; }
-  .meta-pill {
-    font-size: 10.5px; font-weight: 700; color: #B45309; background: #FFFBEB;
-    border: 1.2px solid #D97706; border-radius: 999px; padding: 4px 12px;
-  }
-  .mono { font-family: Consolas, "Courier New", monospace; }
-
-  /* Main Flow Layout */
-  .top-row {
-    display: grid;
-    grid-template-columns: 235px 38px 290px 44px 1fr;
-    align-items: center;
-    gap: 0;
-  }
-  .node {
-    border-radius: 9px;
-    padding: 11px 13px;
-    background: #FFFFFF;
-    border: 1.6px solid #CBD5E1;
-    box-shadow: 0 1px 3px rgba(15,43,91,0.06);
-  }
-  .n-navy { border-color: #0F2B5B; border-top: 4px solid #0F2B5B; background: #F4F7FC; }
-  .n-emerald { border-color: #047857; border-top: 4px solid #047857; background: #ECFDF5; }
-  .n-amber { border-color: #D97706; border-top: 4px solid #D97706; background: #FFFBEB; }
-  .n-teal { border-color: #0E7490; border-top: 4px solid #0E7490; background: #F0FAFC; }
-  .n-crimson { border-color: #DC2626; border-top: 4px solid #DC2626; background: #FEF2F2; }
-
-  .node-tag {
-    display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em;
-    text-transform: uppercase; padding: 2px 7px; border-radius: 4px; color: #FFFFFF; margin-bottom: 5px;
-  }
-  .t-navy { background: #0F2B5B; }
-  .t-em { background: #047857; }
-  .t-am { background: #D97706; }
-  .t-te { background: #0E7490; }
-  .t-cr { background: #DC2626; }
-
-  .node h3 { font-size: 12.6px; font-weight: 800; color: #0F2B5B; margin-bottom: 4px; }
-  .node p { font-size: 10.6px; color: #334155; line-height: 1.42; }
-
-  /* Decision Gate */
-  .gate {
-    background: #FFFBEB;
-    border: 2px solid #D97706;
-    border-radius: 10px;
-    padding: 12px 13px;
-    text-align: center;
-  }
-  .gate h3 { font-size: 12px; font-weight: 800; color: #92400E; margin-bottom: 4px; }
-  .gate code {
-    display: block; font-size: 10px; background: #FFFFFF; border: 1px solid #FCD34D;
-    border-radius: 5px; padding: 3px 6px; color: #0F2B5B; margin: 5px 0; font-weight: 700;
-  }
-  .gate span { font-size: 10.2px; color: #475569; }
-
-  .h-arrow { position: relative; height: 2.2px; background: #0E7490; margin: 0 5px; }
-  .h-arrow::after {
-    content: ""; position: absolute; right: -2px; top: -4.5px;
-    border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent;
-    border-left: 8px solid #0E7490;
-  }
-  .h-arrow-em { background: #047857; }
-  .h-arrow-em::after { border-left-color: #047857; }
-  .h-arrow-am { background: #D97706; }
-  .h-arrow-am::after { border-left-color: #D97706; }
-
-  /* Smart Skip KPI highlight */
-  .skip-card {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 14px;
-    padding: 13px 16px;
-  }
-  .kpi-big {
-    text-align: center;
-    background: #047857;
-    color: #FFFFFF;
-    border-radius: 8px;
-    padding: 9px 14px;
-    min-width: 140px;
-  }
-  .kpi-big .num { font-size: 22px; font-weight: 900; line-height: 1.05; }
-  .kpi-big .lbl { font-size: 9.8px; font-weight: 600; opacity: 0.92; margin-top: 2px; }
-
-  /* Connector from Gate down to Slow Repair Path */
-  .mid-conn {
-    height: 44px;
-    display: flex;
-    align-items: center;
-    padding-left: 390px;
-    position: relative;
-  }
-
-  /* Slow Path Container */
-  .repair-wrap {
-    border: 1.8px solid #D97706;
-    border-radius: 12px;
-    padding: 14px 16px 15px;
-    background: #FFFDF7;
-  }
-  .repair-head {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 11px; padding-bottom: 7px; border-bottom: 1px dashed #F59E0B;
-  }
-  .repair-head b { font-size: 13px; color: #92400E; }
-
-  .repair-flow {
-    display: grid;
-    grid-template-columns: 185px 28px 205px 28px 1fr 28px 215px;
-    align-items: stretch;
-  }
-  .center-arr { display: flex; align-items: center; }
-  .center-arr .h-arrow { width: 100%; }
-
-  /* Circuit Breaker Panel */
-  .cb-panel {
-    border: 1.6px solid #DC2626;
-    border-radius: 9px;
-    padding: 10px 11px;
-    background: #FFFFFF;
-  }
-  .cb-head {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
-  }
-  .cb-head b { font-size: 11.6px; color: #991B1B; }
-  .cb-chain {
-    display: grid;
-    grid-template-columns: 1fr 16px 1fr 16px 1fr 16px 1fr;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .prov {
-    border: 1.2px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 6px 5px;
-    text-align: center;
-    background: #F8FAFC;
-  }
-  .prov-1 { border-color: #0E7490; background: #ECFEFF; }
-  .prov-2 { border-color: #0E7490; background: #F0FAFC; }
-  .prov-3 { border-color: #0F2B5B; background: #EFF4FA; }
-  .prov-4 { border-color: #047857; background: #ECFDF5; }
-  .prov b { display: block; font-size: 10.5px; color: #0F2B5B; }
-  .prov span { display: block; font-size: 8.6px; color: #475569; margin-top: 2px; line-height: 1.2; }
-  .tiny-arr { text-align: center; font-weight: 900; color: #DC2626; font-size: 12px; }
-
-  .cb-meta {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-  .cb-stat {
-    background: #FEF2F2; border: 1px solid #FECACA; border-radius: 5px;
-    padding: 4px 6px; font-size: 9.4px; color: #7F1D1D; text-align: center;
-  }
-  .cb-stat b { display: block; color: #DC2626; font-size: 10.4px; }
-
-  /* State machine miniature */
-  .sm-strip {
-    margin-top: 8px;
-    background: #F8FAFC;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 6px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    font-size: 9.8px;
-    font-weight: 700;
-  }
-  .sm-badge { padding: 2px 8px; border-radius: 999px; border: 1.2px solid; }
-  .sm-closed { background: #ECFDF5; color: #047857; border-color: #047857; }
-  .sm-open { background: #FEF2F2; color: #DC2626; border-color: #DC2626; }
-
-  /* Bottom Output & Telemetry Merge */
-  .bottom-row {
-    display: grid;
-    grid-template-columns: 1.35fr 38px 1fr;
-    align-items: center;
-    margin-top: 14px;
-  }
-  .out-navy {
-    background: #0F2B5B; color: #FFFFFF; border-radius: 9px; padding: 11px 16px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .out-navy > div > b { font-size: 12.6px; display: block; margin-bottom: 3px; }
-  .out-navy > div > span { font-size: 10.3px; color: #CBD5E1; }
-  .out-tags { display: flex; gap: 6px; flex-shrink: 0; margin-left: 12px; }
-  .out-tag {
-    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3);
-    border-radius: 5px; padding: 4px 9px; font-size: 9.8px; font-weight: 700; white-space: nowrap;
-  }
-  .telemetry-box {
-    background: #F0FAFC; border: 1.6px solid #0E7490; border-radius: 9px;
-    padding: 10px 14px;
-  }
-  .telemetry-box > b { color: #0F2B5B; font-size: 12px; display: block; margin-bottom: 3px; }
-  .telemetry-box p { font-size: 10.2px; color: #334155; line-height: 1.38; }
-
-  .footer {
-    margin-top: 13px; padding-top: 8px; border-top: 1px solid #CBD5E1;
-    display: flex; justify-content: space-between; font-size: 10px; color: #64748B;
-  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:960px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:960px;padding:18px 20px 15px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:12px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:18px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#B45309;background:#FFFBEB;border:1.2px solid #D97706;border-radius:4px;padding:3px 9px}
+  .mono{font-family:Consolas,"Courier New",monospace}
+  .top{display:grid;grid-template-columns:1fr 22px 1.15fr 22px 1.35fr;align-items:center;margin-bottom:10px}
+  .arr{text-align:center;font-weight:900;color:#047857;font-size:16px}
+  .box{border:1.6px solid #0F2B5B;border-radius:5px;padding:8px 10px;background:#F4F7FC}
+  .box.gate{border:2px solid #D97706;background:#FFFBEB;text-align:center}
+  .box.skip{border:1.8px solid #047857;background:#ECFDF5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .box b{display:block;font-size:12.2px;color:#0F2B5B;margin-bottom:2px}
+  .box span{font-size:11px;color:#334155;line-height:1.35}
+  .kpi-num{background:#047857;color:#fff;border-radius:5px;padding:6px 10px;text-align:center;flex-shrink:0}
+  .kpi-num b{color:#fff;font-size:18px;margin:0}
+  .kpi-num span{color:#D1FAE5;font-size:9.8px;display:block}
+  .mid-lbl{text-align:center;font-size:11px;font-weight:800;color:#B45309;background:#FFFBEB;border:1px solid #F59E0B;border-radius:4px;padding:4px 10px;margin-bottom:9px}
+  .wrap{border:1.8px solid #D97706;border-radius:6px;padding:10px 12px;background:#FFFDF7;margin-bottom:10px}
+  .wrap-h{font-size:12.2px;font-weight:800;color:#92400E;margin-bottom:8px;display:flex;justify-content:space-between}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .step{border:1.4px solid #CBD5E1;border-left:4px solid #0E7490;border-radius:5px;padding:8px 10px;background:#fff;font-size:11.2px;line-height:1.4}
+  .step.s1{border-left-color:#D97706}
+  .step.s3{border-left-color:#DC2626;background:#FFF8F8}
+  .step.s4{border-left-color:#0F2B5B}
+  .step > b{display:block;font-size:12.1px;color:#0F2B5B;margin-bottom:3px}
+  .tier{display:grid;grid-template-columns:1fr 18px 1fr 18px 0.78fr;align-items:center;margin-top:5px;text-align:center;font-size:10.4px}
+  .tb{border:1.2px solid #0E7490;border-radius:4px;padding:4px 3px;background:#ECFEFF}
+  .tb.t2{border-color:#0F2B5B;background:#EFF4FA}
+  .tb.t3{border-color:#047857;background:#ECFDF5}
+  .tb strong{display:block;font-size:10.6px;color:#0F2B5B}
+  .cb-row{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:#7F1D1D;font-weight:700}
+  .out{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+  .oc{background:#0F2B5B;color:#fff;border-radius:5px;padding:9px 12px;font-size:11.2px;line-height:1.38}
+  .oc > b{display:block;font-size:12.2px;margin-bottom:2px}
+  .tel{background:#F0FAFC;border:1.6px solid #0E7490;border-radius:5px;padding:9px 12px;font-size:11.2px;color:#1E293B;line-height:1.38}
+  .tel > b{display:block;font-size:12.2px;color:#0F2B5B;margin-bottom:2px}
 </style>
 </head>
 <body>
 <div class="canvas" data-diagram-root>
-  <!-- Header -->
-  <div class="header">
+  <div class="hdr">
     <div>
-      <div class="kicker">Chương 3 • Cơ chế Verify-and-Repair 2 tầng &amp; Giám sát chi phí LLM (document_extractor.py &amp; llm_client.py)</div>
-      <div class="title">Cổng Smart-Skip, Beeknoee Verify-and-Repair 2 Tầng &amp; Circuit Breaker 120s</div>
-      <div class="subtitle">Chỉ gọi Beeknoee VLM khi thiếu trường, conf &lt; 0.85 hoặc forceVlm; bảo vệ regex chuẩn &ge; 0.90 và ghi vết Token lên Prometheus /metrics</div>
+      <div class="kicker">Verify-and-Repair 2 Tầng • document_extractor.py &amp; llm_client.py</div>
+      <div class="title">Cổng Smart-Skip, Beeknoee 2 Tầng &amp; Circuit Breaker 120s</div>
     </div>
-    <div class="meta-pill mono">Beeknoee 2-Tier • Lock 0.90 • CB 120s</div>
+    <div class="pill mono">Beeknoee-Only • Lock 0.90 • CB 120s</div>
   </div>
 
-  <!-- Row 1: Fast Path (Smart Skip) -->
-  <div class="top-row">
-    <div class="node n-navy">
-      <span class="node-tag t-navy">Đầu vào từ Hình 3.1</span>
-      <h3>8 trường lõi &amp; độ tin cậy</h3>
-      <p><span class="mono">invoiceNumber, invoiceSeries, issueDate, sellerTaxCode, buyerTaxCode, subtotalVnd, vatAmountVnd, totalVnd</span> kèm <span class="mono">fieldConfidences</span>.</p>
-    </div>
-    <div class="h-arrow"></div>
-    <div class="gate">
-      <h3>◆ Cổng kiểm tra Smart-Skip</h3>
-      <code class="mono">_missing_or_low_confidence_keys()</code>
-      <span>Kiểm tra từng trường trong 8 trường lõi:<br>thiếu giá trị hoặc <b>conf &lt; 0.85</b>?</span>
-    </div>
-    <div class="h-arrow h-arrow-em"></div>
-    <div class="node n-emerald skip-card">
-      <div>
-        <span class="node-tag t-em">Nhánh nhanh • Tất cả 8/8 trường &ge; 0.85</span>
-        <h3>Smart Skip — Bỏ qua hoàn toàn LLM/VLM</h3>
-        <p>Độ tin cậy đạt chuẩn tất định → trả kết quả ngay lập tức với <b>0 chi phí API bên ngoài</b>, không gửi ảnh hóa đơn ra khỏi hạ tầng, đánh dấu <span class="mono">smartSkipped=true</span>.</p>
-      </div>
-      <div class="kpi-big">
-        <div class="num">100.0%</div>
-        <div class="lbl">Smart Skip Rate<br>(Benchmark 12 ca)</div>
-      </div>
+  <div class="top">
+    <div class="box"><b>8 trường lõi &amp; độ tin cậy</b><span>Kết quả từ nhánh PDF Vector / OCR + <code>fieldConfidences</code></span></div>
+    <div class="arr">→</div>
+    <div class="box gate"><b>◆ Cổng Smart-Skip</b><span>Thiếu trường hoặc <code>conf &lt; 0.85</code>?</span></div>
+    <div class="arr">→</div>
+    <div class="box skip">
+      <div><b style="color:#047857">KHÔNG → Smart Skip</b><span>Trả ngay · 0 chi phí API</span></div>
+      <div class="kpi-num"><b>100%</b><span>CI 12 ca</span></div>
     </div>
   </div>
 
-  <!-- Connector down from gate to repair path -->
-  <div style="position:relative;height:44px;">
-    <svg width="1316" height="44" viewBox="0 0 1316 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Vertical from Gate center (235+38+145=418) down to Repair Box -->
-      <line x1="418" y1="0" x2="418" y2="38" stroke="#D97706" stroke-width="2.4"/>
-      <polygon points="412,35 424,35 418,43" fill="#D97706"/>
-      <rect x="430" y="10" width="298" height="22" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/>
-      <text x="579" y="24.5" text-anchor="middle" font-size="10.2" font-weight="700" fill="#B45309">CÓ: thiếu trường hoặc conf &lt; 0.85 (missing_keys &gt; 0)</text>
-      <!-- Dashed emerald bypass on far right from Smart Skip down to Output -->
-      <line x1="1205" y1="0" x2="1205" y2="44" stroke="#047857" stroke-width="2" stroke-dasharray="5,3"/>
-      <rect x="1080" y="10" width="114" height="20" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="1"/>
-      <text x="1137" y="23.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">0 LLM cost → Output</text>
-    </svg>
-  </div>
+  <div class="mid-lbl">▼ CÓ (thiếu trường, conf &lt; 0.85 hoặc forceVlm=true) — Kích hoạt Beeknoee Verify-and-Repair</div>
 
-  <!-- Slow Path: Targeted Repair + Circuit Breaker -->
-  <div class="repair-wrap">
-    <div class="repair-head">
-      <div>
-        <span class="node-tag t-am" style="margin:0 8px 0 0;">Nhánh chậm • Beeknoee Verify-and-Repair</span>
-        <b>Sửa lỗi có mục tiêu 2 tầng (<span class="mono">reasoning_effort=&quot;low&quot;</span>) &amp; Bảo vệ Ngắt mạch 120s</b>
+  <div class="wrap">
+    <div class="wrap-h"><span>Nhánh chậm: Sửa lỗi có mục tiêu (<code>reasoning_effort="low"</code>)</span><span class="mono">NestJS timeout: 75s / 55s</span></div>
+    <div class="g2">
+      <div class="step s1">
+        <b>① Ảnh Deskew + Focused Crops</b>
+        Nén ảnh đã làm phẳng nền (JPEG ≤1280px, q=82) kèm <b>crop phóng to Header &amp; Totals</b> để đọc rõ MST/số tiền bị mờ hoặc nếp gấp.
       </div>
-      <span class="mono" style="font-size:10px;color:#92400E;font-weight:700;">Beeknoee-Only Provider Lock • forceVlm hỗ trợ kiểm thử</span>
-    </div>
-
-    <div class="repair-flow">
-      <!-- Step 1: Downscale -->
-      <div class="node n-amber">
-        <span class="node-tag t-am">Bước 1 • Ảnh deskew + Crop</span>
-        <h3>Full + Focused Crops</h3>
-        <p>Gửi ảnh <b>đã deskew &amp; làm phẳng nền</b> (JPEG &le; 1280px, q=82) kèm <b>crop phóng to vùng Header &amp; Totals</b> giúp đọc nét chữ nhỏ/nếp gấp.</p>
+      <div class="step">
+        <b>② Verify-and-Repair Prompt NĐ123</b>
+        Chỉ yêu cầu kiểm định/sửa tập <code>missing_or_low_keys</code> theo quy tắc MST Mod-11, Ký hiệu NĐ123, Số HĐ &amp; cân bằng VAT.
       </div>
-      <div class="center-arr"><div class="h-arrow h-arrow-am"></div></div>
-
-      <!-- Step 2: Targeted Prompt -->
-      <div class="node n-teal">
-        <span class="node-tag t-te">Bước 2 • Prompt NĐ123</span>
-        <h3>Verify-and-Repair Prompt</h3>
-        <p>Rà soát đúng tập <span class="mono">missing_or_low_keys</span> theo quy tắc MST Mod-11, Ký hiệu NĐ123, Số HĐ &amp; cân bằng VAT, đặt <span class="mono">reasoning_effort=&quot;low&quot;</span>.</p>
-      </div>
-      <div class="center-arr"><div class="h-arrow h-arrow-am"></div></div>
-
-      <!-- Step 3: Per-Provider Circuit Breaker -->
-      <div class="cb-panel">
-        <div class="cb-head">
-          <b>Bước 3 • Beeknoee 2-Tier &amp; Circuit Breaker (<span class="mono">ReconciliationLlmClient</span>)</b>
-          <span class="node-tag t-cr" style="margin:0;">NestJS Timeout: 75s / 55s</span>
+      <div class="step s3">
+        <b>③ Beeknoee 2-Tier + Circuit Breaker (120s)</b>
+        <div class="tier">
+          <div class="tb"><strong>Tầng 1 · Fast</strong><span class="mono">gemini-3.5-flash</span><br>24s · 2600 tok</div>
+          <div style="font-weight:900;color:#DC2626">→</div>
+          <div class="tb t2"><strong>Tầng 2 · Deep</strong><span class="mono">gemini-4-hydrogen</span><br>28s · 3000 tok</div>
+          <div style="font-weight:900;color:#DC2626">→</div>
+          <div class="tb t3"><strong>Fallback</strong>Regex/OCR<br>tất định</div>
         </div>
-        <div class="cb-chain" style="grid-template-columns: 1.25fr 18px 1.25fr 18px 0.9fr;">
-          <div class="prov prov-1">
-            <b>Tầng 1 • Beeknoee Fast</b>
-            <span class="mono">bee-tok/gemini-3.5-flash</span>
-            <span>24s · max_tokens=2600</span>
-          </div>
-          <div class="tiny-arr">→</div>
-          <div class="prov prov-3">
-            <b>Tầng 2 • Beeknoee Deep</b>
-            <span class="mono">bee/gemini-4-hydrogen</span>
-            <span>28s · max_tokens=3000</span>
-          </div>
-          <div class="tiny-arr">→</div>
-          <div class="prov prov-4">
-            <b>Deterministic</b>
-            <span>Trả nguyên kết quả</span>
-            <span>Regex / OCR</span>
-          </div>
-        </div>
-        <div class="cb-meta">
-          <div class="cb-stat"><b>Ngắt sau 2 lỗi</b>HTTP 429 / &ge;500 / timeout</div>
-          <div class="cb-stat"><b>Cooldown 120s</b>Tự bỏ qua khi mạch OPEN</div>
-          <div class="cb-stat"><b>Live Test 20.1s</b>8/8 trường · 1.854 tokens</div>
-        </div>
-        <div class="sm-strip">
-          <span class="sm-badge sm-closed">CLOSED (0–1 lỗi)</span>
-          <span>— 2 lỗi liên tiếp →</span>
-          <span class="sm-badge sm-open">OPEN (120s bỏ qua)</span>
-          <span>— hết 120s &amp; gọi OK →</span>
-          <span class="sm-badge sm-closed">CLOSED (reset = 0)</span>
-        </div>
+        <div class="cb-row"><span>Ngắt sau 2 lỗi (429/5xx)</span><span>Cooldown 120s</span><span>Live: 20.1s · 1.854 tok</span></div>
       </div>
-
-      <div class="center-arr"><div class="h-arrow"></div></div>
-
-      <!-- Step 4: Lock & Post-validate -->
-      <div class="node n-navy">
-        <span class="node-tag t-navy">Bước 4 • Hiệu chỉnh</span>
-        <h3>Lock Regex &amp; Fuzzy BBox</h3>
-        <p>• <b>Khóa bảo vệ:</b> Cấm ghi đè regex đạt <span class="mono">&ge; 0.90</span>.<br>
-           • <b>Hậu kiểm:</b> ISO date, số nguyên VND &ge; 0, MST Mod-11.<br>
-           • <b>Fuzzy BBox &amp; Conf:</b> Khớp mờ token Tesseract gắn lại hộp đo được, hiệu chỉnh độ tin cậy <b><span class="mono">0.90</span></b>.</p>
+      <div class="step s4">
+        <b>④ Khóa Regex &amp; Fuzzy BBox Recovery</b>
+        • Cấm ghi đè trường regex đạt <b>≥ 0.90</b>.<br>
+        • Hậu kiểm ISO date, số nguyên VND, MST Mod-11.<br>
+        • Khớp mờ token Tesseract gắn lại BBox &amp; hiệu chỉnh độ tin cậy <b>0.90</b>.
       </div>
     </div>
   </div>
 
-  <!-- Merge arrow down -->
-  <div style="position:relative;height:28px;">
-    <svg width="1316" height="28" viewBox="0 0 1316 28" fill="none">
-      <line x1="658" y1="0" x2="658" y2="21" stroke="#0F2B5B" stroke-width="2.2"/>
-      <polygon points="652,18 664,18 658,27" fill="#0F2B5B"/>
-      <line x1="1205" y1="0" x2="1205" y2="21" stroke="#047857" stroke-width="2" stroke-dasharray="5,3"/>
-      <polygon points="1199,18 1211,18 1205,27" fill="#047857"/>
-    </svg>
-  </div>
-
-  <!-- Output + Telemetry -->
-  <div class="bottom-row">
-    <div class="out-navy">
-      <div>
-        <b>Đầu ra cuối cùng • Chuyển tới Đối soát &amp; Lá chắn Gian lận (Hình 3.3)</b>
-        <span>Đầy đủ 8 trường lõi, bảng <span class="mono">fieldConfidences</span>, nguồn <span class="mono">extractionProvider</span> (vd: <span class="mono">tesseract_ocr+beeknoee</span>) &amp; <span class="mono">warnings[]</span></span>
-      </div>
-      <div class="out-tags mono">
-        <span class="out-tag">Zero Hallucination</span>
-        <span class="out-tag">Always Available</span>
-      </div>
-    </div>
-    <div class="h-arrow"></div>
-    <div class="telemetry-box">
-      <b>Telemetry, Token &amp; <span class="mono">Prometheus /metrics</span></b>
-      <p>Ghi thread-safe <b>200 mẫu độ trễ</b>, <b>30 trace gần nhất</b>, số lượng <b>Beeknoee Tokens &amp; chi phí</b> theo model, Smart-Skip &amp; Circuit Breaker; xuất đồng thời cho Admin Monitor (<span class="mono">#settings/monitor</span>) và stack <b>Prometheus + Grafana</b> (<span class="mono">infra/monitoring/</span>).</p>
-    </div>
-  </div>
-
-  <div class="footer">
-    <span><b>Hình 3.2.</b> Kiến trúc cổng Smart-Skip, Beeknoee Verify-and-Repair 2 tầng và Circuit Breaker 120s.</span>
-    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  <div class="out">
+    <div class="oc"><b>Đầu ra chuyển tới Đối soát &amp; Lá chắn Gian lận</b>8 trường đầy đủ, <code>extractionProvider</code> (vd: <code>pymupdf_tesseract_ocr+beeknoee</code>) &amp; <code>warnings[]</code>.</div>
+    <div class="tel"><b>Telemetry &amp; Prometheus /metrics</b><span>200 mẫu độ trễ, 30 trace, <b>Beeknoee Tokens</b> theo model → Admin Monitor (<code>#settings/monitor</code>) &amp; Grafana.</span></div>
   </div>
 </div>
 </body>

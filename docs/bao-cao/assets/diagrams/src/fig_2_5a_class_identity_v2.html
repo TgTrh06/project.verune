@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#0F2B5B;background:#EFF4FA;border:1.2px solid #0F2B5B;border-radius:4px;padding:3px 9px}
+  .sec-lbl{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#0E7490;margin:4px 0 7px;padding:3px 8px;background:#ECFEFF;border-left:3.5px solid #0E7490}
+  .sec-lbl.teal{color:#0F2B5B;background:#EFF4FA;border-left-color:#0F2B5B}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+  .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .cls{border:1.6px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#fff}
+  .cls.vo{border-color:#D97706}
+  .cls.svc{border-color:#0E7490}
+  .cls.port{border-style:dashed;border-color:#047857}
+  .ch{background:#0F2B5B;color:#fff;padding:5px 8px;text-align:center}
+  .cls.vo .ch{background:#B45309}
+  .cls.svc .ch{background:#0E7490}
+  .cls.port .ch{background:#047857}
+  .stereo{font-size:9.8px;font-style:italic;opacity:.92;display:block}
+  .cname{font-size:13px;font-weight:800}
+  .cb{padding:6px 8px;font-size:11.2px;line-height:1.38;font-family:Consolas,"Courier New",monospace;color:#1E293B;border-top:1px solid #CBD5E1}
+  .cm{padding:6px 8px;font-size:11px;line-height:1.36;font-family:Consolas,"Courier New",monospace;color:#0F2B5B;background:#F8FAFC;border-top:1px solid #CBD5E1}
+  .rel{font-size:11px;color:#334155;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:4px;padding:6px 10px;margin-top:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .rel b{color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">UML 2.5 Class Diagram • Phân hệ 1 / 3 (NestJS)</div>
+      <div class="title">Định danh, Bảo mật Phiên/OTP &amp; Tùy chọn Cá nhân</div>
+    </div>
+    <div class="pill">6 Thực thể / VO • 2 Dịch vụ • 2 Cổng</div>
+  </div>
+
+  <div class="sec-lbl">«package» Domain Entities &amp; Value Object (identity / preferences)</div>
+  <div class="g3">
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity»</span><span class="cname">Organization</span></div>
+      <div class="cb">+ id: uuid<br>+ name: string<br>+ taxCode: string<br>+ status: active|inactive<br>+ approvalPolicy: Policy</div>
+      <div class="cm">+ isPolicyValid(): bool</div>
+    </div>
+    <div class="cls vo">
+      <div class="ch"><span class="stereo">«value object · JSONB»</span><span class="cname">ApprovalPolicy</span></div>
+      <div class="cb">+ tolPct: number (2.0)<br>+ tolVnd: int (50.000)<br>+ selfApproveMaxVnd<br>+ enforceSoD: boolean</div>
+      <div class="cm">+ effectiveCap(exp): int</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity»</span><span class="cname">User</span></div>
+      <div class="cb">+ id, orgId: uuid<br>+ vendorId: uuid?<br>+ email, fullName: str<br>- passwordHash: scrypt<br>+ role: admin|acct|vendor</div>
+      <div class="cm">+ isActive(): bool<br>+ isStaff(): bool</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity»</span><span class="cname">Session</span></div>
+      <div class="cb">+ tokenHash: sha256<br>+ userId: uuid<br>+ csrfToken: string<br>+ expiresAt: Date</div>
+      <div class="cm">+ isExpired(now): bool</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity»</span><span class="cname">PasswordResetCode</span></div>
+      <div class="cb">+ id, userId: uuid<br>- codeHash: sha256<br>+ attempts / max (5)<br>+ expiresAt, consumedAt</div>
+      <div class="cm">+ isLocked(): bool<br>+ canVerify(): bool</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · 1–0..1»</span><span class="cname">UserPreference</span></div>
+      <div class="cb">+ userId: uuid «PK/FK»<br>+ theme: light|dark|sys<br>+ locale: vi | en<br>+ ocrThreshold: 50–99</div>
+      <div class="cm">+ toPublicDto(): Dto</div>
+    </div>
+  </div>
+
+  <div class="sec-lbl teal">«package» Application Services &amp; Abstract Ports</div>
+  <div class="g2">
+    <div class="cls svc">
+      <div class="ch"><span class="stereo">«application service»</span><span class="cname">IdentityService</span></div>
+      <div class="cb">- crypto: IdentityCrypto &nbsp; - mailer: MailerPort</div>
+      <div class="cm">+ login(email, pwd): { session, csrf }<br>+ logout(tokenHash) &nbsp; + createUser(dto)<br>+ requestResetOtp(email): void (anti-enum)<br>+ verifyOtpAndReset(code, newPwd): void</div>
+    </div>
+    <div class="cls svc">
+      <div class="ch"><span class="stereo">«application service»</span><span class="cname">PreferencesService</span></div>
+      <div class="cb">- repo: PreferencesRepository</div>
+      <div class="cm">+ getByUser(userId): UserPreference<br>+ updateLocale(userId, 'vi'|'en')<br>+ updateOcrThreshold(userId, pct)</div>
+    </div>
+    <div class="cls port">
+      <div class="ch"><span class="stereo">«interface / port»</span><span class="cname">IdentityCrypto</span></div>
+      <div class="cm">+ hashPassword(pwd): scrypt<br>+ verifyPassword(pwd, hash): bool<br>+ sha256Hex(raw): string</div>
+    </div>
+    <div class="cls port">
+      <div class="ch"><span class="stereo">«interface / port»</span><span class="cname">MailerPort</span></div>
+      <div class="cm">+ sendResetOtp(to, otp6, ttlMin)<br>+ sendNotification(to, subject, html)</div>
+    </div>
+  </div>
+
+  <div class="rel">
+    <span><b>Quan hệ chính:</b> Organization ◆1–1 ApprovalPolicy · Organization 1–0..* User · User 1–0..* Session · User 1–0..1 UserPreference</span>
+    <span><b>Ranh giới:</b> IdentityService «depends» IdentityCrypto, MailerPort</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#0E7490;background:#ECFEFF;border:1.2px solid #0E7490;border-radius:4px;padding:3px 9px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .tbl{border:1.6px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#fff}
+  .tbl.core{border-color:#0E7490;border-width:2px}
+  .th{background:#0F2B5B;color:#fff;padding:5px 9px;display:flex;justify-content:space-between;align-items:center}
+  .tbl.core .th{background:#0E7490}
+  .th b{font-size:12.8px;font-family:Consolas,monospace}
+  .th span{font-size:9.8px;opacity:.92}
+  .row{display:grid;grid-template-columns:34px 1fr auto;gap:5px;padding:3.4px 8px;border-top:1px solid #E2E8F0;font-size:11px;align-items:center}
+  .row:nth-child(even){background:#F8FAFC}
+  .row.hi{background:#ECFDF5;font-weight:700}
+  .k{font-size:9.3px;font-weight:800;text-align:center;border-radius:3px;padding:1px 3px;color:#fff}
+  .pk{background:#0F2B5B}.fk{background:#0E7490}.uq{background:#B45309}.jb{background:#047857}.cl{background:#E2E8F0;color:#475569}
+  .cn{font-family:Consolas,monospace;font-weight:600;color:#0F172A}
+  .ct{font-family:Consolas,monospace;font-size:10.1px;color:#475569}
+  .fk-bar{margin-top:10px;padding:8px 11px;background:#ECFEFF;border:1px solid #0E7490;border-radius:4px;font-size:11.1px;line-height:1.45;color:#0F172A}
+  .fk-bar b{color:#0F2B5B}
+  .ref{display:inline-block;background:#EFF4FA;border:1px solid #93C5FD;border-radius:3px;padding:1px 5px;font-family:Consolas,monospace;font-size:10px;color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">PostgreSQL 17 • Crow's Foot ERD • Nhóm 2 / 3 (4 bảng)</div>
+      <div class="title">Đối tác NCC, Watchlist &amp; Hồ sơ Hóa đơn AP</div>
+    </div>
+    <div class="pill">4 Bảng • Tham chiếu Nhóm 1</div>
+  </div>
+
+  <div class="g2">
+    <div class="tbl">
+      <div class="th"><b>vendors</b><span>Nhà cung cấp B2B</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">organization_id</span><span class="ct">→ orgs (CASC)</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">code, name, email</span><span class="ct">text</span></div>
+      <div class="row"><span class="k uq">UQ</span><span class="cn">tax_code</span><span class="ct">(org, tax_code)</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">status</span><span class="ct">active|inactive</span></div>
+    </div>
+
+    <div class="tbl">
+      <div class="th"><b>mst_watchlist</b><span>Fraud Shield</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">organization_id</span><span class="ct">→ orgs (CASC)</span></div>
+      <div class="row"><span class="k uq">UQ</span><span class="cn">tax_code</span><span class="ct">(org, tax_code)</span></div>
+      <div class="row"><span class="k cl">CK</span><span class="cn">risk_level</span><span class="ct">med|high|critical</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">created_by</span><span class="ct">→ users (SET NULL)</span></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:0">
+    <div class="tbl core">
+      <div class="th"><b>expenses</b><span>Aggregate Root · 9 trạng thái</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">organization_id</span><span class="ct">→ orgs (CASC)</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">vendor_id</span><span class="ct">→ vendors (RESTR)</span></div>
+      <div class="row"><span class="k uq">UQ</span><span class="cn">code</span><span class="ct">EXP-YYYY-xxxx</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">expected_sub/vat/total</span><span class="ct">bigint (VND)</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">due_date, status</span><span class="ct">9 CHECK</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">created/proposed/decided_by</span><span class="ct">→ users</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">active_invoice_id</span><span class="ct">uuid?</span></div>
+    </div>
+
+    <div class="tbl core">
+      <div class="th"><b>expense_invoices</b><span>Hóa đơn v1→v2 · 0006</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">expense_id</span><span class="ct">→ expenses (CASC)</span></div>
+      <div class="row"><span class="k uq">UQ</span><span class="cn">version / is_active</span><span class="ct">(exp, version)</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">sha256, mime, size</span><span class="ct">anti-dup</span></div>
+      <div class="row"><span class="k jb">JB</span><span class="cn">extracted / edited_fields</span><span class="ct">8 trường</span></div>
+      <div class="row hi"><span class="k jb">★</span><span class="cn">bounding_boxes [0006]</span><span class="ct">jsonb [0..1]</span></div>
+      <div class="row"><span class="k jb">JB</span><span class="cn">line_items / override_hist</span><span class="ct">jsonb[]</span></div>
+      <div class="row"><span class="k jb">JB</span><span class="cn">fraud_findings / sig_details</span><span class="ct">5 luật</span></div>
+    </div>
+  </div>
+
+  <div class="fk-bar">
+    <b>Khóa ngoại toàn vẹn:</b>
+    vendors <b>1 ── 0..*</b> expenses (<b>ON DELETE RESTRICT</b> — chặn xóa NCC còn công nợ) &nbsp;|&nbsp;
+    expenses <b>1 ── 0..*</b> expense_invoices (<b>CASCADE</b>) &nbsp;|&nbsp;
+    Tham chiếu ngoài nhóm: <span class="ref">organizations.id</span> <span class="ref">users.id</span> &nbsp;|&nbsp;
+    ★ Cột mới nhất <b>migration 0006</b>.
+  </div>
+</div>
+</body>
+</html>

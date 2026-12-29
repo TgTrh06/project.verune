@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#0F2B5B;background:#EFF4FA;border:1.2px solid #0F2B5B;border-radius:4px;padding:3px 9px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .cls{border:1.6px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+  .cls.agg{border:2.2px solid #0E7490;background:#F4FBFC}
+  .cls.imm{border-color:#047857;background:#F7FDF9}
+  .ch{background:#0F2B5B;color:#fff;padding:5px 8px;text-align:center}
+  .cls.agg .ch{background:#0E7490}
+  .cls.imm .ch{background:#047857}
+  .stereo{font-size:9.8px;font-style:italic;opacity:.92;display:block}
+  .cname{font-size:13px;font-weight:800}
+  .cb{padding:6px 8px;font-size:11px;line-height:1.38;font-family:Consolas,"Courier New",monospace;color:#1E293B;border-top:1px solid #CBD5E1;flex:1}
+  .cm{padding:5px 8px;font-size:10.8px;line-height:1.34;font-family:Consolas,"Courier New",monospace;color:#0F2B5B;background:#F8FAFC;border-top:1px solid #CBD5E1}
+  .rel{font-size:11px;color:#334155;background:#EFF4FA;border:1px solid #93C5FD;border-radius:4px;padding:7px 10px;margin-top:12px;line-height:1.45}
+  .rel b{color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">UML 2.5 Class Diagram • Phân hệ 2A (Entities &amp; Aggregate Root)</div>
+      <div class="title">Thực thể Miền AP, Hóa đơn Đa phiên bản &amp; Kiểm toán SHA-256</div>
+    </div>
+    <div class="pill">9 Thực thể Miền</div>
+  </div>
+
+  <div class="g3">
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity»</span><span class="cname">Vendor</span></div>
+      <div class="cb">+ id, orgId: uuid<br>+ code, name: string<br>+ taxCode: string «UQ»<br>+ email: string<br>+ status: active|inactive</div>
+      <div class="cm">+ toVendorRecord()</div>
+    </div>
+    <div class="cls agg">
+      <div class="ch"><span class="stereo">«aggregate root»</span><span class="cname">Expense</span></div>
+      <div class="cb">+ id, orgId, vendorId<br>+ code: EXP-YYYY-xxxx<br>+ expectedTotalVnd<br>+ dueDate: string<br>+ status: 9 trạng thái<br>+ proposedBy/decidedBy</div>
+      <div class="cm">+ canTransition(next)<br>+ canUploadInvoice()</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · 0006»</span><span class="cname">ExpenseInvoice</span></div>
+      <div class="cb">+ id, expenseId: uuid<br>+ version: int (v1→v2)<br>+ sha256, mimeType<br>+ extracted/edited JSONB<br>+ boundingBoxes[] [0..1]<br>+ fraudFindings[] (5 luật)</div>
+      <div class="cm">+ hasCriticalFraud()<br>+ mergedFields()</div>
+    </div>
+
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · Fraud»</span><span class="cname">WatchlistEntry</span></div>
+      <div class="cb">+ id, orgId: uuid<br>+ taxCode: string «UQ»<br>+ riskLevel: med|hi|crit<br>+ reason: string</div>
+      <div class="cm">+ matchesTaxCode(mst)</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · SKIP LOCKED»</span><span class="cname">ExtractionJob</span></div>
+      <div class="cb">+ id, invoiceId: uuid<br>+ status: 5 trạng thái<br>+ attempts / max (3)<br>+ lockedUntil: Date<br>+ lockedBy: workerId</div>
+      <div class="cm">+ isLeaseExpired(now)</div>
+    </div>
+    <div class="cls imm">
+      <div class="ch"><span class="stereo">«immutable · SHA-256»</span><span class="cname">AuditEvent</span></div>
+      <div class="cb">+ id, orgId: uuid<br>+ seq: int (1, 2, …, N)<br>+ actorId, actorRole<br>+ action, payload JSONB<br>+ prevHash, eventHash</div>
+      <div class="cm">+ isGenesis(): bool</div>
+    </div>
+
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · Atomic»</span><span class="cname">OrganizationCounter</span></div>
+      <div class="cb">+ orgId, scope: «PK»<br>+ nextValue: int</div>
+      <div class="cm">+ nextExpenseCode()</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · 0005»</span><span class="cname">ExpenseComment</span></div>
+      <div class="cb">+ id, expenseId: uuid<br>+ authorName, Role<br>+ body: string<br>+ createdAt: Date</div>
+      <div class="cm">+ toCommentDto()</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«entity · SSE»</span><span class="cname">Notification</span></div>
+      <div class="cb">+ id, recipientId<br>+ type: 10 loại<br>+ title, linkPath<br>+ readAt, emailStatus</div>
+      <div class="cm">+ markRead(now)</div>
+    </div>
+  </div>
+
+  <div class="rel">
+    <b>Quan hệ sở hữu &amp; toàn vẹn:</b>
+    Vendor 1 ◇→ 0..* Expense (<b>ON DELETE RESTRICT</b>) &nbsp;·&nbsp;
+    Expense 1 ◆→ 0..* ExpenseInvoice (<b>CASCADE</b>) &nbsp;·&nbsp;
+    ExpenseInvoice 1 ◆→ 0..* ExtractionJob &nbsp;·&nbsp;
+    Expense 1 ◆→ 0..* ExpenseComment &nbsp;·&nbsp;
+    AuditEvent chỉ ghi nối tiếp (append-only, chuỗi băm <i>prevHash → eventHash</i>).
+  </div>
+</div>
+</body>
+</html>

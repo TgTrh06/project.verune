@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#047857;background:#ECFDF5;border:1.2px solid #047857;border-radius:4px;padding:3px 9px}
+  .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+  .cls{border:1.6px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#fff}
+  .cls.ocr{border-color:#D97706}
+  .cls.ai{border-color:#0E7490}
+  .cls.mon{border-color:#047857}
+  .ch{background:#0F2B5B;color:#fff;padding:5px 9px;display:flex;justify-content:space-between;align-items:center}
+  .cls.ocr .ch{background:#B45309}
+  .cls.ai .ch{background:#0E7490}
+  .cls.mon .ch{background:#047857}
+  .stereo{font-size:9.8px;font-style:italic;opacity:.92}
+  .cname{font-size:13px;font-weight:800}
+  .cm{padding:7px 9px;font-size:11.1px;line-height:1.42;font-family:Consolas,"Courier New",monospace;color:#1E293B;background:#F8FAFC}
+  .dto-bar{background:#EFF4FA;border:1.5px solid #0F2B5B;border-radius:5px;padding:8px 12px;font-size:11.3px;line-height:1.42;color:#0F172A}
+  .dto-bar b{color:#0F2B5B}
+  .mono{font-family:Consolas,"Courier New",monospace}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">UML 2.5 Class Diagram • Phân hệ 3 / 3 (Python 3.12 FastAPI)</div>
+      <div class="title">Dịch vụ AI/OCR Lai, Beeknoee 2 Tầng, Fraud Shield &amp; Telemetry</div>
+    </div>
+    <div class="pill">8 Thành phần • Pydantic v2</div>
+  </div>
+
+  <div class="g2">
+    <div class="cls">
+      <div class="ch"><span class="cname">DocumentExtractor</span><span class="stereo">«orchestrator»</span></div>
+      <div class="cm">- sha256LruCache (TTL 5m, max 128)<br>+ extract(bytes, mime, forceVlm)<br>+ unionBBox(tokens) &amp; disambiguate()<br>+ fuzzyRecoverBBox(vlmValue, ocrBoxes)</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="cname">XmlInvoiceParser</span><span class="stereo">«parser · lxml»</span></div>
+      <div class="cm">+ scanDtdUtf8AndUtf16() (anti-XXE)<br>+ parseNd123(xmlBytes): fields, items<br>+ extractDiscountFee(TTCKTMai, TPhi)<br>+ inspectSignature(DSCKS/Signature)</div>
+    </div>
+    <div class="cls ocr">
+      <div class="ch"><span class="cname">ImagePreprocessor</span><span class="stereo">«NumPy + Pillow»</span></div>
+      <div class="cm">+ renderPdf(280 DPI, early-stop ≤4p)<br>+ autoDeskew(±0.5°..10°)<br>+ flattenIllumination() (khử nếp gấp)<br>+ cropHeaderAndTotals() (focused VLM)</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="cname">ExpenseMatcher</span><span class="stereo">«5 Fraud Rules»</span></div>
+      <div class="cm">+ matchAmount(min(tolPct%, tolVnd))<br>+ checkMstMod11() &amp; WatchlistHit()<br>+ checkVatFormula(±2đ) &amp; Signature()<br>+ checkDuplicate(MST|SERIES|lstrip0)</div>
+    </div>
+    <div class="cls ai">
+      <div class="ch"><span class="cname">ReconciliationLlmClient</span><span class="stereo">«Beeknoee 2-Tier»</span></div>
+      <div class="cm">- tier1: bee-tok/gemini-3.5-flash (24s)<br>- tier2: bee/gemini-4-hydrogen (28s)<br>+ verifyAndRepair(crops, missingKeys)<br>+ reasoning_effort="low" · Lock ≥ 0.90</div>
+    </div>
+    <div class="cls ai">
+      <div class="ch"><span class="cname">ProviderCircuitBreaker</span><span class="stereo">«resilience»</span></div>
+      <div class="cm">- failureThreshold = 2 (429/5xx/timeout)<br>- cooldownSeconds = 120<br>+ allowRequest(): bool (CLOSED/OPEN)<br>+ recordSuccess() / recordFailure()</div>
+    </div>
+    <div class="cls mon">
+      <div class="ch"><span class="cname">AgentTelemetry + Metrics</span><span class="stereo">«Prometheus»</span></div>
+      <div class="cm">- ringBuffer: 200 latency, 30 traces<br>+ recordTokens(model, inTok, outTok)<br>+ getMonitorSnapshot() (#settings/monitor)<br>+ renderPrometheusText() (GET /metrics)</div>
+    </div>
+    <div class="cls mon">
+      <div class="ch"><span class="cname">BenchmarkSuite</span><span class="stereo">«CI Gate --strict»</span></div>
+      <div class="cm">- cases: 12 hóa đơn VN (XML/PDF/PNG)<br>+ runAll(): FieldAcc, BBoxCov, FraudF1<br>+ checkGates(≥95%, ≥90%, =1.0, &lt;2.5s)</div>
+    </div>
+  </div>
+
+  <div class="dto-bar">
+    <b>Hợp đồng DTO (Pydantic v2 ↔ Zod v4):</b>
+    <span class="mono">ExtractDocumentRequest</span> →
+    <span class="mono">ExtractDocumentResponse { fields(8), boundingBoxes[0..1], fieldConfidences, lineItems, extractionProvider, warnings[] }</span> ·
+    <span class="mono">ExpenseMatchResponse { status, mismatchReasons, fraudFindings }</span>
+  </div>
+</div>
+</body>
+</html>
