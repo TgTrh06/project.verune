@@ -52,16 +52,16 @@ def preprocess_for_tesseract(image: Image.Image) -> tuple[Image.Image, list[str]
 
 
 def enhance_blurry_image(image: Image.Image) -> Image.Image:
-    """Adaptive denoise + autocontrast + strong sharpening + upscale for blurred/low-contrast scans."""
+    """Denoise before upscale, gentle autocontrast/contrast, and high-threshold unsharp mask to avoid speckles."""
     base = image.convert("L") if image.mode != "L" else image.copy()
-    w, h = base.size
+    denoised = base.filter(ImageFilter.MedianFilter(size=3))
+    w, h = denoised.size
     if w > 0 and h > 0 and max(w, h) < 1600:
         scale = min(2.0, 1800.0 / float(max(w, h)))
-        base = base.resize((max(1, int(round(w * scale))), max(1, int(round(h * scale)))), Image.Resampling.LANCZOS)
-    denoised = base.filter(ImageFilter.MedianFilter(size=3))
-    contrasted = ImageOps.autocontrast(denoised, cutoff=2)
-    boosted = ImageEnhance.Contrast(contrasted).enhance(1.85)
-    sharpened = boosted.filter(ImageFilter.UnsharpMask(radius=2.0, percent=210, threshold=2))
+        denoised = denoised.resize((max(1, int(round(w * scale))), max(1, int(round(h * scale)))), Image.Resampling.LANCZOS)
+    contrasted = ImageOps.autocontrast(denoised, cutoff=1)
+    boosted = ImageEnhance.Contrast(contrasted).enhance(1.25)
+    sharpened = boosted.filter(ImageFilter.UnsharpMask(radius=1.2, percent=115, threshold=8))
     return sharpened
 
 
@@ -72,18 +72,22 @@ def downscale_image_for_vlm(
     rotate_deg: int = 0,
     enhance_blur: bool = False,
 ) -> tuple[str, str]:
-    """Resizes scans to max 1280px JPEG, applies detected rotation, and optionally sharpens blurry scans."""
+    """Resizes scans to JPEG, applies detected rotation, and applies gentle RGB contrast lift for blurry VLM rescue."""
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:
             oriented = ImageOps.exif_transpose(img).convert("RGB")
             if rotate_deg in (90, 180, 270):
                 oriented = oriented.rotate(-rotate_deg, expand=True)
             if enhance_blur:
-                oriented = enhance_blurry_image(oriented).convert("RGB")
-            if max(oriented.size) > max_dim:
-                oriented.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+                oriented = ImageOps.autocontrast(oriented, cutoff=0.5)
+                oriented = ImageEnhance.Contrast(oriented).enhance(1.18)
+                target_dim = max(max_dim, 1400)
+            else:
+                target_dim = max_dim
+            if max(oriented.size) > target_dim:
+                oriented.thumbnail((target_dim, target_dim), Image.Resampling.LANCZOS)
             out = io.BytesIO()
-            oriented.save(out, format="JPEG", quality=86 if enhance_blur else 82, optimize=True)
+            oriented.save(out, format="JPEG", quality=88 if enhance_blur else 82, optimize=True)
             return base64.b64encode(out.getvalue()).decode("ascii"), "image/jpeg"
     except Exception:
         return base64.b64encode(raw_bytes).decode("ascii"), fallback_mime
