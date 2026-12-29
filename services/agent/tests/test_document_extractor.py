@@ -226,7 +226,7 @@ def test_smart_skip_bypasses_llm_for_complete_confident_vector_pdf_and_invokes_w
 
     with (
         patch("app.reconciliation.document_extractor.default_llm_client.is_live_configured", return_value=True),
-        patch("app.reconciliation.document_extractor.default_llm_client.chat_json") as mock_chat,
+        patch("app.reconciliation.document_extractor.default_llm_client.chat_json_with_meta") as mock_chat,
     ):
         res = extract_document(
             ExtractDocumentRequest(
@@ -240,7 +240,9 @@ def test_smart_skip_bypasses_llm_for_complete_confident_vector_pdf_and_invokes_w
     assert res.extractionProvider == "pdfplumber_vector"
     mock_chat.assert_not_called()
 
-    # Missing core fields must still trigger LLM enrichment
+    # Missing core fields must still trigger LLM enrichment (Round 1 + optional Round 2 repair)
+    from app.reconciliation.llm_client import LlmCallResult
+
     img = Image.new("RGB", (600, 300), color=(255, 255, 255))
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -258,8 +260,14 @@ def test_smart_skip_bypasses_llm_for_complete_confident_vector_pdf_and_invokes_w
         patch("app.reconciliation.document_extractor.pytesseract.image_to_data", return_value=mock_dict),
         patch("app.reconciliation.document_extractor.default_llm_client.is_live_configured", return_value=True),
         patch(
-            "app.reconciliation.document_extractor.default_llm_client.chat_json",
-            return_value=({"invoiceNumber": "00009999", "totalVnd": 1100000}, "beeknoee"),
+            "app.reconciliation.document_extractor.default_llm_client.chat_json_with_meta",
+            return_value=LlmCallResult(
+                parsed={"invoiceNumber": "00009999", "totalVnd": 1100000},
+                provider="beeknoee",
+                model="bee-tok/gemini-3.5-flash",
+                prompt_tokens=200,
+                completion_tokens=60,
+            ),
         ) as mock_chat_missing,
     ):
         res_missing = extract_document(
@@ -271,7 +279,7 @@ def test_smart_skip_bypasses_llm_for_complete_confident_vector_pdf_and_invokes_w
             )
         )
 
-    mock_chat_missing.assert_called_once()
+    assert mock_chat_missing.call_count >= 1
     assert res_missing.extractionProvider == "tesseract_ocr+beeknoee"
     assert res_missing.ocrFields.get("invoiceNumber") == "00009999"
 

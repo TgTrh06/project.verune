@@ -46,6 +46,7 @@ from .field_parsers import (
 )
 from .image_preprocess import (
     MAX_ALLOWED_IMAGE_PIXELS,
+    build_focused_vlm_crops as _build_focused_vlm_crops,
     downscale_image_for_vlm as _downscale_image_for_vlm,
     enhance_blurry_image as _enhance_blurry_image,
     make_thumbnail as _make_thumbnail,
@@ -368,72 +369,93 @@ def _ocr_image_with_pytesseract(
     return best_text, best_boxes, warnings
 
 
-def _llm_normalize_fields(
-    *,
-    raw_text: str,
+def _audit_extracted_fields(fields: dict[str, Any]) -> list[str]:
+    """Deterministic auditor checking missing core fields, MST Mod-11, VAT math & date plausibility."""
+    issues: list[str] = []
+    for key in CORE_FIELD_KEYS:
+        val = fields.get(key)
+        if key in ("subtotalVnd", "totalVnd"):
+            if val is None or (isinstance(val, (int, float)) and val <= 0):
+                issues.append(f"Thiếu hoặc bằng 0 trường bắt buộc '{key}'.")
+        elif key == "vatAmountVnd":
+            if val is None:
+                issues.append("Thiếu trường 'vatAmountVnd'.")
+        elif not str(val or "").strip():
+            issues.append(f"Thiếu trường bắt buộc '{key}'.")
+
+    seller_mst = str(fields.get("sellerTaxCode") or "").strip()
+    if seller_mst and not _validate_vn_mst(seller_mst):
+        issues.append(f"MST bên bán '{seller_mst}' sai chữ số kiểm tra Mod-11.")
+
+    buyer_mst = str(fields.get("buyerTaxCode") or "").strip()
+    if buyer_mst and not _validate_vn_mst(buyer_mst):
+        issues.append(f"MST bên mua '{buyer_mst}' sai chữ số kiểm tra Mod-11.")
+
+    issue_date = str(fields.get("issueDate") or "").strip()
+    if issue_date:
+        m_dt = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", issue_date)
+        if not m_dt:
+            issues.append(f"Ngày lập '{issue_date}' chưa đúng chuẩn YYYY-MM-DD.")
+        else:
+            yr, mo, dy = int(m_dt.group(1)), int(m_dt.group(2)), int(m_dt.group(3))
+            if not (2015 <= yr <= 2035 and 1 <= mo <= 12 and 1 <= dy <= 31):
+                issues.append(f"Ngày lập '{issue_date}' không hợp lý.")
+
+    sub = fields.get("subtotalVnd")
+    vat = fields.get("vatAmountVnd")
+    tot = fields.get("totalVnd")
+    disc = int(fields.get("discountVnd") or 0)
+    fee = int(fields.get("feeVnd") or 0)
+    if isinstance(sub, (int, float)) and isinstance(vat, (int, float)) and isinstance(tot, (int, float)) and tot > 0:
+        if abs((sub - disc + fee + vat) - tot) > 2 and abs((sub + vat) - tot) > 2:
+            issues.append(
+                f"Sai công thức VAT: tiền trước thuế ({int(sub)}) - chiết khấu ({disc}) + phí ({fee}) + VAT ({int(vat)}) != tổng thanh toán ({int(tot)})."
+            )
+    return issues
+
+
+def _merge_vlm_payload(
     existing_fields: dict[str, Any],
+    parsed: dict[str, Any],
     field_confidences: dict[str, float],
-    missing_or_low_keys: list[str],
-    image_base64: str | None = None,
-    image_mime: str = "image/png",
-    rescue_blur: bool = False,
-) -> tuple[dict[str, Any], list[LineItem] | None, str | None]:
-    if not default_llm_client.is_live_configured() or not missing_or_low_keys:
-        return existing_fields, None, None
-
-    target_csv = ", ".join(missing_or_low_keys)
-    system_prompt = (
-        "Bạn là bộ trích xuất & sửa lỗi có mục tiêu (targeted repair) cho hóa đơn B2B Việt Nam. "
-        f"Trả về JSON hợp lệ chứa các trường: {target_csv}. "
-        "Định dạng: issueDate='YYYY-MM-DD', MST gồm 10 hoặc 10-3 chữ số, số tiền VND là số nguyên >= 0. "
-        "Đọc kỹ ảnh hóa đơn (kể cả khi hơi mờ/tương phản thấp), KHÔNG bịa số nếu hoàn toàn không thể đọc."
-    )
-    user_prompt = (
-        f"Trường cần bổ sung/xác minh: {target_csv}\n"
-        f"Giá trị regex hiện có: {existing_fields}\n\n"
-        f"Văn bản OCR:\n{raw_text[:4000]}"
-    )
-    extra_kwargs: dict[str, Any] = {}
-    if rescue_blur:
-        extra_kwargs["timeout_seconds"] = 9.0
-        extra_kwargs["budget_seconds"] = 12.0
-
-    parsed, provider = default_llm_client.chat_json(
-        system_prompt=system_prompt,
-        user_prompt=user_prompt,
-        image_base64=image_base64,
-        image_mime=image_mime,
-        **extra_kwargs,
-    )
-    if not parsed:
-        return existing_fields, None, None
-
+    target_keys: list[str],
+    *,
+    force_overwrite: bool = False,
+) -> tuple[dict[str, Any], list[LineItem] | None, set[str]]:
     merged = dict(existing_fields)
-    for k in (
+    verified: set[str] = set()
+    all_keys = (
         "invoiceNumber",
         "invoiceSeries",
         "issueDate",
         "sellerName",
         "sellerTaxCode",
+        "buyerName",
         "buyerTaxCode",
         "sellerBankAccount",
+        "sellerBankName",
         "currency",
         "subtotalVnd",
+        "discountVnd",
+        "feeVnd",
         "vatRate",
         "vatAmountVnd",
         "totalVnd",
-    ):
-        if merged.get(k) not in (None, "") and field_confidences.get(k, 0.0) >= REGEX_LOCK_CONFIDENCE:
+    )
+    for k in all_keys:
+        if not force_overwrite and merged.get(k) not in (None, "") and field_confidences.get(k, 0.0) >= REGEX_LOCK_CONFIDENCE:
             continue
-        if k not in missing_or_low_keys and merged.get(k) not in (None, ""):
+        if not force_overwrite and k not in target_keys and merged.get(k) not in (None, ""):
             continue
         validated = _post_validate_llm_value(k, parsed.get(k))
         if validated is None:
             continue
-        if k in ("sellerTaxCode", "buyerTaxCode") and merged.get(k):
+        if k in ("sellerTaxCode", "buyerTaxCode") and merged.get(k) and not force_overwrite:
             if _validate_vn_mst(str(merged[k])) and not _validate_vn_mst(str(validated)):
                 continue
         merged[k] = validated
+        if k in CORE_FIELD_KEYS:
+            verified.add(k)
 
     if merged.get("sellerTaxCode"):
         merged["vendorTaxCode"] = merged["sellerTaxCode"]
@@ -447,19 +469,19 @@ def _llm_normalize_fields(
                 continue
             try:
                 qty = float(item.get("quantity", 1))
-                price = int(item.get("unitPriceVnd", 0))
-                total = int(item.get("lineTotalVnd", round(qty * price)))
+                price = int(round(float(str(item.get("unitPriceVnd", 0)).replace(",", "").replace(" ", ""))))
+                total = int(round(float(str(item.get("lineTotalVnd", round(qty * price))).replace(",", "").replace(" ", ""))))
                 vr = float(item.get("vatRate", merged.get("vatRate", 10.0)))
                 items.append(
                     LineItem(
                         lineNo=int(item.get("lineNo", idx)),
-                        description=str(item.get("description", f"Dòng {idx}")),
-                        unit=str(item.get("unit", "cái")),
+                        description=str(item.get("description", f"Dòng {idx}")).strip() or f"Dòng {idx}",
+                        unit=str(item.get("unit", "cái")).strip() or "cái",
                         quantity=qty,
-                        unitPriceVnd=price,
-                        vatRate=vr,
-                        vatAmountVnd=int(round(total * vr / 100.0)),
-                        lineTotalVnd=total,
+                        unitPriceVnd=max(0, price),
+                        vatRate=max(0.0, min(100.0, vr)),
+                        vatAmountVnd=int(round(max(0, total) * max(0.0, min(100.0, vr)) / 100.0)),
+                        lineTotalVnd=max(0, total),
                         confidence=0.9,
                     )
                 )
@@ -468,7 +490,178 @@ def _llm_normalize_fields(
         if items:
             parsed_lines = items
 
-    return merged, parsed_lines, provider
+    return merged, parsed_lines, verified
+
+
+def _run_verify_and_repair_vlm(
+    *,
+    raw_text: str,
+    existing_fields: dict[str, Any],
+    field_confidences: dict[str, float],
+    missing_or_low_keys: list[str],
+    image_base64: str | None = None,
+    image_mime: str = "image/png",
+    crop_images: list[tuple[str, str, str]] | None = None,
+    rescue_blur: bool = False,
+    force_vlm: bool = False,
+) -> tuple[dict[str, Any], list[LineItem] | None, str | None, set[str], dict[str, Any]]:
+    """2-round Verify-and-Repair VLM Agent: primary extraction -> deterministic audit -> escalated repair."""
+    meta: dict[str, Any] = {
+        "model": "",
+        "modelsUsed": [],
+        "repairRounds": 0,
+        "repairImproved": False,
+        "promptTokens": 0,
+        "completionTokens": 0,
+    }
+    if not default_llm_client.is_live_configured():
+        return existing_fields, None, None, set(), meta
+
+    target_keys = list(CORE_FIELD_KEYS) if force_vlm else missing_or_low_keys
+    if not target_keys and not force_vlm:
+        return existing_fields, None, None, set(), meta
+
+    target_csv = ", ".join(
+        list(dict.fromkeys([*target_keys, "sellerName", "buyerName", "sellerBankAccount", "sellerBankName", "lineItems"]))
+    )
+    sys_r1 = (
+        "Bạn là chuyên gia trích xuất hóa đơn GTGT Việt Nam (chuẩn NĐ123/TT78). "
+        "Hãy đọc TRỰC TIẾP TỪ ẢNH (ưu tiên thị giác nếu OCR bị nhiễu/nếp gấp/mờ). "
+        f"Trả về JSON duy nhất chứa các khóa: {target_csv}. "
+        "Quy tắc: issueDate='YYYY-MM-DD'; MST gồm đúng 10 hoặc 10-3 chữ số; "
+        "subtotalVnd/vatAmountVnd/totalVnd/discountVnd/feeVnd là số nguyên VND >= 0; "
+        "lineItems là mảng [{lineNo, description, unit, quantity, unitPriceVnd, vatRate, lineTotalVnd}]. "
+        "Không bịa giá trị nếu thực sự không thể đọc."
+    )
+    user_r1 = (
+        f"Các trường cần trích xuất/kiểm chứng: {', '.join(target_keys)}\n"
+        f"Kết quả OCR sơ bộ: {existing_fields}\n\n"
+        f"Văn bản OCR thô:\n{raw_text[:4000]}"
+    )
+
+    r1 = default_llm_client.chat_json_with_meta(
+        system_prompt=sys_r1,
+        user_prompt=user_r1,
+        image_base64=image_base64,
+        image_mime=image_mime,
+        image_detail="high",
+        tier="primary",
+        max_tokens=1500,
+        timeout_seconds=18.0 if (rescue_blur or force_vlm or image_base64) else 9.0,
+        budget_seconds=24.0 if (rescue_blur or force_vlm or image_base64) else 12.0,
+    )
+    if r1.model:
+        meta["model"] = r1.model
+        meta["modelsUsed"].append(r1.model)
+    meta["promptTokens"] += r1.prompt_tokens
+    meta["completionTokens"] += r1.completion_tokens
+
+    merged = dict(existing_fields)
+    verified: set[str] = set()
+    lines_out: list[LineItem] | None = None
+    provider_used: str | None = None
+
+    if r1.parsed:
+        meta["repairRounds"] = 1
+        provider_used = r1.provider
+        merged, r1_lines, r1_verified = _merge_vlm_payload(
+            existing_fields,
+            r1.parsed,
+            field_confidences,
+            target_keys,
+            force_overwrite=force_vlm,
+        )
+        verified.update(r1_verified)
+        if r1_lines:
+            lines_out = r1_lines
+
+    # Deterministic Audit -> escalate to Round-2 Repair if issues remain
+    audit_after_r1 = _audit_extracted_fields(merged)
+    if audit_after_r1 and (image_base64 or raw_text.strip()):
+        sys_r2 = (
+            "Bạn là AI Kiểm toán sửa lỗi hóa đơn B2B Việt Nam (Vòng 2 Verify-and-Repair). "
+            "Phân tích kỹ ảnh gốc và các ảnh phóng to vùng Header/Tổng tiền để sửa TRIỆT ĐỂ các lỗi kiểm toán bên dưới. "
+            "Đảm bảo công thức: subtotalVnd - discountVnd + feeVnd + vatAmountVnd == totalVnd và MST đúng Mod-11. "
+            "Trả về JSON duy nhất với đầy đủ 8 trường lõi + sellerName, buyerName, sellerBankAccount, sellerBankName, lineItems."
+        )
+        issues_bullet = "\n".join(f"- {it}" for it in audit_after_r1)
+        user_r2 = (
+            f"CÁC LỖI KIỂM TOÁN CẦN SỬA:\n{issues_bullet}\n\n"
+            f"Dữ liệu sau Vòng 1:\n{merged}\n\n"
+            f"Văn bản OCR:\n{raw_text[:2800]}"
+        )
+        r2 = default_llm_client.chat_json_with_meta(
+            system_prompt=sys_r2,
+            user_prompt=user_r2,
+            image_base64=image_base64,
+            image_mime=image_mime,
+            extra_images=crop_images,
+            image_detail="high",
+            tier="repair",
+            max_tokens=1600,
+            timeout_seconds=22.0,
+            budget_seconds=28.0,
+        )
+        meta["repairRounds"] = 2
+        if r2.model:
+            meta["model"] = r2.model
+            meta["modelsUsed"].append(r2.model)
+        meta["promptTokens"] += r2.prompt_tokens
+        meta["completionTokens"] += r2.completion_tokens
+
+        if r2.parsed:
+            provider_used = r2.provider or provider_used
+            cand_merged, r2_lines, r2_verified = _merge_vlm_payload(
+                merged,
+                r2.parsed,
+                field_confidences,
+                list(CORE_FIELD_KEYS),
+                force_overwrite=True,
+            )
+            audit_after_r2 = _audit_extracted_fields(cand_merged)
+            # Accept repair strictly if it reduces or preserves error count (preferring resolved errors)
+            if len(audit_after_r2) <= len(audit_after_r1):
+                if len(audit_after_r2) < len(audit_after_r1):
+                    meta["repairImproved"] = True
+                merged = cand_merged
+                verified.update(r2_verified)
+                if r2_lines:
+                    lines_out = r2_lines
+
+    return merged, lines_out, provider_used, verified, meta
+
+
+def _llm_normalize_fields(
+    *,
+    raw_text: str,
+    existing_fields: dict[str, Any],
+    field_confidences: dict[str, float],
+    missing_or_low_keys: list[str],
+    image_base64: str | None = None,
+    image_mime: str = "image/png",
+    rescue_blur: bool = False,
+) -> tuple[dict[str, Any], list[LineItem] | None, str | None]:
+    """Backward-compatible wrapper around the Verify-and-Repair VLM agent."""
+    merged, lines, provider, _verified, _meta = _run_verify_and_repair_vlm(
+        raw_text=raw_text,
+        existing_fields=existing_fields,
+        field_confidences=field_confidences,
+        missing_or_low_keys=missing_or_low_keys,
+        image_base64=image_base64,
+        image_mime=image_mime,
+        rescue_blur=rescue_blur,
+    )
+    return merged, lines, provider
+
+
+def _calibrated_overall_confidence(
+    field_confidences: dict[str, float],
+    fallback_avg_conf: float,
+) -> float:
+    vals = [v for k, v in field_confidences.items() if k in CORE_FIELD_KEYS and v > 0]
+    if vals:
+        return round(sum(vals) / len(vals), 4)
+    return round(fallback_avg_conf, 4)
 
 
 def _needs_llm_enrichment(
@@ -488,8 +681,10 @@ def _record_and_return(
     smart_skipped: bool,
     llm_called: bool,
     llm_succeeded: bool,
+    llm_meta: dict[str, Any] | None = None,
 ) -> ExtractDocumentResponse:
     latency_ms = (time.perf_counter() - started_at) * 1000.0
+    lm = llm_meta or {}
     default_telemetry.record_extraction(
         filename=req.filename,
         doc_type=req.docType,
@@ -504,6 +699,13 @@ def _record_and_return(
         warnings_count=len(response.warnings),
         llm_called=llm_called,
         llm_succeeded=llm_succeeded,
+        model=str(lm.get("model") or ""),
+        models_used=list(lm.get("modelsUsed") or []),
+        repair_rounds=int(lm.get("repairRounds") or 0),
+        repair_improved=bool(lm.get("repairImproved") or False),
+        prompt_tokens=int(lm.get("promptTokens") or 0),
+        completion_tokens=int(lm.get("completionTokens") or 0),
+        force_vlm=bool(req.forceVlm),
     )
     return response
 
@@ -515,6 +717,7 @@ def extract_document(
 ) -> ExtractDocumentResponse:
     """Hybrid document extractor across XML, Vector PDF, Scanned PDF, and PNG/JPG images."""
     started_at = time.perf_counter()
+    force_vlm = bool(getattr(req, "forceVlm", False))
     try:
         raw_bytes = base64.b64decode(req.contentBase64, validate=False)
     except Exception as err:
@@ -522,7 +725,7 @@ def extract_document(
         raise ValueError(f"Invalid base64 payload: {err}") from err
 
     sha_key = (hashlib.sha256(raw_bytes).hexdigest(), req.docType)
-    if use_cache:
+    if use_cache and not force_vlm:
         cached = _cache_get(sha_key)
         if cached is not None:
             fmt_guess = (
@@ -686,21 +889,27 @@ def extract_document(
             field_confidences = _compute_field_confidences(vector_boxes, fields, 0.95, inferred)
             llm_provider: str | None = None
             llm_called = False
+            llm_meta: dict[str, Any] = {}
             missing_keys = _missing_or_low_confidence_keys(fields, field_confidences)
-            smart_skipped = len(missing_keys) == 0
-            if missing_keys and default_llm_client.is_live_configured():
+            audit_issues = _audit_extracted_fields(fields)
+            should_llm = force_vlm or len(missing_keys) > 0 or len(audit_issues) > 0
+            smart_skipped = not should_llm
+            if should_llm and default_llm_client.is_live_configured():
                 llm_called = True
-                fields, llm_lines, llm_provider = _llm_normalize_fields(
+                fields, llm_lines, llm_provider, vlm_verified, llm_meta = _run_verify_and_repair_vlm(
                     raw_text=joined_vector,
                     existing_fields=fields,
                     field_confidences=field_confidences,
-                    missing_or_low_keys=missing_keys,
+                    missing_or_low_keys=missing_keys or list(CORE_FIELD_KEYS),
+                    force_vlm=force_vlm,
                 )
                 if llm_lines and not line_items:
                     line_items = llm_lines
                 if llm_provider:
                     _assign_field_keys_to_boxes(vector_boxes, fields)
-                    field_confidences = _compute_field_confidences(vector_boxes, fields, 0.95, inferred)
+                    field_confidences = _compute_field_confidences(
+                        vector_boxes, fields, 0.95, inferred, vlm_verified_fields=vlm_verified
+                    )
             provider = f"pdfplumber_vector+{llm_provider}" if llm_provider else "pdfplumber_vector"
             response = ExtractDocumentResponse(
                 docType=req.docType,
@@ -711,10 +920,10 @@ def extract_document(
                 boundingBoxes=vector_boxes,
                 xmlParsedFields=None,
                 lineItems=line_items,
-                overallConfidence=0.95,
+                overallConfidence=_calibrated_overall_confidence(field_confidences, 0.95),
                 warnings=list(dict.fromkeys(warnings)),
             )
-            if use_cache:
+            if use_cache and not force_vlm:
                 _cache_set(sha_key, response)
             return _record_and_return(
                 req,
@@ -725,9 +934,10 @@ def extract_document(
                 smart_skipped=smart_skipped,
                 llm_called=llm_called,
                 llm_succeeded=llm_provider is not None,
+                llm_meta=llm_meta,
             )
 
-        # Scanned PDF -> render pages at 200 DPI with early-stop once 8/8 core fields are confident
+        # Scanned PDF -> render pages at 280 DPI with early-stop once 8/8 core fields are confident
         ocr_texts: list[str] = []
         ocr_boxes: list[OcrBoundingBox] = []
         rendered_pages_bytes: list[bytes] = []
@@ -736,7 +946,7 @@ def extract_document(
                 if page_idx > MAX_SCAN_PDF_PAGES:
                     warnings.append(f"PDF có nhiều hơn {MAX_SCAN_PDF_PAGES} trang; chỉ quét OCR {MAX_SCAN_PDF_PAGES} trang đầu.")
                     break
-                pix = page.get_pixmap(dpi=200)
+                pix = page.get_pixmap(dpi=280)
                 img_bytes = pix.tobytes("png")
                 rendered_pages_bytes.append(img_bytes)
                 with Image.open(io.BytesIO(img_bytes)) as img:
@@ -762,39 +972,60 @@ def extract_document(
         field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72, inferred)
         llm_provider = None
         llm_called = False
+        llm_meta = {}
+        vlm_verified: set[str] = set()
         missing_keys = _missing_or_low_confidence_keys(fields, field_confidences)
-        smart_skipped = len(missing_keys) == 0
-        if missing_keys and default_llm_client.is_live_configured():
+        audit_issues = _audit_extracted_fields(fields)
+        any_below_vision_gate = any(field_confidences.get(k, 0.0) < 0.88 for k in CORE_FIELD_KEYS)
+        should_llm = force_vlm or len(missing_keys) > 0 or len(audit_issues) > 0 or any_below_vision_gate
+        smart_skipped = not should_llm
+        if should_llm and default_llm_client.is_live_configured():
             llm_called = True
-            rescue_blur = _count_found_core_fields(fields) < 3
+            rescue_blur = force_vlm or _count_found_core_fields(fields) < 5 or avg_conf < 0.80
             for idx_page, page_bytes in enumerate(rendered_pages_bytes):
                 cur_missing = _missing_or_low_confidence_keys(fields, field_confidences)
-                if idx_page > 0 and not cur_missing:
+                if idx_page > 0 and not cur_missing and not _audit_extracted_fields(fields):
                     break
                 vlm_b64, vlm_mime = _downscale_image_for_vlm(
                     page_bytes,
                     fallback_mime="image/png",
+                    max_dim=1800 if rescue_blur else 1600,
                     enhance_blur=rescue_blur,
                 )
-                fields, llm_lines, page_llm_provider = _llm_normalize_fields(
+                crops = _build_focused_vlm_crops(page_bytes, max_dim=1600)
+                fields, llm_lines, page_llm_provider, page_verified, page_meta = _run_verify_and_repair_vlm(
                     raw_text=raw_text,
                     existing_fields=fields,
                     field_confidences=field_confidences,
-                    missing_or_low_keys=cur_missing or missing_keys,
+                    missing_or_low_keys=cur_missing or missing_keys or list(CORE_FIELD_KEYS),
                     image_base64=vlm_b64,
                     image_mime=vlm_mime,
+                    crop_images=crops,
                     rescue_blur=rescue_blur,
+                    force_vlm=force_vlm and idx_page == 0,
                 )
                 if page_llm_provider:
                     llm_provider = page_llm_provider
+                vlm_verified.update(page_verified)
+                if page_meta.get("model"):
+                    llm_meta["model"] = page_meta["model"]
+                llm_meta["modelsUsed"] = list(llm_meta.get("modelsUsed") or []) + list(page_meta.get("modelsUsed") or [])
+                llm_meta["repairRounds"] = max(int(llm_meta.get("repairRounds") or 0), int(page_meta.get("repairRounds") or 0))
+                llm_meta["repairImproved"] = bool(llm_meta.get("repairImproved") or page_meta.get("repairImproved"))
+                llm_meta["promptTokens"] = int(llm_meta.get("promptTokens") or 0) + int(page_meta.get("promptTokens") or 0)
+                llm_meta["completionTokens"] = int(llm_meta.get("completionTokens") or 0) + int(page_meta.get("completionTokens") or 0)
                 if llm_lines and not line_items:
                     line_items = llm_lines
                 _assign_field_keys_to_boxes(ocr_boxes, fields)
-                field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72, inferred)
+                field_confidences = _compute_field_confidences(
+                    ocr_boxes, fields, avg_conf or 0.72, inferred, vlm_verified_fields=vlm_verified
+                )
         if not ocr_boxes and fields:
             ocr_boxes = _synthesize_fallback_boxes(fields)
             _assign_field_keys_to_boxes(ocr_boxes, fields)
-            field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72, inferred)
+            field_confidences = _compute_field_confidences(
+                ocr_boxes, fields, avg_conf or 0.72, inferred, vlm_verified_fields=vlm_verified
+            )
         provider = (
             f"pymupdf_tesseract_ocr+{llm_provider}"
             if llm_provider
@@ -809,10 +1040,10 @@ def extract_document(
             boundingBoxes=ocr_boxes,
             xmlParsedFields=None,
             lineItems=line_items,
-            overallConfidence=avg_conf,
+            overallConfidence=_calibrated_overall_confidence(field_confidences, avg_conf),
             warnings=list(dict.fromkeys(warnings)),
         )
-        if use_cache:
+        if use_cache and not force_vlm:
             _cache_set(sha_key, response)
         return _record_and_return(
             req,
@@ -823,6 +1054,7 @@ def extract_document(
             smart_skipped=smart_skipped,
             llm_called=llm_called,
             llm_succeeded=llm_provider is not None,
+            llm_meta=llm_meta,
         )
 
     # 3. Raster Image (PNG / JPG)
@@ -838,9 +1070,14 @@ def extract_document(
     field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72, inferred)
     llm_provider = None
     llm_called = False
+    llm_meta = {}
+    vlm_verified = set()
     missing_keys = _missing_or_low_confidence_keys(fields, field_confidences)
-    smart_skipped = len(missing_keys) == 0
-    if missing_keys and default_llm_client.is_live_configured():
+    audit_issues = _audit_extracted_fields(fields)
+    any_below_vision_gate = any(field_confidences.get(k, 0.0) < 0.88 for k in CORE_FIELD_KEYS)
+    should_llm = force_vlm or len(missing_keys) > 0 or len(audit_issues) > 0 or any_below_vision_gate
+    smart_skipped = not should_llm
+    if should_llm and default_llm_client.is_live_configured():
         llm_called = True
         fallback_mime = req.mimeType if req.mimeType.startswith("image/") else "image/png"
         detected_rot = 0
@@ -849,32 +1086,40 @@ def extract_document(
             if m_rot:
                 detected_rot = int(m_rot.group(1))
                 break
-        rescue_blur = _count_found_core_fields(fields) < 3
+        rescue_blur = force_vlm or _count_found_core_fields(fields) < 5 or avg_conf < 0.80
         vlm_b64, vlm_mime = _downscale_image_for_vlm(
             raw_bytes,
             fallback_mime=fallback_mime,
+            max_dim=1800 if rescue_blur else 1600,
             rotate_deg=detected_rot,
             enhance_blur=rescue_blur,
         )
-        fields, llm_lines, llm_provider = _llm_normalize_fields(
+        crops = _build_focused_vlm_crops(raw_bytes, rotate_deg=detected_rot, max_dim=1600)
+        fields, llm_lines, llm_provider, vlm_verified, llm_meta = _run_verify_and_repair_vlm(
             raw_text=raw_text,
             existing_fields=fields,
             field_confidences=field_confidences,
-            missing_or_low_keys=missing_keys,
+            missing_or_low_keys=missing_keys or list(CORE_FIELD_KEYS),
             image_base64=vlm_b64,
             image_mime=vlm_mime,
+            crop_images=crops,
             rescue_blur=rescue_blur,
+            force_vlm=force_vlm,
         )
         if llm_lines and not line_items:
             line_items = llm_lines
         if llm_provider:
             _assign_field_keys_to_boxes(ocr_boxes, fields)
-            field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72, inferred)
+            field_confidences = _compute_field_confidences(
+                ocr_boxes, fields, avg_conf or 0.72, inferred, vlm_verified_fields=vlm_verified
+            )
 
     if not ocr_boxes and fields:
         ocr_boxes = _synthesize_fallback_boxes(fields)
         _assign_field_keys_to_boxes(ocr_boxes, fields)
-        field_confidences = _compute_field_confidences(ocr_boxes, fields, avg_conf or 0.72, inferred)
+        field_confidences = _compute_field_confidences(
+            ocr_boxes, fields, avg_conf or 0.72, inferred, vlm_verified_fields=vlm_verified
+        )
     provider = (
         f"tesseract_ocr+{llm_provider}"
         if llm_provider
@@ -889,10 +1134,10 @@ def extract_document(
         boundingBoxes=ocr_boxes,
         xmlParsedFields=None,
         lineItems=line_items,
-        overallConfidence=avg_conf or (0.72 if fields else 0.0),
+        overallConfidence=_calibrated_overall_confidence(field_confidences, avg_conf or (0.72 if fields else 0.0)),
         warnings=list(dict.fromkeys(warnings)),
     )
-    if use_cache:
+    if use_cache and not force_vlm:
         _cache_set(sha_key, response)
     return _record_and_return(
         req,
@@ -903,4 +1148,5 @@ def extract_document(
         smart_skipped=smart_skipped,
         llm_called=llm_called,
         llm_succeeded=llm_provider is not None,
+        llm_meta=llm_meta,
     )

@@ -246,6 +246,18 @@ export class ExpensesController {
     res.send(file.content);
   }
 
+  @Post(':id/invoices/:invoiceId/rescan')
+  @HttpCode(200)
+  async rescanInvoice(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Param('invoiceId') invoiceId: string,
+  ) {
+    const forceVlmRaw = (req.body as { forceVlm?: unknown } | undefined)?.forceVlm;
+    const forceVlm = forceVlmRaw === undefined ? true : forceVlmRaw === true || forceVlmRaw === 'true';
+    return this.expenses.rescanInvoice(principal(req), uuid(id), uuid(invoiceId), { forceVlm });
+  }
+
   @Patch(':id/invoices/:invoiceId/fields')
   async editFields(
     @Req() req: Request,

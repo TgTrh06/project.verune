@@ -87,8 +87,9 @@
   --skeleton-highlight: rgb(255 255 255 / 58%);
 }
 
-/* Forest Graphite — Deep Editorial Dark */
-:root[data-theme="dark"] {
+/* Forest Graphite — Deep Editorial Dark (applies to root AND nested dark zones like #demo) */
+:root[data-theme="dark"],
+[data-theme="dark"] {
   --background: #121816;
   --foreground: #e9efeb;
   --card: #19211e;
@@ -138,8 +139,8 @@
   --heat-3: #2595a6;
   --heat-4: #6cd6e4;
 
-  --skeleton-base: #232d29;
-  --skeleton-highlight: rgb(255 255 255 / 7%);
+  --skeleton-base: #16292e;
+  --skeleton-highlight: rgb(124 228 238 / 10%);
 }
 
 @theme inline {
@@ -226,8 +227,14 @@
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--primary) 20%, transparent);
-    color: var(--foreground);
+    background-color: #0c6b78;
+    color: #ffffff;
+  }
+
+  :root[data-theme="dark"] ::selection,
+  [data-theme="dark"] ::selection {
+    background-color: #2ec4d6;
+    color: #041518;
   }
 }
 

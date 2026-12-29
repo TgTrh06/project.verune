@@ -1,0 +1,110 @@
+{
+  "id": null,
+  "uid": "verune-ai-ap-ops",
+  "title": "Verune AI & AP Operations",
+  "tags": ["verune", "ai-agent", "ocr", "beeknoee", "ap"],
+  "timezone": "Asia/Ho_Chi_Minh",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total Extractions",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "targets": [{ "expr": "verune_agent_extractions_total", "legendFormat": "Extractions" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "#0C6B78", "value": null }] } } }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Smart-Skip %",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "targets": [{ "expr": "100 * (verune_agent_smart_skips_total / clamp_min(verune_agent_extractions_total - verune_agent_cache_hits_total, 1))", "legendFormat": "Skip %" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "steps": [{ "color": "#15803D", "value": null }] } } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Total LLM Tokens",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "targets": [{ "expr": "sum(verune_agent_llm_tokens_total)", "legendFormat": "Tokens" }],
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "#2EC4D6", "value": null }] } } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Round-2 Repairs Triggered / Improved",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "verune_agent_repair_triggered_total", "legendFormat": "Triggered" },
+        { "expr": "verune_agent_repair_improved_total", "legendFormat": "Improved" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Fraud Alerts Caught",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "targets": [{ "expr": "verune_agent_fraud_alerts_total", "legendFormat": "Fraud Flags" }],
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [{ "color": "#B91C1C", "value": null }] } } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "API DB Status",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "targets": [{ "expr": "verune_api_db_reachable", "legendFormat": "PostgreSQL" }],
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }] } }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Extraction Latency p50 / p95 (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(verune_agent_extraction_duration_ms_bucket[5m])) by (le))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(verune_agent_extraction_duration_ms_bucket[5m])) by (le))", "legendFormat": "p95" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "API HTTP Latency p50 / p95 (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(verune_api_http_request_duration_ms_bucket[5m])) by (le))", "legendFormat": "API p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(verune_api_http_request_duration_ms_bucket[5m])) by (le))", "legendFormat": "API p95" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Beeknoee 2-Tier Model Calls",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 12 },
+      "targets": [{ "expr": "verune_agent_llm_calls_total", "legendFormat": "{{model}}" }]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Token Consumption (Prompt vs Completion)",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 12 },
+      "targets": [
+        { "expr": "verune_agent_llm_tokens_total{type=\"prompt\"}", "legendFormat": "Prompt" },
+        { "expr": "verune_agent_llm_tokens_total{type=\"completion\"}", "legendFormat": "Completion" }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Circuit Breakers (0 = CLOSED)",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 12 },
+      "targets": [{ "expr": "verune_agent_circuit_breaker_open", "legendFormat": "{{provider}}" }],
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "0": { "text": "CLOSED", "color": "green" }, "1": { "text": "OPEN", "color": "red" } } }] } }
+    }
+  ]
+}

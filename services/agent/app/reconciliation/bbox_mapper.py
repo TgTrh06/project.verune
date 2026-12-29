@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import difflib
 import re
 from typing import Any
 
@@ -246,6 +247,92 @@ def assign_field_keys_to_boxes(
 
     if synthetic_unions:
         boxes.extend(synthetic_unions)
+
+    # Pass 2: Fuzzy token recovery for unmapped core fields (rescues VLM-corrected noisy OCR tokens)
+    mapped_keys = {b.fieldKey for b in boxes if b.fieldKey in CORE_FIELD_KEYS and b.mapping == "unique"}
+    fuzzy_unions: list[OcrBoundingBox] = []
+    for key in ordered_keys:
+        if key not in CORE_FIELD_KEYS or key in mapped_keys:
+            continue
+        val = fields.get(key)
+        if val is None or str(val).strip() == "":
+            continue
+        is_numeric = key in (
+            "subtotalVnd",
+            "vatAmountVnd",
+            "totalVnd",
+            "sellerTaxCode",
+            "buyerTaxCode",
+            "sellerBankAccount",
+        )
+        variants = field_value_variants(key, val)
+        variant_cmps = [compact_cmp(v, is_numeric=is_numeric) for v in variants]
+        variant_cmps = [v for v in variant_cmps if len(v) >= (1 if key == "vatAmountVnd" else 3)]
+        if not variant_cmps:
+            continue
+
+        best_fuzzy: tuple[float, int, int, list[OcrBoundingBox]] | None = None
+        for line in lines:
+            line_full_norm = strip_accents(" ".join(b.text for b in line))
+            n = len(line)
+            for i in range(n):
+                prefix_norm = strip_accents(" ".join(b.text for b in line[:i]))
+                label_score = score_line_label_match(key, prefix_norm, line_full_norm)
+                max_span = min(n - i, 6 if key == "issueDate" else 4)
+                for length in range(1, max_span + 1):
+                    span = line[i : i + length]
+                    if length == 1 and span[0].id in used_single_ids and label_score <= 0:
+                        continue
+                    joined_raw = " ".join(b.text for b in span)
+                    joined_cmp = compact_cmp(joined_raw, is_numeric=is_numeric)
+                    if not joined_cmp:
+                        continue
+                    if is_numeric and len(re.sub(r"\D", "", joined_cmp)) < 3 and key != "vatAmountVnd":
+                        continue
+                    min_ratio = 0.66 if label_score >= 2 else 0.72
+                    for vc in variant_cmps:
+                        # Avoid comparing wildly different lengths
+                        len_ratio = min(len(joined_cmp), len(vc)) / max(1, max(len(joined_cmp), len(vc)))
+                        if len_ratio < 0.55:
+                            continue
+                        sim = difflib.SequenceMatcher(None, joined_cmp, vc).ratio()
+                        if sim >= min_ratio:
+                            cand_key = (round(sim, 4), label_score, -length)
+                            if best_fuzzy is None or cand_key > (best_fuzzy[0], best_fuzzy[1], best_fuzzy[2]):
+                                best_fuzzy = (round(sim, 4), label_score, -length, span)
+
+        if best_fuzzy is None:
+            continue
+        chosen_span = best_fuzzy[3]
+        if len(chosen_span) == 1:
+            box = chosen_span[0]
+            box.fieldKey = key
+            box.mapping = "unique"
+            used_single_ids.add(box.id)
+        else:
+            min_conf = min(b.confidence for b in chosen_span)
+            union_text = " ".join(b.text for b in chosen_span)
+            fuzzy_unions.append(
+                OcrBoundingBox(
+                    id=f"uf_{chosen_span[0].page}_{key}",
+                    source="measured",
+                    coordinateSpace="normalized-top-left",
+                    rotation=chosen_span[0].rotation,
+                    fieldKey=key,
+                    page=chosen_span[0].page,
+                    text=union_text,
+                    bbox=union_bbox(chosen_span),
+                    confidence=round(max(min_conf, 0.78), 4),
+                    needsReview=False,
+                    mapping="unique",
+                )
+            )
+            for b in chosen_span:
+                used_single_ids.add(b.id)
+        mapped_keys.add(key)
+
+    if fuzzy_unions:
+        boxes.extend(fuzzy_unions)
     return boxes
 
 
@@ -254,19 +341,28 @@ def compute_field_confidences(
     fields: dict[str, Any],
     default_conf: float,
     inferred_fields: set[str] | None = None,
+    vlm_verified_fields: set[str] | None = None,
 ) -> dict[str, float]:
     per_field: dict[str, list[float]] = {}
+    mapped_unique: set[str] = set()
     for box in boxes:
         if box.fieldKey in CORE_FIELD_KEYS:
             per_field.setdefault(box.fieldKey, []).append(box.confidence)
+            if box.mapping == "unique":
+                mapped_unique.add(box.fieldKey)
     result: dict[str, float] = {}
     inferred = inferred_fields or set()
+    vlm_verified = vlm_verified_fields or set()
     for key in CORE_FIELD_KEYS:
-        if key in inferred and fields.get(key) not in (None, ""):
+        if fields.get(key) in (None, ""):
+            continue
+        if key in vlm_verified:
+            result[key] = 0.90 if key in mapped_unique else 0.86
+        elif key in inferred:
             result[key] = INFERRED_FIELD_CONFIDENCE
         elif key in per_field:
             result[key] = round(min(per_field[key]), 4)
-        elif fields.get(key) not in (None, ""):
+        else:
             result[key] = round(default_conf, 4)
     return result
 

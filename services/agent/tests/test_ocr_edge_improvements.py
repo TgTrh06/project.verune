@@ -12,6 +12,7 @@ from app.reconciliation.document_extractor import (
     extract_document,
 )
 from app.reconciliation.image_preprocess import make_thumbnail
+from app.reconciliation.llm_client import LlmCallResult
 from app.reconciliation.models import ExtractDocumentRequest
 
 
@@ -116,8 +117,14 @@ def test_blurry_image_triggers_enhanced_vlm_rescue_with_extended_budget():
         patch("app.reconciliation.document_extractor.pytesseract.image_to_data", return_value=weak_dict),
         patch("app.reconciliation.document_extractor.default_llm_client.is_live_configured", return_value=True),
         patch(
-            "app.reconciliation.document_extractor.default_llm_client.chat_json",
-            return_value=(vlm_payload, "beeknoee"),
+            "app.reconciliation.document_extractor.default_llm_client.chat_json_with_meta",
+            return_value=LlmCallResult(
+                parsed=vlm_payload,
+                provider="beeknoee",
+                model="bee-tok/gemini-3.5-flash",
+                prompt_tokens=420,
+                completion_tokens=110,
+            ),
         ) as mock_chat,
     ):
         res = extract_document(
@@ -135,7 +142,10 @@ def test_blurry_image_triggers_enhanced_vlm_rescue_with_extended_budget():
     assert res.ocrFields.get("totalVnd") == 5500000
     assert mock_chat.call_count == 1
     kwargs = mock_chat.call_args.kwargs
-    assert kwargs.get("budget_seconds") == 12.0
-    assert kwargs.get("timeout_seconds") == 9.0
+    assert kwargs.get("budget_seconds") == 24.0
+    assert kwargs.get("timeout_seconds") == 18.0
+    assert kwargs.get("image_detail") == "high"
+    assert kwargs.get("tier") == "primary"
     assert kwargs.get("image_base64")
     assert len(res.boundingBoxes) >= 3
+    assert res.overallConfidence >= 0.85

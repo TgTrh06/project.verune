@@ -288,6 +288,9 @@ export const EXPENSES_REPOSITORY = Symbol('EXPENSES_REPOSITORY');
 export interface ExpenseExtractResult {
   fields: InvoiceExtractedFields;
   provider: string;
+  sellerName?: string | null;
+  buyerName?: string | null;
+  warnings?: string[];
   hasDigitalSignature: boolean | null;
   signatureValid?: boolean | null;
   signatureDetails?: InvoiceSignatureDetails | null;
@@ -316,6 +319,7 @@ export interface ExpenseAgentPort {
     mimeType: string;
     docType: 'invoice_xml' | 'invoice_pdf' | 'invoice_image';
     content: Buffer;
+    forceVlm?: boolean;
   }): Promise<ExpenseExtractResult>;
   match(input: {
     expected: {

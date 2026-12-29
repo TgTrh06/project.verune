@@ -1,4 +1,5 @@
 export { DocumentScanViewer, type DocumentScanViewerProps } from './DocumentScanViewer';
+export { StandardizedInvoiceView, type StandardizedInvoiceViewProps } from './StandardizedInvoiceView';
 export { FieldConnectorOverlay, computeBezierPath } from './FieldConnectorOverlay';
 export {
   SCAN_CORE_FIELDS,

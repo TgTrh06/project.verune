@@ -40,8 +40,23 @@ def health() -> dict:
         "tesseractLanguages": langs,
         "llmMode": default_llm_client.mode(),
         "llmLiveConfigured": default_llm_client.is_live_configured(),
+        "activeModels": default_llm_client.active_models_info(),
         "circuitBreakers": default_llm_client.circuit_breaker_states(),
     }
+
+
+@app.get("/metrics")
+def prometheus_metrics() -> Response:
+    tesseract_ok, _langs = get_tesseract_status()
+    body = default_telemetry.render_prometheus(
+        circuit_breaker_states=default_llm_client.circuit_breaker_states(),
+        cache_size=get_extraction_cache_size(),
+        tesseract_ok=tesseract_ok,
+    )
+    return Response(
+        content=body,
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
 
 
 @app.get(
@@ -59,6 +74,7 @@ def get_monitor_metrics() -> AgentMonitorMetricsResponse:
         llm_live_configured=default_llm_client.is_live_configured(),
         cache_size=get_extraction_cache_size(),
         cache_max=EXTRACTION_CACHE_MAX_SIZE,
+        active_models=default_llm_client.active_models_info(),
     )
 
 

@@ -9,24 +9,35 @@ export function validTimezone(value: string) {
   }
 }
 
+function formatPartsInTz(value: string, timezone: string, includeOffset: boolean): string {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return value;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      ...(includeOffset ? { timeZoneName: "shortOffset" } : {}),
+    })
+      .formatToParts(dt)
+      .map((p) => [p.type, p.value]),
+  );
+  const base = `${parts.hour}:${parts.minute} · ${parts.day}/${parts.month}/${parts.year}`;
+  return includeOffset && parts.timeZoneName ? `${base} (${parts.timeZoneName})` : base;
+}
+
 export function formatTime(value: string, timezone = deviceTimezone()) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: timezone,
-  }).format(new Date(value));
+  return formatPartsInTz(value, timezone, false);
 }
 
 export function formatTimeWithOffset(value: string, timezone = deviceTimezone()) {
-  return new Intl.DateTimeFormat("vi-VN", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: timezone,
-    timeZoneName: "shortOffset",
-  }).format(new Date(value));
+  return formatPartsInTz(value, timezone, true);
 }
 
 export function localToIso(value: string, timezone: string): string | null {

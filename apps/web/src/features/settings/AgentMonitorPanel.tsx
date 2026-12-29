@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { expensesApi } from '../../shared/api/expenses';
 import { isAbortError } from '../../shared/api/transport';
-import { Badge, Button, Skeleton } from '../../shared/components/ui';
+import { Badge, Button, CopyButton, Skeleton } from '../../shared/components/ui';
 import { useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatDateTimeVi } from '../../shared/lib/format';
@@ -189,12 +189,24 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
         </div>
       )}
 
-      {/* Block 1: Health & Circuit Breakers */}
+      {/* Block 1: Health, Active Beeknoee 2-Tier Models & Circuit Breakers */}
       {metrics && (
         <div className="space-y-4 p-4 sm:p-6 lg:p-8">
-          <div className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
-            <Cpu className="size-4 text-primary" aria-hidden="true" />
-            <span>{bi('1. Sức khỏe Engine & Circuit Breakers', '1. Engine Health & Circuit Breakers')}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[14px] font-semibold text-foreground">
+              <Cpu className="size-4 text-primary" aria-hidden="true" />
+              <span>{bi('1. Sức khỏe Engine, Model Beeknoee & Circuit Breakers', '1. Engine Health, Beeknoee Models & Circuit Breakers')}</span>
+            </div>
+            {metrics.activeModels && (
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                <Badge variant="outline">
+                  {metrics.activeModels.provider.toUpperCase()} R1: {metrics.activeModels.primary}
+                </Badge>
+                <Badge variant="secondary">
+                  R2 Repair: {metrics.activeModels.repair}
+                </Badge>
+              </div>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-border bg-background/60 p-3.5 text-xs">
@@ -246,6 +258,72 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                 {metrics.counters.fraudAlertsTriggered ?? 0} {bi('cảnh báo Fraud đã bắt', 'fraud alerts caught')}
               </div>
             </div>
+          </div>
+
+          {/* Grafana-style Token, Model Calls & Verify-and-Repair Observability Row */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-border bg-card p-3.5 text-xs">
+              <div className="text-muted-foreground">{bi('Token đã tiêu thụ', 'LLM Tokens Used')}</div>
+              <div className="mt-1 font-mono text-[18px] font-bold tabular-nums text-primary">
+                {(metrics.tokenUsage?.totalTokens ?? 0).toLocaleString()}
+              </div>
+              <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                In {(metrics.tokenUsage?.promptTokens ?? 0).toLocaleString()} · Out {(metrics.tokenUsage?.completionTokens ?? 0).toLocaleString()}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-3.5 text-xs">
+              <div className="text-muted-foreground">{bi('Verify-and-Repair Vòng 2', 'Round-2 Repairs')}</div>
+              <div className="mt-1 font-mono text-[18px] font-bold tabular-nums text-foreground">
+                {metrics.repairStats?.improved ?? 0} / {metrics.repairStats?.triggered ?? 0}
+              </div>
+              <div className="mt-0.5 text-[11px] text-muted-foreground">
+                {bi('cải thiện lỗi / lượt leo thang', 'improved / escalated')}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-3.5 text-xs">
+              <div className="text-muted-foreground">{bi('Quét sâu AI Vision', 'Force AI Vision Scans')}</div>
+              <div className="mt-1 font-mono text-[18px] font-bold tabular-nums text-foreground">
+                {metrics.repairStats?.forceVlmCalls ?? 0}
+              </div>
+              <div className="mt-0.5 text-[11px] text-muted-foreground">
+                {bi('bỏ qua cache & Smart-Skip', 'bypassed cache & skip')}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-3.5 text-xs">
+              <div className="text-muted-foreground">{bi('Phân bổ gọi Model', 'Model Call Breakdown')}</div>
+              <div className="mt-1 space-y-0.5 font-mono text-[11px]">
+                {Object.keys(metrics.modelCalls ?? {}).length === 0 ? (
+                  <span className="text-muted-foreground">{bi('Chưa có lượt gọi VLM', 'No VLM calls yet')}</span>
+                ) : (
+                  Object.entries(metrics.modelCalls ?? {}).map(([mName, cnt]) => (
+                    <div key={mName} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-foreground" title={mName}>{mName}</span>
+                      <span className="shrink-0 font-bold text-primary">{cnt}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Prometheus + Local Grafana Quick Launch */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/20 px-4 py-2.5 text-xs">
+            <div className="min-w-0 space-y-0.5">
+              <span className="font-semibold text-foreground">
+                {bi('Prometheus /metrics & Grafana Dashboard:', 'Prometheus /metrics & Grafana Dashboard:')}
+              </span>
+              <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                docker compose -f infra/monitoring/docker-compose.monitoring.yml up -d
+              </span>
+            </div>
+            <CopyButton
+              value="docker compose -f infra/monitoring/docker-compose.monitoring.yml up -d"
+              label={bi('Sao chép lệnh Grafana', 'Copy Grafana command')}
+              compact
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/20 px-4 py-3 text-xs">
@@ -421,6 +499,8 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                     <th className="px-3 py-2 font-medium">{bi('Tệp', 'File')}</th>
                     <th className="px-3 py-2 font-medium">{bi('Định dạng', 'Format')}</th>
                     <th className="px-3 py-2 font-medium">Provider</th>
+                    <th className="px-3 py-2 font-medium">Model</th>
+                    <th className="px-3 py-2 text-center font-medium">{bi('Vòng', 'Rds')}</th>
                     <th className="px-3 py-2 font-medium">{bi('Tối ưu', 'Opt')}</th>
                     <th className="px-3 py-2 text-right font-medium">{bi('Trường/BBox', 'Fields/BBox')}</th>
                     <th className="px-3 py-2 text-right font-medium">{bi('Độ trễ', 'Latency')}</th>
@@ -440,6 +520,12 @@ export function AgentMonitorPanel({ onNotice }: { onNotice: (text: string) => vo
                       </td>
                       <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
                         {tr.provider}
+                      </td>
+                      <td className="max-w-[140px] truncate px-3 py-1.5 font-mono text-[10.5px] text-muted-foreground" title={tr.model || '—'}>
+                        {tr.model || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-1.5 text-center font-mono text-[11px] tabular-nums">
+                        {tr.repairRounds ?? 0}
                       </td>
                       <td className="whitespace-nowrap px-3 py-1.5">
                         {tr.cacheHit ? (
