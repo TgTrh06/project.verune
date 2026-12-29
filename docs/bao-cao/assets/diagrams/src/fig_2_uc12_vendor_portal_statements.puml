@@ -1,0 +1,67 @@
+@startuml fig_2_uc12_vendor_portal_statements
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Biểu đồ tuần tự UC12: Cổng đối tác Nhà cung cấp — Nộp nhanh NĐ123 & Đối soát công nợ
+
+actor "Nhà cung cấp\n(Vendor)" as Vendor
+participant "Web UI\n(#vendor-submit &\nvendor-statements)" as Web
+participant "ExpensesController" as Ctrl
+participant "ExpensesService" as Svc
+participant "HttpExpenseAgentClient\n(Python AI)" as Agent
+database "PostgreSQL 17\n(expenses, expense_invoices,\nextraction_jobs)" as DB
+
+== Luồng A: Kiểm tra nhanh hóa đơn NĐ123 trước khi nộp ==
+Vendor -> Web : Kéo thả hóa đơn XML / PDF / PNG\nvào màn hình Nộp hóa đơn
+activate Web
+Web -> Ctrl : POST /api/v1/expenses/parse-draft (Multipart)
+activate Ctrl
+Ctrl -> Svc : parseDraftInvoice(actor, file)
+activate Svc
+Svc -> Svc : Kiểm tra magic-byte & kích thước ≤ 15 MB
+Svc -> Agent : POST /v1/expenses/extract
+activate Agent
+Agent --> Svc : 8 trường NĐ123 + BBox [0..1] + cảnh báo sơ bộ
+deactivate Agent
+Svc --> Ctrl : Kết quả tiền kiểm (không lưu DB)
+deactivate Svc
+Ctrl --> Web : 200 OK
+deactivate Ctrl
+Web --> Vendor : Hiển thị độ tin cậy 8 trường để tự sửa trước khi nộp
+deactivate Web
+
+== Luồng B: Nộp hóa đơn vào khoản chi được giao ==
+Vendor -> Web : Chọn khoản chi thuộc vendorId & xác nhận nộp
+activate Web
+Web -> Ctrl : POST /api/v1/expenses/:id/invoices (Multipart)
+activate Ctrl
+Ctrl -> Svc : uploadMultipartInvoice(actor, expenseId, file)
+activate Svc
+Svc -> DB : SELECT expenses WHERE id=:id AND vendor_id=:actor.vendorId
+DB --> Svc : ExpenseEntity (cô lập tuyệt đối theo vendorId)
+Svc -> DB : INSERT expense_invoices (v1→v2) + extraction_jobs (queued)
+Svc -> DB : INSERT notifications (INVOICE_UPLOADED → Admin/KT)
+Svc --> Ctrl : 202 Accepted (jobId)
+deactivate Svc
+Ctrl --> Web : 202 Accepted
+deactivate Ctrl
+Web --> Vendor : Hiển thị trạng thái đang xử lý OCR nền
+deactivate Web
+
+== Luồng C: Tra cứu đối soát & Xuất bảng kê CSV riêng ==
+Vendor -> Web : Mở Đối soát (#vendor-statements) & bấm Xuất CSV
+activate Web
+Web -> Ctrl : GET /api/v1/vendor/statements/export
+activate Ctrl
+Ctrl -> Svc : exportVendorStatementsCsv(actor)
+activate Svc
+Svc -> DB : SELECT expenses + invoices WHERE vendor_id=:actor.vendorId
+DB --> Svc : Dữ liệu đối soát của riêng NCC
+Svc --> Ctrl : Chuỗi CSV an toàn (escapeCsvCell chống Formula Injection)
+deactivate Svc
+Ctrl --> Web : 200 OK (text/csv)
+deactivate Ctrl
+Web --> Vendor : Tải tệp bảng kê đối soát công nợ
+deactivate Web
+@enduml

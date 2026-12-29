@@ -2,10 +2,35 @@
 
 > **Tên đề tài:** *Xây dựng nền tảng đối chiếu hóa đơn điện tử đầu vào và phát hiện gian lận thanh toán B2B tích hợp trí tuệ nhân tạo*
 > **Môi trường Demo Live:** https://pyneath.vercel.app · **OpenAPI 3.1:** https://api-production-f39495da.up.railway.app/api/docs
+> **Bộ slide đồng bộ (12 slide chuẩn mẫu EPU):** `docs/bao-cao/Slide-Bao-ve-DATN-Verune-EPU.pptx` & `docs/bao-cao/slide-verune-epu.html`
+
+---
+
+## PHẦN 0 — LỘ TRÌNH 12 SLIDE BẢO VỆ (`.pptx` & `.html` · 10 PHÚT)
+
+| Slide | Tiêu đề | Thời lượng | Điểm nhấn trình bày |
+| :--- | :--- | :---: | :--- |
+| **S01** | Trang bìa — `VERUNE` | 0:25 | Giới thiệu đề tài, SVTH (`22810310321`), GVHD & URL Live |
+| **S02** | Mục lục (4 chương chuẩn mẫu EPU) | 0:20 | Khung xanh `#061395` + 4 dải mục kem-đào đánh số |
+| **S03** | Ch.1 · 4 nút thắt AP B2B & giải pháp | 0:45 | Ánh xạ 1-1 pain point ↔ chỉ số đo Production |
+| **S04** | Ch.1 · Kiến trúc 4 tầng C4 | 0:45 | React 19 · NestJS 11 · PG17 `SKIP LOCKED` · Python FastAPI |
+| **S05** | Ch.2 · 14 Use Case & Vòng đời 9 trạng thái | 0:50 | 3 phân hệ (`UC01–UC14`), RBAC & kiểm soát SoD |
+| **S06** | Ch.2 · 3 Biểu đồ lớp & CSDL 4 lớp | 0:50 | 3 UML Class + 14 bảng Crow's Foot FK + 8 `JSONB` (`0001→0006`) |
+| **S07** | Ch.3 · AI lai 3 tầng & Scan Bezier 2 chiều | 1:00 | XML `lxml` → PDF `pdfplumber` → Tesseract `vie+eng` + Union BBox |
+| **S08** | Ch.3 · Smart-Skip VLM & Circuit Breaker `120s` | 0:45 | Cổng `≥ 0,85`, khóa regex `≥ 0,90`, failover đa nhà cung cấp |
+| **S09** | Ch.3 · Fraud Shield 5 luật & SHA-256 | 0:45 | Mod-11, Watchlist, trùng hóa đơn (`F1 = 1,00`) & `verify()` |
+| **S10** | Ch.3 & 4 · Benchmark 12 ca & CI/CD `main` | 0:55 | `98,96%` Field · `98,21%` BBox · `p95 = 1.705ms` · 4/4 Gates PASS |
+| **S11** | Live Demo 4 màn & Mã QR Mobile | 0:30 | Mời Hội đồng quét QR `pyneath.vercel.app/#demo` trên điện thoại |
+| **S12** | Kết luận, Hướng phát triển & Q&A | 0:30 | Tổng kết đóng góp, hướng GDT/ERP/VLM & cảm ơn Hội đồng |
 
 ---
 
 ## PHẦN 1 — KỊCH BẢN DEMO LIVE 4 MÀN (7–10 PHÚT)
+
+> **Nhãn điều hướng Sidebar tinh gọn mới nhất:**
+> - **Admin / Kế toán:** `Tổng quan` · `Hóa đơn` · `Rà soát` · `Fraud Shield` · `Báo cáo GTGT` · `Nhà cung cấp` · `Kiểm toán` · `Thành viên`
+> - **Nhà cung cấp (Đối tác):** `Tổng quan` · `Khoản chi` · `Nộp hóa đơn` · `Đối soát`
+> - **Dùng chung:** `Thông báo` · `Hướng dẫn` · `Cài đặt`
 
 ### Màn 1 — Phòng Lab Quét Tài Liệu Interactive Scan Viewer (`#demo` · ~2 phút)
 - **URL:** `https://pyneath.vercel.app/#demo`
@@ -22,14 +47,15 @@
   2. Đăng nhập **Admin** → mở **Tổng quan (`#overview`)**: nhấn mạnh góc nhìn **bên mua (Accounts Payable)**: tổng phải trả, thuế GTGT khấu trừ dự kiến, tiến độ giải ngân và công nợ theo từng NCC.
   3. Mở **`EXP-2026-1003` (PDF lệch `+550.000đ`)**: hover/focus ô input **Tổng tiền thanh toán** → dây nối Bezier **ghim cố định** khi kế toán đang sửa số; lưu sửa đổi sẽ lưu `override_history` và đối chiếu lại ngay.
   4. Mở **`EXP-2026-1001` (XML NĐ123)**: cho xem chế độ hiển thị chuẩn NĐ123 có thẻ chữ ký số XMLDSig `<DSCKS>`, hover dòng **Tổng thanh toán** vẫn nối dây Bezier mượt sang chứng từ XML!
-  5. Mở **Trung tâm Fraud Shield (`#fraud-center`)**: xem hồ sơ **`EXP-2026-1004`** bị gắn `MST_WATCHLIST_HIT` (CRITICAL) và `MISSING_DIGITAL_SIGNATURE` (HIGH).
+  5. Mở tab **Fraud Shield (`#fraud-center`)**: xem hồ sơ **`EXP-2026-1004`** bị gắn `MST_WATCHLIST_HIT` (CRITICAL) và `MISSING_DIGITAL_SIGNATURE` (HIGH).
+  6. *(Tùy chọn)* Chuyển sang tài khoản **Nhà cung cấp (`Đối tác`)** để minh họa các tab tinh gọn `Khoản chi`, `Nộp hóa đơn`, `Đối soát` cô lập dữ liệu theo `vendorId`.
 - **Phương án dự phòng:** Nếu mạng hội trường chập chờn khi tạo Sandbox, đăng nhập lại bằng tài khoản Sandbox đã tạo sẵn trước giờ bảo vệ.
 
 ### Màn 3 — Báo cáo Thuế TT80, Xuất Excel MISA & Kiểm chứng SHA-256 (`#reports`, `#audit` · ~2 phút)
 - **Thao tác:**
-  1. Mở **Báo cáo & Bảng kê GTGT (`#reports`)**: trình bày phân loại thuế khấu trừ TT80 (`Đủ điều kiện / Chờ duyệt / Không đủ điều kiện`), tuổi nợ **AP Aging** và dự báo dòng tiền.
+  1. Mở tab **Báo cáo GTGT (`#reports`)**: trình bày phân loại thuế khấu trừ TT80 (`Đủ điều kiện / Chờ duyệt / Không đủ điều kiện`), tuổi nợ **AP Aging** và dự báo dòng tiền.
   2. Bấm **Xuất Excel (`.xlsx`)** → mở nhanh tệp 3 sheet được sinh **Pure-Node OOXML (0 CVE)**.
-  3. Mở **Nhật ký kiểm toán (`#audit`)** → bấm **Xác minh toàn vẹn chuỗi băm SHA-256** → hiện kết quả hợp lệ kèm mã `headHash`.
+  3. Mở tab **Kiểm toán (`#audit`)** → bấm **Xác minh toàn vẹn chuỗi băm SHA-256** → hiện kết quả hợp lệ kèm mã `headHash`.
 
 ### Màn 4 — Giám sát AI Monitor Chỉ đọc & Chạy Benchmark 12 ca trực tiếp (`#settings/monitor` · ~2 phút)
 - **Thao tác:**
@@ -40,7 +66,7 @@
 
 ---
 
-## PHẦN 2 — BỘ 20 CÂU HỎI PHẢN BIỆN HỘI ĐỒNG & ĐÁP ÁN CHUẨN
+## PHẦN 2 — BỘ 25 CÂU HỎI PHẢN BIỆN HỘI ĐỒNG & ĐÁP ÁN CHUẨN
 
 ### A. Nhóm AI, OCR & Benchmark
 1. **Tại sao không gửi thẳng toàn bộ hóa đơn cho GPT-4o / Vision-LLM thay vì xây pipeline lai phức tạp?**
@@ -84,6 +110,18 @@
 18. **Chống tấn công bảo mật phổ biến (XXE, CSRF, XSS, Enumeration) như thế nào?**
     - XML parser tắt `resolve_entities`, `no_network=True`, chặn `<!DOCTYPE>/<!ENTITY>`; API dùng **HttpOnly cookie + CSRF token + origin check**; quy trình quên mật khẩu OTP 6 số trả thông báo đồng nhất (anti-enumeration) và khóa sau 5 lần sai; **0 lỗ hổng high/critical** trong `pnpm audit:security`.
 19. **Hiệu năng giao diện Frontend được tối ưu ra sao để không giật lag?**
-    - Gói khởi đầu `#login` chỉ **`59,72 kB` gzip** (`pdfjs-dist` tải động), cố định singleton i18n tránh render loop, **SWR View Cache (`25s`)**, hủy request cũ bằng `AbortController`, toàn bộ animation/scan sweep dùng `transform`/`opacity` GPU (`prefers-reduced-motion`-safe) và dây nối Bezier cập nhật qua `requestAnimationFrame`.
+    - Gói khởi đầu `#login` chỉ **`60,21 kB` gzip** (`pdfjs-dist` tải động), cố định singleton i18n tránh render loop, **SWR View Cache (`25s`)**, hủy request cũ bằng `AbortController`, toàn bộ animation/scan sweep dùng `transform`/`opacity` GPU (`prefers-reduced-motion`-safe) và dây nối Bezier cập nhật qua `requestAnimationFrame`.
 20. **Hướng phát triển thực tiễn tiếp theo sau đồ án là gì?**
     - Tích hợp **đối chiếu 3 chiều PO – GRN – Hóa đơn** với hệ thống ERP (SAP/Odoo/MISA AMIS qua webhook), xác thực **chữ ký số mật mã đầy đủ (OCSP/CRL chứng thư CA Việt Nam)** thay vì kiểm tra cấu trúc thẻ `<DSCKS>`, và mở rộng tập dữ liệu Benchmark hóa đơn scan thực tế từ nhiều nhà phát hành (VNPT, Viettel, BKAV, MISA) để fine-tune mô hình OCR tiếng Việt.
+
+### D. Nhóm Phân tích thiết kế (14 UC, 3 Biểu đồ lớp, 4 lớp Schema) & Responsive Mobile
+21. **Tại sao mở rộng từ 9 lên 14 Use Case phân 3 phân hệ (`UC01–UC14`)?**
+    - Để phản ánh **đầy đủ 100% tính năng đang chạy thật** trên hệ thống thay vì bỏ sót các luồng quản trị & cộng tác quan trọng: Quản trị thành viên/RBAC & chính sách SoD (`UC10`), Nhà cung cấp & MST Watchlist (`UC11`), Cổng đối tác NCC nộp nhanh/đối soát (`UC12`), Trao đổi giải trình & thông báo SSE/Email (`UC13`), và Sandbox Demo 1 chạm / Lab OCR (`UC14`). Tách thành 3 sơ đồ phân hệ giúp mỗi biểu đồ thoáng, không chồng chéo đường liên kết.
+22. **Kiến trúc Ports & Adapters thể hiện thế nào qua 3 Biểu đồ lớp UML 2.5?**
+    - Mỗi phân hệ tách rõ tầng **Domain/Entity** (VD: Aggregate Root `Expense`, `AuditEvent` bất biến), **Application Service** (`IdentityService`, `PreferencesService`, `ExpensesService`, `DemoService`), **Domain Utilities thuần** (`AuditHashChain`, `MstValidator`, `XlsxExporter`) và **Ports/Interfaces** (`MailerPort`, `DocumentStoragePort`, `NotificationEventsPort`, `ExpenseAgentPort`), cùng phân hệ riêng cho **Python AI Agent**. Ranh giới phụ thuộc được kiểm tra tự động qua `check-boundaries.cjs` (`131` tệp Web + `69` tệp API, `0` cycle).
+23. **Tại sao chọn mô hình lai 14 bảng quan hệ + 8 cột `JSONB` thay vì chuẩn hóa toàn phần (3NF) thành 25+ bảng?**
+    - Các thực thể nghiệp vụ cốt lõi cần ràng buộc toàn vẹn chặt (`organizations`, `users`, `vendors`, `expenses`, `expense_invoices`, `extraction_jobs`, `audit_events`) được chuẩn hóa quan hệ 100% kèm khóa ngoại `RESTRICT/CASCADE/SET NULL`. Ngược lại, dữ liệu bán cấu trúc đi liền snapshot chứng từ như `bounding_boxes[]`, `line_items[]`, `override_history[]`, `fraud_findings[]`, `signature_details` và `approval_policy` lưu `JSONB` (xác thực chặt bởi Zod v4) giúp **loại bỏ hàng loạt phép JOIN tốn chi phí** khi mở Scan Viewer và bảo toàn snapshot bất biến tại thời điểm đối chiếu.
+24. **Chuỗi Drizzle Migration `0001 → 0006` đảm bảo an toàn dữ liệu và idempotency trên Production ra sao?**
+    - Toàn bộ migration đều viết theo nguyên tắc **idempotent** (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `DROP CONSTRAINT IF EXISTS` trước khi tạo lại CHECK constraint). Từ bản `0001` (nền tảng) → `0002` (sửa `currency`/`due_date`/cascade) → `0003` (tinh gọn Single-Enterprise, dọn 10 bảng cũ) → `0004` (`password_reset_codes`) → `0005` (`expense_comments`, `organization_counters`, `SKIP LOCKED`, `approval_policy`, index kép) → `0006` (`bounding_boxes jsonb DEFAULT '[]'`), hệ thống nâng cấp mượt mà mà không gây downtime hay mất dữ liệu.
+25. **Giải pháp tối ưu Mobile (`360–430px`) & Tablet (`768px`) cho buổi bảo vệ QR trực tiếp của Hội đồng gồm những gì?**
+    - Áp dụng đồng bộ 4 kỹ thuật: (1) `viewport-fit=cover` + `overflow-x: clip` + `text-base sm:text-sm` chống iOS Safari tự zoom input, (2) **Mobile Bottom Nav** phân vai trò có badge (Admin `5`, Kế toán `5`, NCC `4`) và Topbar gọn, (3) **Bảng dữ liệu Hybrid** (thẻ xếp dọc `md:hidden` cho danh sách nghiệp vụ, cột neo trái sticky + gợi ý vuốt ngang cho bảng kế toán TT80/Audit), (4) **`DocumentScanViewer` cảm ứng** (PDF Auto-Fit qua `ResizeObserver`, vùng chạm BBox `-inset-2`, Sticky Mobile Action Bar phía trên Bottom Nav). Đã kiểm định tự động **24/24 ca Headless Chrome** & **6/6 kiểm tra live Production** (`scrollWidth === innerWidth`, `0` lỗi runtime).

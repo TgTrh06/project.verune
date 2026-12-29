@@ -1,0 +1,52 @@
+@startuml fig_2_uc14_sandbox_demo_lab
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Biểu đồ tuần tự UC14: Khởi tạo Sandbox Demo 1 chạm & Phòng Lab OCR ẩn danh (#demo)
+
+actor "Khách / Hội đồng\n(Guest trên Mobile/PC)" as Guest
+participant "Web UI\n(#demo)" as Web
+participant "DemoController\n(/api/v1/demo/*)" as Ctrl
+participant "DemoService" as Svc
+participant "HttpExpenseAgentClient\n(Python AI)" as Agent
+database "PostgreSQL 17\n(organizations, users,\nvendors, mst_watchlist, expenses)" as DB
+
+== Luồng A: Chạy thử Lab OCR & Fraud Shield ẩn danh (không lưu DB) ==
+Guest -> Web : Chọn 1 trong 4 mẫu NĐ123 hoặc tải hóa đơn thật
+activate Web
+Web -> Ctrl : POST /api/v1/demo/samples/:id/extract\nhoặc POST /api/v1/demo/extract (Multipart)
+activate Ctrl
+Ctrl -> Svc : runStatelessDemoExtraction(fileOrSampleId)
+activate Svc
+Svc -> Agent : POST /v1/expenses/extract (in-memory)
+activate Agent
+Agent --> Svc : 8 trường NĐ123 + BBox [0..1] + Fraud Flags + Latency
+deactivate Agent
+Svc --> Ctrl : DemoExtractionResponse (zero DB write)
+deactivate Svc
+Ctrl --> Web : 200 OK
+deactivate Ctrl
+Web --> Guest : Tia quét Vero Aqua 1,2s + Scan Viewer Bezier 2 chiều
+deactivate Web
+
+== Luồng B: Tạo tài khoản Sandbox Demo cô lập 1 chạm ==
+Guest -> Web : Bấm "Tạo tài khoản Demo 1 chạm"
+activate Web
+Web -> Ctrl : POST /api/v1/demo/provision (rate-limited)
+activate Ctrl
+Ctrl -> Svc : provisionIsolatedDemoSandbox()
+activate Svc
+Svc -> DB : BEGIN TRANSACTION
+Svc -> DB : INSERT organizations ("Verune Demo Corp #XXXX")
+Svc -> DB : INSERT 3 users (Admin, Kế toán, NCC — mật khẩu ngẫu nhiên)
+Svc -> DB : INSERT vendors + mst_watchlist rủi ro mẫu
+Svc -> DB : INSERT 6 expenses (EXP-2026-1001..1006:\nXML hợp lệ, PDF lệch +550k, MST rủi ro, quá hạn, chờ duyệt)
+Svc -> DB : COMMIT
+Svc --> Ctrl : Thông tin 3 tài khoản cô lập (TTL tự dọn)
+deactivate Svc
+Ctrl --> Web : 201 Created
+deactivate Ctrl
+Web --> Guest : Hiển thị thẻ đăng nhập 1 chạm theo vai trò
+deactivate Web
+@enduml

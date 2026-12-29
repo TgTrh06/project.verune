@@ -2,222 +2,297 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Hình 2.15 - ERD Nhóm 2 (9 bảng Nghiệp vụ AP, Hóa đơn, Hàng đợi &amp; Kiểm toán)</title>
+<title>Hình 2.15 - ERD Nhóm 2 (9 bảng AP nối đầy đủ khóa ngoại Crow's Foot)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1420px; }
-  .canvas { width: 1420px; padding: 24px 28px 20px; background: #FFFFFF; }
-  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 10px; margin-bottom: 14px; }
-  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
-  .title { font-size: 20.5px; font-weight: 800; color: #0F2B5B; }
-  .subtitle { font-size: 11.8px; color: #475569; margin-top: 2px; }
-  .badge-top { font-size: 10.5px; font-weight: 700; color: #B45309; background: #FFFBEB; border: 1.5px solid #D97706; border-radius: 999px; padding: 4px 12px; }
+  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1460px; }
+  .canvas { width: 1460px; padding: 22px 24px 18px; background: #FFFFFF; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 9px; margin-bottom: 12px; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 2px; }
+  .title { font-size: 20px; font-weight: 800; color: #0F2B5B; }
+  .subtitle { font-size: 11.4px; color: #475569; margin-top: 2px; }
+  .badge-top { font-size: 10.4px; font-weight: 700; color: #B45309; background: #FFFBEB; border: 1.5px solid #D97706; border-radius: 999px; padding: 4px 12px; }
 
-  .grid-wrap { display: grid; grid-template-columns: 318px 1fr 330px; gap: 18px; align-items: start; }
-  .col-stack { display: flex; flex-direction: column; gap: 14px; }
-  .tbl { border: 1.7px solid #0F2B5B; border-radius: 8px; background: #FFF; overflow: hidden; box-shadow: 0 2px 5px rgba(15,43,91,0.05); }
+  .stage { position: relative; width: 1412px; height: 878px; }
+  svg.rel { position: absolute; inset: 0; width: 1412px; height: 878px; pointer-events: none; z-index: 1; }
+
+  .tbl { position: absolute; z-index: 2; border: 1.7px solid #0F2B5B; border-radius: 8px; background: #FFFFFF; overflow: hidden; box-shadow: 0 2px 5px rgba(15,43,91,0.06); }
+  .tbl-ref { border-style: dashed; border-color: #64748B; opacity: .95; }
   .tbl-teal { border-color: #0E7490; }
   .tbl-amber { border-color: #D97706; }
   .tbl-emerald { border-color: #047857; }
-  .tbl-head { background: #0F2B5B; color: #FFF; padding: 6px 9px; font-family: Consolas, monospace; font-size: 11.6px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .tbl-head { background: #0F2B5B; color: #FFF; padding: 5.5px 9px; font-family: Consolas, monospace; font-size: 11.4px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .tbl-ref .tbl-head { background: #475569; }
   .tbl-teal .tbl-head { background: #0E7490; }
   .tbl-amber .tbl-head { background: #D97706; }
   .tbl-emerald .tbl-head { background: #047857; }
-  .tbl-head span.sub { font-family: "Segoe UI", Arial, sans-serif; font-size: 9px; font-weight: 600; opacity: .92; }
-  .c-list { padding: 3px 0; }
-  .c { display: grid; grid-template-columns: 30px 1fr 84px; gap: 5px; padding: 2.6px 8px; font-size: 9.7px; border-bottom: 1px solid #F1F5F9; align-items: center; }
+  .tbl-head span.sub { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.8px; font-weight: 600; opacity: .92; }
+  .c { display: grid; grid-template-columns: 30px 1fr 82px; gap: 4px; padding: 2.3px 7.5px; font-size: 9.4px; border-bottom: 1px solid #F1F5F9; align-items: center; }
   .c:last-child { border-bottom: none; }
   .c-hi { background: #FEF3C7; border-left: 3px solid #D97706; }
-  .k { font-family: Consolas, monospace; font-size: 8.2px; font-weight: 800; text-align: center; border-radius: 3px; padding: 1px 2px; }
+  .k { font-family: Consolas, monospace; font-size: 8px; font-weight: 800; text-align: center; border-radius: 3px; padding: 1px 2px; }
   .pk { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
   .fk { background: #E0F2FE; color: #075985; border: 1px solid #38BDF8; }
   .uk { background: #ECFDF5; color: #065F46; border: 1px solid #10B981; }
   .n { font-family: Consolas, monospace; font-weight: 600; color: #0F172A; }
-  .t { font-family: Consolas, monospace; font-size: 8.9px; color: #475569; text-align: right; }
-  .idx-foot { background: #F8FAFC; border-top: 1px solid #CBD5E1; padding: 4px 8px; font-size: 8.8px; color: #475569; font-family: Consolas, monospace; line-height: 1.3; }
+  .t { font-family: Consolas, monospace; font-size: 8.5px; color: #475569; text-align: right; }
+  .idx-foot { background: #F8FAFC; border-top: 1px solid #CBD5E1; padding: 3.5px 7.5px; font-size: 8.4px; color: #475569; font-family: Consolas, monospace; line-height: 1.28; }
 
-  .rel-bar { margin-top: 13px; border: 1.4px solid #CBD5E1; background: #F8FAFC; border-radius: 8px; padding: 8px 13px; font-size: 10.2px; color: #334155; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; line-height: 1.42; }
-  .rel-bar strong { color: #0F2B5B; font-family: Consolas, monospace; font-size: 9.7px; }
-  .footer { margin-top: 10px; padding-top: 7px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10.3px; color: #64748B; }
+  .rlbl { font: 700 9.1px Consolas, monospace; fill: #0F2B5B; }
+  .rlbl-bg { fill: #FFFFFF; fill-opacity: .92; }
+  .legend { margin-top: 10px; border-top: 1px solid #CBD5E1; padding-top: 7px; display: flex; flex-wrap: wrap; gap: 18px; font-size: 9.9px; color: #334155; }
+  .legend b { color: #0F2B5B; }
 </style>
 </head>
 <body>
 <div class="canvas">
   <div class="header">
     <div>
-      <div class="kicker">Chương 2 · Phân nhóm ERD 2/2 (apps/api/src/modules/expenses/infrastructure/expenses.schema.ts)</div>
-      <div class="title">Lược đồ ERD Chi tiết — Nhóm 2: Nghiệp vụ AP, Hóa đơn, Hàng đợi &amp; Kiểm toán (9 Bảng)</div>
-      <div class="subtitle">Nổi bật cột <strong>bounding_boxes jsonb</strong> bổ sung ở Migration 0006 phục vụ Interactive Scan Viewer 2 chiều Bezier</div>
+      <div class="kicker">Chương 2 · Phân nhóm ERD 2/2 (expenses.schema.ts) · Đã nâng cấp đường nối FK Crow's Foot</div>
+      <div class="title">Lược đồ ERD Vật lý — Nhóm 2: Nghiệp vụ AP, Hóa đơn, Hàng đợi &amp; Kiểm toán (9 Bảng)</div>
+      <div class="subtitle">Toàn bộ đường nối Crow's Foot (||, |o, o{) trực tiếp giữa khóa chính (PK) và khóa ngoại (FK), kèm 2 bảng neo Nhóm 1 (organizations, users)</div>
     </div>
-    <div class="badge-top">Migration 0001 → 0006 • Highlight 0006</div>
+    <div class="badge-top">Migration 0001 → 0006 • Full FK Lines</div>
   </div>
 
-  <div class="grid-wrap">
-    <!-- Left Column -->
-    <div class="col-stack">
-      <div class="tbl">
-        <div class="tbl-head"><span>vendors</span><span class="sub">Nhà cung cấp</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span></span><span class="n">code / name</span><span class="t">text NOT NULL</span></div>
-          <div class="c"><span class="k uk">UK</span><span class="n">tax_code</span><span class="t">text (org)</span></div>
-          <div class="c"><span></span><span class="n">email / status</span><span class="t">text</span></div>
-          <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
-        </div>
-        <div class="idx-foot">UNIQUE(organization_id, tax_code)</div>
-      </div>
+  <div class="stage">
+    <svg class="rel" viewBox="0 0 1412 878" xmlns="http://www.w3.org/2000/svg">
+      <!-- External anchor organizations (left top) -> vendors, mst_watchlist, organization_counters -->
+      <path d="M140,74 L140,122" fill="none" stroke="#64748B" stroke-width="1.6" stroke-dasharray="4,3"/>
+      <line x1="133" y1="84" x2="147" y2="84" stroke="#64748B" stroke-width="1.6"/>
+      <path d="M140,110 L133,122 M140,110 L147,122" fill="none" stroke="#64748B" stroke-width="1.6"/>
 
-      <div class="tbl tbl-amber">
-        <div class="tbl-head"><span>mst_watchlist</span><span class="sub">Rủi ro MST</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k uk">UK</span><span class="n">tax_code</span><span class="t">text (org)</span></div>
-          <div class="c"><span></span><span class="n">company_name</span><span class="t">text</span></div>
-          <div class="c"><span></span><span class="n">risk_level / reason</span><span class="t">text</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">created_by</span><span class="t">uuid → users</span></div>
-          <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
-        </div>
-        <div class="idx-foot">UNIQUE(organization_id, tax_code)</div>
-      </div>
+      <!-- vendors (1) -> expenses (0..N) RESTRICT -->
+      <path d="M294,168 L368,168" fill="none" stroke="#DC2626" stroke-width="2.1"/>
+      <line x1="304" y1="161" x2="304" y2="175" stroke="#DC2626" stroke-width="2"/>
+      <line x1="310" y1="161" x2="310" y2="175" stroke="#DC2626" stroke-width="2"/>
+      <path d="M354,168 L368,161 M354,168 L368,175" fill="none" stroke="#DC2626" stroke-width="2"/>
+      <circle cx="348" cy="168" r="4" fill="#FFF" stroke="#DC2626" stroke-width="1.8"/>
+      <rect x="307" y="144" width="52" height="14" rx="3" class="rlbl-bg"/>
+      <text x="333" y="154" text-anchor="middle" class="rlbl" fill="#B91C1C">RESTRICT</text>
 
-      <div class="tbl">
-        <div class="tbl-head"><span>organization_counters</span><span class="sub">Cấp mã atomic</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PF</span><span class="n">organization_id</span><span class="t">uuid PK/FK</span></div>
-          <div class="c"><span class="k pk">PK</span><span class="n">scope</span><span class="t">text PK</span></div>
-          <div class="c"><span></span><span class="n">next_value</span><span class="t">integer (1)</span></div>
-        </div>
-        <div class="idx-foot">PK(organization_id, scope) → EXP-2026-xxxx</div>
-      </div>
+      <!-- expenses (1) -> expense_invoices (0..N) CASCADE -->
+      <path d="M708,184 L758,184" fill="none" stroke="#0F2B5B" stroke-width="2.1"/>
+      <line x1="718" y1="177" x2="718" y2="191" stroke="#0F2B5B" stroke-width="2"/>
+      <line x1="724" y1="177" x2="724" y2="191" stroke="#0F2B5B" stroke-width="2"/>
+      <path d="M744,184 L758,177 M744,184 L758,191" fill="none" stroke="#0F2B5B" stroke-width="2"/>
+      <circle cx="739" cy="184" r="4" fill="#FFF" stroke="#0F2B5B" stroke-width="1.8"/>
+      <rect x="708" y="160" width="50" height="14" rx="3" class="rlbl-bg"/>
+      <text x="733" y="170" text-anchor="middle" class="rlbl">CASCADE</text>
 
-      <div class="tbl tbl-teal">
-        <div class="tbl-head"><span>expense_comments</span><span class="sub">Giải trình</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">expense_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">author_id</span><span class="t">uuid → users</span></div>
-          <div class="c"><span></span><span class="n">author_name / role</span><span class="t">text</span></div>
-          <div class="c"><span></span><span class="n">body / created_at</span><span class="t">text / ts</span></div>
-        </div>
-        <div class="idx-foot">IDX(expense_id, created_at)</div>
-      </div>
+      <!-- expenses.active_invoice_id -> expense_invoices.id (dashed ref) -->
+      <path d="M708,298 L734,298 L734,208 L758,208" fill="none" stroke="#0E7490" stroke-width="1.7" stroke-dasharray="5,3"/>
+      <circle cx="722" cy="298" r="3.6" fill="#FFF" stroke="#0E7480" stroke-width="1.7"/>
+      <text x="735" y="256" transform="rotate(-90 735 256)" text-anchor="middle" class="rlbl" fill="#0E7490" style="font-size:8px">active_inv</text>
+
+      <!-- expense_invoices (1) -> extraction_jobs (0..N) CASCADE -->
+      <path d="M1088,162 L1132,162" fill="none" stroke="#D97706" stroke-width="2.1"/>
+      <line x1="1098" y1="155" x2="1098" y2="169" stroke="#D97706" stroke-width="2"/>
+      <line x1="1104" y1="155" x2="1104" y2="169" stroke="#D97706" stroke-width="2"/>
+      <path d="M1118,162 L1132,155 M1118,162 L1132,169" fill="none" stroke="#D97706" stroke-width="2"/>
+      <circle cx="1113" cy="162" r="4" fill="#FFF" stroke="#D97706" stroke-width="1.8"/>
+      <rect x="1084" y="138" width="52" height="14" rx="3" class="rlbl-bg"/>
+      <text x="1110" y="148" text-anchor="middle" class="rlbl" fill="#B45309">1 : 0..N</text>
+
+      <!-- expenses (1) -> extraction_jobs (0..N) (routed cleanly above top) -->
+      <path d="M538,88 L538,24 L1264,24 L1264,102" fill="none" stroke="#D97706" stroke-width="1.4" stroke-dasharray="5,3"/>
+      <path d="M1264,90 L1257,102 M1264,90 L1271,102" fill="none" stroke="#D97706" stroke-width="1.5"/>
+      <text x="900" y="18" text-anchor="middle" class="rlbl" fill="#B45309">expense_id FK (CASCADE)</text>
+
+      <!-- expenses (1) -> expense_comments (0..N) -->
+      <path d="M538,480 L538,546" fill="none" stroke="#0E7490" stroke-width="2.1"/>
+      <line x1="531" y1="490" x2="545" y2="490" stroke="#0E7490" stroke-width="2"/>
+      <line x1="531" y1="496" x2="545" y2="496" stroke="#0E7490" stroke-width="2"/>
+      <path d="M538,532 L531,546 M538,532 L545,546" fill="none" stroke="#0E7490" stroke-width="2"/>
+      <circle cx="538" cy="527" r="4" fill="#FFF" stroke="#0E7490" stroke-width="1.8"/>
+      <rect x="550" y="506" width="66" height="14" rx="3" class="rlbl-bg"/>
+      <text x="583" y="516" text-anchor="middle" class="rlbl" fill="#0E7490">1 : 0..N</text>
+
+      <!-- users anchor -> mst_watchlist.created_by, expenses(created/proposed/decided), notifications, audit_events -->
+      <path d="M560,74 L560,52 L190,52" fill="none" stroke="#64748B" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <!-- users -> expenses (created_by / proposed_by / decided_by) -->
+      <path d="M624,74 L624,88" fill="none" stroke="#64748B" stroke-width="1.6" stroke-dasharray="4,3"/>
+      <!-- users -> notifications -->
+      <path d="M680,74 L680,62 L738,62 L738,568 L758,568" fill="none" stroke="#047857" stroke-width="1.5" stroke-dasharray="5,3"/>
+      <path d="M744,568 L758,561 M744,568 L758,575" fill="none" stroke="#047857" stroke-width="1.6"/>
+      <text x="733" y="458" transform="rotate(-90 733 458)" text-anchor="middle" class="rlbl" fill="#047857" style="font-size:8.2px">recipient_user_id</text>
+
+      <!-- users -> audit_events (SET NULL) -->
+      <path d="M1264,74 L1264,82 L1394,82 L1394,548 L1264,548 L1264,568" fill="none" stroke="#047857" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <circle cx="1264" cy="558" r="3.6" fill="#FFF" stroke="#047857" stroke-width="1.6"/>
+      <text x="1340" y="542" text-anchor="middle" class="rlbl" fill="#047857" style="font-size:8px">SET NULL</text>
+
+      <!-- mst_watchlist <- organizations -->
+      <path d="M14,48 L6,48 L6,356 L14,356" fill="none" stroke="#64748B" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <path d="M6,356 L6,608 L14,608" fill="none" stroke="#64748B" stroke-width="1.4" stroke-dasharray="4,3"/>
+
+      <!-- notifications -> org anchor annotation bottom -->
+      <!-- expense_invoices -> organizations (left ref line implicit) -->
+      <path d="M368,754 L468,754" fill="none" stroke="none"/>
+    </svg>
+
+    <!-- ANCHOR REF TABLES (TOP) -->
+    <div class="tbl tbl-ref" style="left:14px;top:24px;width:280px;">
+      <div class="tbl-head"><span>organizations</span><span class="sub">Neo Nhóm 1</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
     </div>
 
-    <!-- Center Column: Core Expenses & Invoices -->
-    <div class="col-stack">
-      <div class="tbl">
-        <div class="tbl-head"><span>expenses</span><span class="sub">Hồ sơ chi phí đầu vào (9 trạng thái)</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">vendor_id</span><span class="t">uuid restrict</span></div>
-          <div class="c"><span class="k uk">UK</span><span class="n">code</span><span class="t">text (org)</span></div>
-          <div class="c"><span></span><span class="n">title / description / currency</span><span class="t">text ('VND')</span></div>
-          <div class="c"><span></span><span class="n">expected_subtotal_vnd</span><span class="t">bigint</span></div>
-          <div class="c"><span></span><span class="n">expected_vat_vnd</span><span class="t">bigint (0)</span></div>
-          <div class="c"><span></span><span class="n">expected_total_vnd</span><span class="t">bigint</span></div>
-          <div class="c"><span></span><span class="n">vat_rate_pct / due_date</span><span class="t">int / text</span></div>
-          <div class="c"><span></span><span class="n">status</span><span class="t">text ('assigned')</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">active_invoice_id</span><span class="t">uuid NULL</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">created_by / proposed_by</span><span class="t">uuid → users</span></div>
-          <div class="c"><span></span><span class="n">proposed_at / proposal_note</span><span class="t">ts / text</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">decided_by / decision_reason</span><span class="t">uuid / text</span></div>
-          <div class="c"><span></span><span class="n">decided_at / reopened_* / cancelled_*</span><span class="t">ts / text</span></div>
-        </div>
-        <div class="idx-foot">IDX: (org_id, status) • (org_id, vendor_id) • (org_id, status, due_date)</div>
-      </div>
-
-      <div class="tbl tbl-teal">
-        <div class="tbl-head"><span>expense_invoices</span><span class="sub">Hóa đơn v1→v2 &amp; Kết quả AI/OCR</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id / expense_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k uk">UK</span><span class="n">version / is_active</span><span class="t">int / bool</span></div>
-          <div class="c"><span></span><span class="n">filename / mime_type / byte_size</span><span class="t">text / int</span></div>
-          <div class="c"><span></span><span class="n">sha256 / storage_key / backend</span><span class="t">text</span></div>
-          <div class="c"><span></span><span class="n">extracted_fields / edited_fields</span><span class="t">jsonb</span></div>
-          <div class="c"><span></span><span class="n">template_code / tax_authority_code</span><span class="t">text NULL</span></div>
-          <div class="c"><span></span><span class="n">seller_bank_account / bank_name</span><span class="t">text NULL</span></div>
-          <div class="c"><span></span><span class="n">has_digital_signature / sig_valid</span><span class="t">bool NULL</span></div>
-          <div class="c"><span></span><span class="n">signature_details / line_items</span><span class="t">jsonb</span></div>
-          <div class="c c-hi"><span class="k" style="background:#D97706;color:#FFF;">0006</span><span class="n">bounding_boxes</span><span class="t">jsonb ([])</span></div>
-          <div class="c"><span></span><span class="n">field_confidences / override_history</span><span class="t">jsonb</span></div>
-          <div class="c"><span></span><span class="n">match_status / mismatch_reasons</span><span class="t">text / jsonb</span></div>
-          <div class="c"><span></span><span class="n">fraud_findings / extraction_provider</span><span class="t">jsonb / text</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">submitted_by / created_at / updated_at</span><span class="t">uuid / ts</span></div>
-        </div>
-        <div class="idx-foot">UNIQUE(expense_id, version) • IDX(expense_id) • IDX(organization_id, sha256)</div>
-      </div>
+    <div class="tbl tbl-ref" style="left:500px;top:24px;width:236px;">
+      <div class="tbl-head"><span>users</span><span class="sub">Neo Nhóm 1</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
     </div>
 
-    <!-- Right Column -->
-    <div class="col-stack">
-      <div class="tbl tbl-amber">
-        <div class="tbl-head"><span>extraction_jobs</span><span class="sub">Hàng đợi SKIP LOCKED</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">expense_id</span><span class="t">uuid cascade</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">invoice_id</span><span class="t">uuid cascade</span></div>
-          <div class="c"><span></span><span class="n">queue_job_id / status</span><span class="t">text ('queued')</span></div>
-          <div class="c"><span></span><span class="n">attempts / max_attempts</span><span class="t">int (0 / 3)</span></div>
-          <div class="c"><span></span><span class="n">last_error</span><span class="t">text NULL</span></div>
-          <div class="c"><span></span><span class="n">locked_until / locked_by</span><span class="t">ts / text</span></div>
-          <div class="c"><span></span><span class="n">started_at / finished_at</span><span class="t">timestamptz</span></div>
-          <div class="c"><span></span><span class="n">created_at / updated_at</span><span class="t">timestamptz</span></div>
-        </div>
-        <div class="idx-foot">IDX: (invoice_id) • (status) • (status, locked_until)</div>
-      </div>
+    <!-- LEFT COLUMN -->
+    <div class="tbl" style="left:14px;top:122px;width:280px;">
+      <div class="tbl-head"><span>vendors</span><span class="sub">Nhà cung cấp</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span></span><span class="n">code / name</span><span class="t">text NN</span></div>
+      <div class="c"><span class="k uk">UK</span><span class="n">tax_code</span><span class="t">text (org)</span></div>
+      <div class="c"><span></span><span class="n">email / status</span><span class="t">text NN</span></div>
+      <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">UQ(organization_id, tax_code)</div>
+    </div>
 
-      <div class="tbl tbl-teal">
-        <div class="tbl-head"><span>notifications</span><span class="sub">SSE &amp; Email</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">recipient_user_id</span><span class="t">uuid → users</span></div>
-          <div class="c"><span></span><span class="n">type / title / body</span><span class="t">text NOT NULL</span></div>
-          <div class="c"><span></span><span class="n">link_path / metadata</span><span class="t">text / jsonb</span></div>
-          <div class="c"><span></span><span class="n">read_at</span><span class="t">timestamptz NULL</span></div>
-          <div class="c"><span></span><span class="n">email_status / email_error</span><span class="t">text ('pending')</span></div>
-          <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
-        </div>
-        <div class="idx-foot">IDX: (recipient_user_id, created_at/read_at)</div>
-      </div>
+    <div class="tbl tbl-amber" style="left:14px;top:316px;width:280px;">
+      <div class="tbl-head"><span>mst_watchlist</span><span class="sub">Rủi ro MST</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span class="k uk">UK</span><span class="n">tax_code</span><span class="t">text (org)</span></div>
+      <div class="c"><span></span><span class="n">company_name</span><span class="t">text</span></div>
+      <div class="c"><span></span><span class="n">risk_level</span><span class="t">3 CHECK</span></div>
+      <div class="c"><span></span><span class="n">reason</span><span class="t">text NN</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">created_by</span><span class="t">uuid? → users</span></div>
+      <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">UQ(org, tax_code) · 0005 CHECK</div>
+    </div>
 
-      <div class="tbl tbl-emerald">
-        <div class="tbl-head"><span>audit_events</span><span class="sub">Chuỗi băm SHA-256</span></div>
-        <div class="c-list">
-          <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid</span></div>
-          <div class="c"><span class="k uk">UK</span><span class="n">seq</span><span class="t">integer (org)</span></div>
-          <div class="c"><span class="k fk">FK</span><span class="n">actor_id / actor_role</span><span class="t">uuid / text</span></div>
-          <div class="c"><span></span><span class="n">action</span><span class="t">text NOT NULL</span></div>
-          <div class="c"><span></span><span class="n">target_type / target_id</span><span class="t">text NOT NULL</span></div>
-          <div class="c"><span></span><span class="n">payload</span><span class="t">jsonb ({})</span></div>
-          <div class="c"><span></span><span class="n">prev_hash</span><span class="t">text (64 hex)</span></div>
-          <div class="c"><span></span><span class="n">event_hash</span><span class="t">text (SHA-256)</span></div>
-          <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
-        </div>
-        <div class="idx-foot">UNIQUE(organization_id, seq) • verify()</div>
-      </div>
+    <div class="tbl" style="left:14px;top:572px;width:280px;">
+      <div class="tbl-head"><span>organization_counters</span><span class="sub">Atomic Seq</span></div>
+      <div class="c"><span class="k pk">PF</span><span class="n">organization_id</span><span class="t">uuid PK/FK</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">scope</span><span class="t">text PK</span></div>
+      <div class="c"><span></span><span class="n">next_value</span><span class="t">int (1)</span></div>
+      <div class="idx-foot">PK(org_id, scope) → EXP-2026-xxxx</div>
+    </div>
+
+    <!-- CENTER TOP: expenses -->
+    <div class="tbl" style="left:368px;top:88px;width:340px;">
+      <div class="tbl-head"><span>expenses</span><span class="sub">Aggregate Root · 9 trạng thái</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">vendor_id</span><span class="t">uuid RESTRICT</span></div>
+      <div class="c"><span class="k uk">UK</span><span class="n">code</span><span class="t">text (org)</span></div>
+      <div class="c"><span></span><span class="n">title / description / currency</span><span class="t">text ('VND')</span></div>
+      <div class="c"><span></span><span class="n">expected_subtotal_vnd</span><span class="t">bigint NN</span></div>
+      <div class="c"><span></span><span class="n">expected_vat_vnd</span><span class="t">bigint (0)</span></div>
+      <div class="c"><span></span><span class="n">expected_total_vnd</span><span class="t">bigint NN</span></div>
+      <div class="c"><span></span><span class="n">vat_rate_pct / due_date</span><span class="t">int / text</span></div>
+      <div class="c"><span></span><span class="n">status</span><span class="t">9 CHECK</span></div>
+      <div class="c"><span class="k fk">REF</span><span class="n">active_invoice_id</span><span class="t">uuid? → inv</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">created_by / proposed_by</span><span class="t">uuid? → users</span></div>
+      <div class="c"><span></span><span class="n">proposed_at / proposal_note</span><span class="t">ts / text</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">decided_by</span><span class="t">uuid? → users</span></div>
+      <div class="c"><span></span><span class="n">decision_reason / decided_at</span><span class="t">text / ts</span></div>
+      <div class="c"><span></span><span class="n">reopened_* / cancelled_*</span><span class="t">ts / text</span></div>
+      <div class="c"><span></span><span class="n">created_at / updated_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">UQ(org, code) · IDX(org, status) · IDX(org, vendor) · IDX(org, status, due_date)</div>
+    </div>
+
+    <!-- CENTER BOTTOM: expense_comments -->
+    <div class="tbl tbl-teal" style="left:368px;top:546px;width:340px;">
+      <div class="tbl-head"><span>expense_comments</span><span class="sub">Giải trình · 0005</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">expense_id</span><span class="t">uuid CASCADE</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">author_id</span><span class="t">uuid? SET NULL</span></div>
+      <div class="c"><span></span><span class="n">author_name / author_role</span><span class="t">text NN</span></div>
+      <div class="c"><span></span><span class="n">body / created_at</span><span class="t">text / ts</span></div>
+      <div class="idx-foot">IDX(expense_id, created_at)</div>
+    </div>
+
+    <!-- MIDDLE-RIGHT TOP: expense_invoices -->
+    <div class="tbl" style="left:758px;top:88px;width:330px;">
+      <div class="tbl-head"><span>expense_invoices</span><span class="sub">Hóa đơn v1→v2</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id / expense_id</span><span class="t">uuid CASCADE</span></div>
+      <div class="c"><span class="k uk">UK</span><span class="n">version / is_active</span><span class="t">int / bool</span></div>
+      <div class="c"><span></span><span class="n">filename / mime_type / byte_size</span><span class="t">text / int</span></div>
+      <div class="c"><span></span><span class="n">sha256 / storage_key / backend</span><span class="t">text NN</span></div>
+      <div class="c"><span></span><span class="n">extracted_fields / edited_fields</span><span class="t">jsonb</span></div>
+      <div class="c"><span></span><span class="n">template_code / tax_authority_code</span><span class="t">text?</span></div>
+      <div class="c"><span></span><span class="n">seller_bank_account / bank_name</span><span class="t">text?</span></div>
+      <div class="c"><span></span><span class="n">has_digital_signature / sig_valid</span><span class="t">bool?</span></div>
+      <div class="c"><span></span><span class="n">signature_details / line_items</span><span class="t">jsonb</span></div>
+      <div class="c c-hi"><span class="k pk">0006</span><span class="n">bounding_boxes</span><span class="t">jsonb []</span></div>
+      <div class="c"><span></span><span class="n">field_confidences / override_history</span><span class="t">jsonb</span></div>
+      <div class="c"><span></span><span class="n">match_status / mismatch_reasons</span><span class="t">text / jsonb</span></div>
+      <div class="c"><span></span><span class="n">fraud_findings / extraction_provider</span><span class="t">jsonb / text</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">submitted_by</span><span class="t">uuid? SET NULL</span></div>
+      <div class="c"><span></span><span class="n">created_at / updated_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">UQ(expense_id, version) · IDX(expense_id) · IDX(org, sha256)</div>
+    </div>
+
+    <!-- MIDDLE-RIGHT BOTTOM: notifications -->
+    <div class="tbl tbl-emerald" style="left:758px;top:528px;width:330px;">
+      <div class="tbl-head"><span>notifications</span><span class="sub">SSE &amp; Email</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">recipient_user_id</span><span class="t">uuid CASCADE</span></div>
+      <div class="c"><span></span><span class="n">type</span><span class="t">10 CHECK</span></div>
+      <div class="c"><span></span><span class="n">title / body / link_path</span><span class="t">text NN</span></div>
+      <div class="c"><span></span><span class="n">metadata / read_at</span><span class="t">jsonb / ts?</span></div>
+      <div class="c"><span></span><span class="n">email_status / email_error</span><span class="t">text ('pending')</span></div>
+      <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">IDX(recipient, created_at) · IDX(recipient, read_at)</div>
+    </div>
+
+    <!-- FAR RIGHT TOP: extraction_jobs -->
+    <div class="tbl tbl-amber" style="left:1132px;top:102px;width:262px;">
+      <div class="tbl-head"><span>extraction_jobs</span><span class="sub">SKIP LOCKED</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">expense_id</span><span class="t">uuid CASCADE</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">invoice_id</span><span class="t">uuid CASCADE</span></div>
+      <div class="c"><span></span><span class="n">queue_job_id / status</span><span class="t">text ('queued')</span></div>
+      <div class="c"><span></span><span class="n">attempts / max_attempts</span><span class="t">int (0/3)</span></div>
+      <div class="c"><span></span><span class="n">last_error</span><span class="t">text?</span></div>
+      <div class="c"><span></span><span class="n">locked_until / locked_by</span><span class="t">ts? / text?</span></div>
+      <div class="c"><span></span><span class="n">started_at / finished_at</span><span class="t">ts?</span></div>
+      <div class="c"><span></span><span class="n">created_at / updated_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">IDX(status, locked_until) · IDX(invoice_id, status)</div>
+    </div>
+
+    <!-- FAR RIGHT BOTTOM: audit_events -->
+    <div class="tbl tbl-emerald" style="left:1132px;top:568px;width:262px;">
+      <div class="tbl-head"><span>audit_events</span><span class="sub">SHA-256 Chain</span></div>
+      <div class="c"><span class="k pk">PK</span><span class="n">id</span><span class="t">uuid</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">organization_id</span><span class="t">uuid → org</span></div>
+      <div class="c"><span class="k uk">UK</span><span class="n">seq</span><span class="t">int (org)</span></div>
+      <div class="c"><span class="k fk">FK</span><span class="n">actor_id</span><span class="t">uuid? SET NULL</span></div>
+      <div class="c"><span></span><span class="n">actor_role / action</span><span class="t">text NN</span></div>
+      <div class="c"><span></span><span class="n">target_type / target_id</span><span class="t">text NN</span></div>
+      <div class="c"><span></span><span class="n">payload</span><span class="t">jsonb ({})</span></div>
+      <div class="c"><span></span><span class="n">prev_hash</span><span class="t">text (64 hex)</span></div>
+      <div class="c"><span></span><span class="n">event_hash</span><span class="t">text (SHA-256)</span></div>
+      <div class="c"><span></span><span class="n">created_at</span><span class="t">timestamptz</span></div>
+      <div class="idx-foot">UQ(org_id, seq) · Genesis '0'×64</div>
+    </div>
+
+    <!-- Compact Summary Box bottom-left under organization_counters -->
+    <div style="position:absolute;left:14px;top:730px;width:280px;border:1.5px solid #0F2B5B;border-radius:8px;padding:10px 12px;background:#F8FAFC;font-size:9.6px;line-height:1.48;">
+      <div style="font-weight:800;color:#0F2B5B;margin-bottom:4px;">Quy tắc khóa ngoại toàn vẹn</div>
+      <div>• <b style="color:#B91C1C;">RESTRICT:</b> Chặn xóa NCC đang có chi phí.</div>
+      <div>• <b style="color:#0F2B5B;">CASCADE:</b> Xóa tổ chức / khoản chi dọn trọn con.</div>
+      <div>• <b style="color:#047857;">SET NULL:</b> Giữ nguyên nhật ký &amp; bình luận khi xóa user.</div>
     </div>
   </div>
 
-  <div class="rel-bar">
-    <div><strong>vendors (1) → (N) expenses</strong> (ON DELETE restrict)</div>
-    <div><strong>expenses (1) → (N) expense_invoices</strong> (cascade)</div>
-    <div><strong>expense_invoices (1) → (N) extraction_jobs</strong> (cascade)</div>
-    <div><strong>expenses (1) → (N) expense_comments</strong> (cascade)</div>
-    <div><strong>organizations (1) → (N) mọi bảng trên</strong> (cascade)</div>
-    <div><strong>users (1) → (N) notifications / created_by / decided_by</strong></div>
-  </div>
-
-  <div class="footer">
-    <span>Hình 2.15. Lược đồ ERD phóng to Nhóm 2 — 9 bảng Nghiệp vụ AP, Hóa đơn, Hàng đợi bền vững và Sổ kiểm toán SHA-256.</span>
-    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  <div class="legend">
+    <span><b>||───o{</b> 1 bắt buộc : 0..N tùy chọn</span>
+    <span><b>Đường đỏ:</b> ON DELETE RESTRICT</span>
+    <span><b>Đường xanh/cam liền:</b> ON DELETE CASCADE</span>
+    <span><b>Đường nét đứt:</b> Tham chiếu chéo / SET NULL</span>
+    <span><b>Nền vàng:</b> Cột mới Migration 0006</span>
   </div>
 </div>
 </body>

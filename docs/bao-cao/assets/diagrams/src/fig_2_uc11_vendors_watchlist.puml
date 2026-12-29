@@ -1,0 +1,64 @@
+@startuml fig_2_uc11_vendors_watchlist
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Biểu đồ tuần tự UC11: Quản lý Nhà cung cấp B2B & Danh sách đen MST Watchlist
+
+actor "Admin / Kế toán" as Staff
+participant "Web UI\n(#vendors)" as Web
+participant "VendorsAuditController" as Ctrl
+participant "ExpensesService" as Svc
+participant "MstValidator\n(Mod-11 VN)" as Mst
+database "PostgreSQL 17\n(vendors, users,\nmst_watchlist, audit_events)" as DB
+
+== Luồng A: Thêm mới Nhà cung cấp & Tự động cấp tài khoản cổng đối tác ==
+Staff -> Web : Nhập mã, tên pháp lý, MST & email NCC
+activate Web
+Web -> Ctrl : POST /api/v1/vendors (X-CSRF-Token)
+activate Ctrl
+Ctrl -> Svc : createVendor(actor, input)
+activate Svc
+Svc -> Mst : validateVietnamTaxCode(taxCode)
+activate Mst
+Mst --> Svc : hợp lệ (10 hoặc 13 chữ số, đúng Mod-11)
+deactivate Mst
+alt MST sai chuẩn hoặc trùng UNIQUE(org, tax_code)
+  Svc --> Ctrl : 400 / 409 Conflict
+  Ctrl --> Web : Thông báo lỗi cụ thể
+else Hợp lệ
+  Svc -> DB : INSERT INTO vendors (...)
+  activate DB
+  DB --> Svc : VendorRecord
+  deactivate DB
+  opt Kèm tạo tài khoản đăng nhập cổng đối tác
+    Svc -> DB : INSERT INTO users (role='vendor', vendor_id=vendor.id)
+  end
+  Svc -> DB : APPEND audit_events (action='VENDOR_CREATED')
+  Svc --> Ctrl : VendorRecord + thông tin kích hoạt
+  Ctrl --> Web : 201 Created
+  Web --> Staff : Hiển thị NCC mới trong danh mục
+end
+deactivate Svc
+deactivate Ctrl
+deactivate Web
+
+== Luồng B: Quản trị MST Watchlist (phục vụ Fraud Shield 5 luật) ==
+Staff -> Web : Chuyển tab Watchlist & thêm MST rủi ro\n(medium / high / critical + lý do)
+activate Web
+Web -> Ctrl : POST /api/v1/watchlist
+activate Ctrl
+Ctrl -> Svc : createWatchlistEntry(actor, input)
+activate Svc
+Svc -> DB : INSERT INTO mst_watchlist\n(CHECK risk_level IN ('medium','high','critical'))
+activate DB
+DB --> Svc : WatchlistEntry
+deactivate DB
+Svc -> DB : APPEND audit_events (action='WATCHLIST_ADDED')
+Svc --> Ctrl : 201 Created
+deactivate Svc
+Ctrl --> Web : 201 Created
+deactivate Ctrl
+Web --> Staff : MST lập tức có hiệu lực chặn ở luật MST_WATCHLIST_HIT (UC06)
+deactivate Web
+@enduml

@@ -1,0 +1,51 @@
+@startuml fig_2_uc13_comments_sse_notifications
+!include theme.puml
+skinparam dpi 125
+autonumber "<b>[00]</b>"
+
+title Biểu đồ tuần tự UC13: Trao đổi giải trình hồ sơ & Thông báo thời gian thực (SSE + Email)
+
+actor "Người gửi\n(KT / Admin / NCC)" as Sender
+participant "Web UI\n(Chi tiết khoản chi)" as WebA
+participant "NotificationsController\n& ExpensesController" as Ctrl
+participant "ExpensesService" as Svc
+database "PostgreSQL 17\n(expense_comments,\nnotifications, audit_events)" as DB
+participant "NotificationEventsPort\n(SSE EventEmitter)" as SSE
+participant "MailerService\n(SMTP nền)" as Mail
+actor "Người nhận\n(Bên còn lại)" as Receiver
+
+Receiver -> Ctrl : GET /api/v1/notifications/stream (EventSource SSE)
+activate Ctrl
+Ctrl -> SSE : subscribe(orgId, userId)
+Ctrl --> Receiver : Giữ kết nối stream (heartbeat 25s)
+deactivate Ctrl
+
+Sender -> WebA : Nhập nội dung giải trình (VD: làm rõ lệch VAT)\nvà bấm Gửi
+activate WebA
+WebA -> Ctrl : POST /api/v1/expenses/:id/comments (X-CSRF-Token)
+activate Ctrl
+Ctrl -> Svc : addComment(actor, expenseId, body)
+activate Svc
+Svc -> DB : Kiểm tra quyền truy cập (Staff hoặc đúng vendorId)
+DB --> Svc : Hợp lệ
+Svc -> DB : INSERT INTO expense_comments\n(expense_id, author_id, author_name, author_role, body)
+Svc -> DB : INSERT INTO notifications (type='COMMENT_ADDED',\nemail_status='pending') cho các bên liên quan
+Svc -> DB : APPEND audit_events (action='COMMENT_ADDED')
+Svc -> SSE : emit(orgId, recipientUserId, payload)
+activate SSE
+SSE -->> Receiver : Đẩy sự kiện SSE tức thì\n(Chuông badge + Toast quan trọng)
+deactivate SSE
+Svc ->> Mail : Gửi email cảnh báo nền & cập nhật email_status='sent'
+Svc --> Ctrl : ExpenseCommentRecord
+deactivate Svc
+Ctrl --> WebA : 201 Created
+deactivate Ctrl
+WebA --> Sender : Hiển thị bình luận mới trong luồng giải trình
+deactivate WebA
+
+note over Receiver
+  Khi người nhận bấm vào thông báo:
+  PATCH /api/v1/notifications/:id/read
+  → cập nhật read_at, giảm badge trên Topbar & Bottom Nav
+end note
+@enduml

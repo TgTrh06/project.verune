@@ -1,10 +1,11 @@
 @startuml fig_2_2_usecase_overview
 !include theme.puml
 left to right direction
-skinparam nodesep 22
-skinparam ranksep 60
+skinparam nodesep 16
+skinparam ranksep 52
+skinparam packageStyle rectangle
 
-title Hình 2.2 — Sơ đồ Use Case tổng quan hệ thống Verune (UC01–UC09 + Demo Sandbox)
+title Hình 2.2 — Sơ đồ Use Case tổng quan hệ thống Verune (14 Use Case · 3 Phân hệ)
 
 actor "Kế toán viên\n(Accountant)" as Accountant
 actor "Quản trị viên\n(Admin)" as Admin
@@ -14,50 +15,55 @@ actor "Khách Sandbox\n(Guest)" as Guest
 Admin -up-|> Accountant
 
 rectangle "Hệ thống Đối soát Hóa đơn B2B & Fraud Shield — Verune" as System {
-  usecase "UC01: Đăng nhập, CSRF\n& Quên mật khẩu OTP" as UC01
-  usecase "UC02: Tạo khoản chi &\nPhân công nhà cung cấp" as UC02
-  usecase "UC03: Tải hóa đơn đa phiên bản\n(v1→v2) qua hàng đợi PG" as UC03
-  usecase "UC04: Trích xuất lai 8 trường\n& Bounding Box chuẩn hóa" as UC04
-  usecase "UC05: Rà soát Scan Viewer &\nGhi đè trường (Override)" as UC05
-  usecase "UC06: Quét 5 luật\nFraud Shield luôn bật" as UC06
-  usecase "UC07: Đề xuất & Phê duyệt\n(SoD / Hạn mức tự duyệt)" as UC07
-  usecase "UC08: Báo cáo TT80, Công nợ\n& Xuất MISA XLSX / CSV" as UC08
-  usecase "UC09: Xác minh Audit SHA-256\n& AI Monitor / Benchmark" as UC09
-  usecase "UC-Demo: Trải nghiệm\nSandbox ẩn danh & Mẫu NĐ123" as UCDemo
+  package "Phân hệ 1: Định danh, Quản trị & Sandbox" #F8FAFC {
+    usecase "UC01: Xác thực HttpOnly,\nCSRF & Quên mật khẩu OTP" as UC01
+    usecase "UC10: Quản trị thành viên,\nRBAC & Chính sách SoD" as UC10
+    usecase "UC11: Quản lý Nhà cung cấp\n& MST Watchlist" as UC11
+    usecase "UC14: Sandbox Demo 1 chạm\n& Lab OCR ẩn danh" as UC14
+  }
 
-  usecase "Parse nháp tự động\n(Zero-Typing parse-draft)" as ParseDraft
-  usecase "Ghi nhật ký chuỗi băm\nSHA-256 (Audit Event)" as AppendAudit
-  usecase "Thông báo thời gian thực\n(SSE Notification)" as SSE
+  package "Phân hệ 2: Nghiệp vụ AP, Cổng NCC & Giải trình" #F0F9FF {
+    usecase "UC02: Lập khoản chi &\nParse nháp tự động" as UC02
+    usecase "UC03: Tải hóa đơn v1→v2\n& Hàng đợi SKIP LOCKED" as UC03
+    usecase "UC05: Rà soát Scan Viewer\nBezier & Ghi đè" as UC05
+    usecase "UC07: Đề xuất, Phê duyệt SoD\n& Mở lại hồ sơ" as UC07
+    usecase "UC12: Cổng NCC — Nộp nhanh\n& Tra cứu đối soát" as UC12
+    usecase "UC13: Giải trình hồ sơ &\nThông báo SSE / Email" as UC13
+  }
+
+  package "Phân hệ 3: AI OCR, Fraud Shield, Báo cáo & Kiểm toán" #ECFDF5 {
+    usecase "UC04: Trích xuất lai 3 tầng\n& Bounding Box [0..1]" as UC04
+    usecase "UC06: Đối chiếu dung sai kép\n& Fraud Shield 5 luật" as UC06
+    usecase "UC08: Báo cáo GTGT TT80,\nAP Aging & MISA XLSX" as UC08
+    usecase "UC09: Xác minh Audit SHA-256\n& AI Monitor / Benchmark" as UC09
+  }
 }
 
 actor "Python AI Agent\nService" as Agent <<system>>
 
-' Actor associations
 Accountant --> UC01
 Accountant --> UC02
 Accountant --> UC03
 Accountant --> UC05
 Accountant --> UC07
 Accountant --> UC08
+Accountant --> UC11
+Accountant --> UC13
 
+Admin --> UC10
 Admin --> UC09
 
 Vendor --> UC01
-Vendor --> UC03
+Vendor --> UC12
+Vendor --> UC13
 
-Guest --> UCDemo
+Guest --> UC14
 
-' Include & Extend relationships (strict UML 2.5 stereotypes)
-UC02 <.. ParseDraft : «extend»
-UC02 ..> SSE : «include»
 UC03 ..> UC04 : «include»
+UC12 ..> UC03 : «include»
 UC04 ..> UC06 : «include»
-UC03 ..> SSE : «include»
-UC05 ..> AppendAudit : «include»
-UC07 ..> AppendAudit : «include»
-UC07 ..> SSE : «include»
 UC04 ..> Agent : «include»
 UC06 ..> Agent : «include»
-UCDemo ..> Agent : «include»
 UC09 ..> Agent : «include»
+UC14 ..> Agent : «include»
 @enduml
