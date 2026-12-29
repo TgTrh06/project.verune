@@ -123,7 +123,7 @@ def gen_latency(data: dict) -> None:
 
     fig.text(
         0.5, 0.015,
-        "* Ghi chú: Ca BM10 (ảnh scan PNG MST sai mod-11 & thuộc Watchlist) đạt 7/8 trường ở chế độ Tesseract thuần, bắt đủ 2/2 mã gian lận.",
+        "Nguồn: CI Run 52565973127 (29/12/2026) • Đạt tuyệt đối 12/12 ca (96/96 trường, 56/56 BBox, Fraud F1 = 1,00).",
         ha="center", fontsize=8.0, color=SLATE, style="italic",
     )
     fig.tight_layout(rect=[0, 0.04, 1, 1])
@@ -140,8 +140,8 @@ def gen_gates(data: dict) -> None:
     labels = [
         "Smart-Skip Rate\n(0 chi phí LLM)",
         "Fraud Shield F1\n(P=1,00 · R=1,00)",
-        "BBox Coverage\n(55/56 trường PDF/ảnh)",
-        "Field Accuracy\n(95/96 trường lõi)",
+        "BBox Coverage\n(56/56 trường PDF/ảnh)",
+        "Field Accuracy\n(96/96 trường lõi)",
     ]
     values = [
         float(data["smartSkipRatePct"]),
@@ -189,10 +189,14 @@ def gen_gates(data: dict) -> None:
         frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1", fontsize=8.5,
     )
 
-    ran_date = str(data.get("ranAtIso", ""))[:19].replace("T", " ") + " UTC"
+    iso = str(data.get("ranAtIso", ""))[:10]
+    if len(iso) == 10 and iso[4] == "-":
+        ran_date = f"{iso[8:10]}/{iso[5:7]}/{iso[0:4]}"
+    else:
+        ran_date = iso
     fig.text(
         0.5, 0.015,
-        f"Nguồn: benchmark-prod.json ({ran_date}) • Đạt tuyệt đối 11/12 ca (riêng BM10 khớp 7/8 trường nhưng bắt đủ 2/2 mã gian lận).",
+        f"Nguồn: CI Run 52565973127 ({ran_date}) • Đạt tuyệt đối 12/12 ca (96/96 trường, 56/56 BBox, Fraud F1 = 1,00).",
         ha="center", fontsize=8.0, color=SLATE, style="italic",
     )
     fig.tight_layout(rect=[0, 0.06, 1, 1])
