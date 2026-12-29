@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#0F2B5B;background:#EFF4FA;border:1.2px solid #0F2B5B;border-radius:4px;padding:3px 9px}
+  .sec-lbl{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#0F2B5B;margin:4px 0 7px;padding:3px 8px;background:#EFF4FA;border-left:3.5px solid #0F2B5B}
+  .sec-lbl.em{color:#047857;background:#ECFDF5;border-left-color:#047857}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:11px}
+  .cls{border:1.6px solid #0E7490;border-radius:5px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+  .cls.dom{border-color:#0F2B5B;background:#F8FAFC}
+  .cls.port{border:1.6px dashed #047857;background:#F7FDF9}
+  .ch{background:#0E7490;color:#fff;padding:5px 8px;text-align:center}
+  .cls.dom .ch{background:#0F2B5B}
+  .cls.port .ch{background:#047857}
+  .stereo{font-size:9.8px;font-style:italic;opacity:.92;display:block}
+  .cname{font-size:12.6px;font-weight:800}
+  .cb{padding:6px 8px;font-size:10.8px;line-height:1.38;font-family:Consolas,"Courier New",monospace;color:#1E293B;border-top:1px solid #CBD5E1;flex:1}
+  .cm{padding:6px 8px;font-size:10.8px;line-height:1.38;font-family:Consolas,"Courier New",monospace;color:#0F2B5B;background:#F8FAFC;border-top:1px solid #CBD5E1}
+  .arrow-row{text-align:center;font-size:11px;font-weight:700;color:#0E7490;margin:-4px 0 6px}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">UML 2.5 Class Diagram • Phân hệ 2B (Services, Workers, Domain &amp; Ports)</div>
+      <div class="title">Điều phối Nghiệp vụ AP, Hàng đợi SKIP LOCKED &amp; Cổng Tích hợp</div>
+    </div>
+    <div class="pill">3 Services • 3 Pure Domain • 3 Ports</div>
+  </div>
+
+  <div class="sec-lbl">«package» Application Services &amp; Background Worker (NestJS)</div>
+  <div class="g3">
+    <div class="cls">
+      <div class="ch"><span class="stereo">«application service»</span><span class="cname">ExpensesService</span></div>
+      <div class="cb">- repo, storage, queue<br>- agent, events ports</div>
+      <div class="cm">+ createExpense(dto)<br>+ uploadInvoice(file)<br>+ editFields(override)<br>+ propose / decide(SoD)<br>+ exportReport(xlsx/csv)<br>+ verifyAuditChain()</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«application service»</span><span class="cname">DemoService</span></div>
+      <div class="cb">- expenses: ExpensesSvc<br>- agent: ExpenseAgentPort</div>
+      <div class="cm">+ listSamples(): Sample[]<br>+ evaluateUpload(buf,<br>&nbsp;&nbsp;forceVlm): Result<br>+ provisionSandbox():<br>&nbsp;&nbsp;3 users + 6 expenses</div>
+    </div>
+    <div class="cls">
+      <div class="ch"><span class="stereo">«infrastructure worker»</span><span class="cname">ExtractionQueueService</span></div>
+      <div class="cb">- pollIntervalMs: 2000<br>- leaseDurationMs: 90s<br>- maxAttempts: 3</div>
+      <div class="cm">+ enqueue(expId, invId)<br>+ claimWithSkipLocked()<br>+ recoverExpiredLeases()<br>+ completeOrRetry(job)</div>
+    </div>
+  </div>
+
+  <div class="arrow-row">▼ «uses / delegates» ▼</div>
+
+  <div class="sec-lbl">«package» Pure Domain Utilities (Không phụ thuộc I/O — dễ Unit Test)</div>
+  <div class="g3">
+    <div class="cls dom">
+      <div class="ch"><span class="stereo">«domain utility»</span><span class="cname">AuditHashChain</span></div>
+      <div class="cm">+ canonicalJson(obj)<br>+ computeEventHash(ev)<br>+ verifyChain(events):<br>&nbsp;&nbsp;{ valid, brokenAtSeq }</div>
+    </div>
+    <div class="cls dom">
+      <div class="ch"><span class="stereo">«domain utility»</span><span class="cname">MstValidator</span></div>
+      <div class="cm">+ normalizeMst(raw)<br>+ validateMod11(mst)<br>+ rejectBranch000()</div>
+    </div>
+    <div class="cls dom">
+      <div class="ch"><span class="stereo">«domain utility · 0 CVE»</span><span class="cname">XlsxExporter</span></div>
+      <div class="cm">+ buildPureOoxml(sheets)<br>+ buildVatReportTT80()<br>+ buildMisaCsv()</div>
+    </div>
+  </div>
+
+  <div class="sec-lbl em">«package» Abstract Ports (Ports &amp; Adapters Architecture)</div>
+  <div class="g3" style="margin-bottom:0">
+    <div class="cls port">
+      <div class="ch"><span class="stereo">«port»</span><span class="cname">DocumentStoragePort</span></div>
+      <div class="cm">+ put(key, buf, mime)<br>+ get(key): Buffer<br>+ delete(key): void</div>
+    </div>
+    <div class="cls port">
+      <div class="ch"><span class="stereo">«port · SSE»</span><span class="cname">NotificationEventsPort</span></div>
+      <div class="cm">+ emit(orgId, user, ev)<br>+ subscribe(userId)</div>
+    </div>
+    <div class="cls port">
+      <div class="ch"><span class="stereo">«port · HTTP 75s»</span><span class="cname">ExpenseAgentPort</span></div>
+      <div class="cm">+ extract(file, forceVlm)<br>+ match(inv, expected)<br>+ getMonitor() / runBM()</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

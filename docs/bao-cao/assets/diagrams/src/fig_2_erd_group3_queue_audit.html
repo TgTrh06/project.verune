@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#047857;background:#ECFDF5;border:1.2px solid #047857;border-radius:4px;padding:3px 9px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:11px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tbl{border:1.6px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#fff}
+  .tbl.imm{border-color:#047857;border-width:2px}
+  .th{background:#0F2B5B;color:#fff;padding:5px 9px;display:flex;justify-content:space-between;align-items:center}
+  .tbl.imm .th{background:#047857}
+  .th b{font-size:12.4px;font-family:Consolas,monospace}
+  .th span{font-size:9.6px;opacity:.92}
+  .row{display:grid;grid-template-columns:32px 1fr auto;gap:5px;padding:3.4px 8px;border-top:1px solid #E2E8F0;font-size:10.9px;align-items:center}
+  .row:nth-child(even){background:#F8FAFC}
+  .k{font-size:9.2px;font-weight:800;text-align:center;border-radius:3px;padding:1px 3px;color:#fff}
+  .pk{background:#0F2B5B}.fk{background:#0E7490}.uq{background:#B45309}.jb{background:#047857}.cl{background:#E2E8F0;color:#475569}
+  .cn{font-family:Consolas,monospace;font-weight:600;color:#0F172A}
+  .ct{font-family:Consolas,monospace;font-size:10px;color:#475569}
+  .fk-bar{margin-top:11px;padding:8px 11px;background:#ECFDF5;border:1px solid #047857;border-radius:4px;font-size:11.1px;line-height:1.45;color:#0F172A}
+  .fk-bar b{color:#047857}
+  .ref{display:inline-block;background:#EFF4FA;border:1px solid #93C5FD;border-radius:3px;padding:1px 5px;font-family:Consolas,monospace;font-size:10px;color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">PostgreSQL 17 • Crow's Foot ERD • Nhóm 3 / 3 (5 bảng)</div>
+      <div class="title">Hàng đợi SKIP LOCKED, Giải trình, Thông báo &amp; Kiểm toán SHA-256</div>
+    </div>
+    <div class="pill">5 Bảng • Append-Only Hash Chain</div>
+  </div>
+
+  <div class="g3">
+    <div class="tbl">
+      <div class="th"><b>extraction_jobs</b><span>SKIP LOCKED</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">expense/invoice_id</span><span class="ct">CASC</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">status</span><span class="ct">5 CHECK</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">attempts / max</span><span class="ct">0 / 3</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">locked_until</span><span class="ct">lease 90s</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">locked_by, error</span><span class="ct">text?</span></div>
+    </div>
+
+    <div class="tbl">
+      <div class="th"><b>expense_comments</b><span>Giải trình</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">expense_id</span><span class="ct">CASC</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">author_id</span><span class="ct">SET NULL</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">author_name/role</span><span class="ct">snapshot</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">body</span><span class="ct">text</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">created_at</span><span class="ct">ts</span></div>
+    </div>
+
+    <div class="tbl">
+      <div class="th"><b>organization_counters</b><span>Atomic</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">organization_id</span><span class="ct">FK CASC</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">scope</span><span class="ct">exp:2026</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">next_value</span><span class="ct">int (1)</span></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="tbl">
+      <div class="th"><b>notifications</b><span>SSE + Email bất đồng bộ</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">organization_id, recipient_user_id</span><span class="ct">CASC</span></div>
+      <div class="row"><span class="k cl">CK</span><span class="cn">type (10 loại) / title / body</span><span class="ct">text</span></div>
+      <div class="row"><span class="k jb">JB</span><span class="cn">metadata / link_path</span><span class="ct">jsonb</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">read_at / email_status</span><span class="ct">ts / text</span></div>
+    </div>
+
+    <div class="tbl imm">
+      <div class="th"><b>audit_events</b><span>Bất biến · SHA-256 Chain</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k uq">UQ</span><span class="cn">(organization_id, seq)</span><span class="ct">1, 2, …, N</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">actor_id</span><span class="ct">→ users (SET NULL)</span></div>
+      <div class="row"><span class="k jb">JB</span><span class="cn">action, target, payload</span><span class="ct">canonicalJson</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">prev_hash → event_hash</span><span class="ct">char(64)</span></div>
+    </div>
+  </div>
+
+  <div class="fk-bar">
+    <b>Bảo toàn lịch sử kiểm toán:</b>
+    <code>audit_events.actor_id</code> dùng <b>ON DELETE SET NULL</b> (không bao giờ đứt chuỗi băm SHA-256 khi xóa nhân sự).
+    <code>extraction_jobs</code> dùng index kép <code>(status, locked_until)</code> cho <code>FOR UPDATE SKIP LOCKED</code>.
+    Tham chiếu ngoài nhóm: <span class="ref">organizations.id</span> <span class="ref">users.id</span> <span class="ref">expenses.id</span> <span class="ref">expense_invoices.id</span>.
+  </div>
+</div>
+</body>
+</html>

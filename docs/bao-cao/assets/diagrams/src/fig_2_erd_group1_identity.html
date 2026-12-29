@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:13px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#0F2B5B;background:#EFF4FA;border:1.2px solid #0F2B5B;border-radius:4px;padding:3px 9px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tbl{border:1.6px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#fff}
+  .th{background:#0F2B5B;color:#fff;padding:5px 9px;display:flex;justify-content:space-between;align-items:center}
+  .th b{font-size:12.8px;font-family:Consolas,monospace}
+  .th span{font-size:9.8px;opacity:.9}
+  .row{display:grid;grid-template-columns:34px 1fr auto;gap:5px;padding:3.5px 8px;border-top:1px solid #E2E8F0;font-size:11px;align-items:center}
+  .row:nth-child(even){background:#F8FAFC}
+  .k{font-size:9.4px;font-weight:800;text-align:center;border-radius:3px;padding:1px 3px;color:#fff}
+  .pk{background:#0F2B5B}.fk{background:#0E7490}.uq{background:#B45309}.cl{background:#E2E8F0;color:#475569}
+  .cn{font-family:Consolas,monospace;font-weight:600;color:#0F172A}
+  .ct{font-family:Consolas,monospace;font-size:10.2px;color:#475569}
+  .fk-bar{margin-top:12px;padding:8px 11px;background:#EFF4FA;border:1px solid #93C5FD;border-radius:4px;font-size:11.1px;line-height:1.45;color:#0F172A}
+  .fk-bar b{color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">PostgreSQL 17 • Crow's Foot ERD • Nhóm 1 / 3 (5 bảng)</div>
+      <div class="title">Định danh, Bảo mật Phiên/OTP &amp; Tùy chọn Cá nhân</div>
+    </div>
+    <div class="pill">5 Bảng • Migration 0001–0004</div>
+  </div>
+
+  <div class="g2">
+    <div class="tbl">
+      <div class="th"><b>organizations</b><span>Single-Enterprise</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">name</span><span class="ct">text</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">tax_code</span><span class="ct">text</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">status</span><span class="ct">active|inactive</span></div>
+      <div class="row"><span class="k uq">JB</span><span class="cn">approval_policy</span><span class="ct">jsonb (SoD)</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">created_at</span><span class="ct">timestamptz</span></div>
+    </div>
+
+    <div class="tbl">
+      <div class="th"><b>users</b><span>3 vai trò RBAC</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">organization_id</span><span class="ct">→ orgs (CASC)</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">vendor_id</span><span class="ct">→ vendors (SET NULL)</span></div>
+      <div class="row"><span class="k uq">UQ</span><span class="cn">email</span><span class="ct">text unique</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">full_name / password_hash</span><span class="ct">text (scrypt)</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">role / status</span><span class="ct">admin|acct|vendor</span></div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="tbl">
+      <div class="th"><b>sessions</b><span>HttpOnly/CSRF</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">token_hash</span><span class="ct">sha256</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">user_id</span><span class="ct">→ users (CASC)</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">csrf_token</span><span class="ct">text</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">expires_at</span><span class="ct">timestamptz</span></div>
+    </div>
+
+    <div class="tbl">
+      <div class="th"><b>password_reset_codes</b><span>0004 OTP</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">id</span><span class="ct">uuid</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">organization_id</span><span class="ct">→ orgs (CASC)</span></div>
+      <div class="row"><span class="k fk">FK</span><span class="cn">user_id</span><span class="ct">→ users (CASC)</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">code_hash / reset_hash</span><span class="ct">sha256</span></div>
+      <div class="row"><span class="k cl">CK</span><span class="cn">attempts / max (5)</span><span class="ct">integer</span></div>
+      <div class="row"><span class="k cl">IX</span><span class="cn">expires_at, consumed_at</span><span class="ct">ts</span></div>
+    </div>
+
+    <div class="tbl">
+      <div class="th"><b>user_preferences</b><span>1–0..1</span></div>
+      <div class="row"><span class="k pk">PK</span><span class="cn">user_id (FK)</span><span class="ct">→ users (CASC)</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">theme / palette</span><span class="ct">text</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">locale</span><span class="ct">'vi' | 'en'</span></div>
+      <div class="row"><span class="k cl">DF</span><span class="cn">ocr_threshold</span><span class="ct">int (85)</span></div>
+      <div class="row"><span class="k cl">NN</span><span class="cn">updated_at</span><span class="ct">timestamptz</span></div>
+    </div>
+  </div>
+
+  <div class="fk-bar">
+    <b>Liên kết khóa ngoại Crow's Foot:</b>
+    organizations <b>1 ── 0..*</b> users (CASCADE) &nbsp;|&nbsp;
+    users <b>1 ── 0..*</b> sessions (CASCADE) &nbsp;|&nbsp;
+    users <b>1 ── 0..*</b> password_reset_codes (CASCADE) &nbsp;|&nbsp;
+    users <b>1 ── 0..1</b> user_preferences (CASCADE) &nbsp;|&nbsp;
+    users.vendor_id <b>0..* ── 0..1</b> vendors (deferred FK 0001, SET NULL).
+  </div>
+</div>
+</body>
+</html>

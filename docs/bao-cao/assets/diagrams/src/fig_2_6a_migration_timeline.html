@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:18px 20px 16px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F2B5B;padding-bottom:8px;margin-bottom:14px}
+  .kicker{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0E7490;margin-bottom:2px}
+  .title{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .pill{font-size:10.5px;font-weight:700;color:#0F2B5B;background:#EFF4FA;border:1.2px solid #0F2B5B;border-radius:4px;padding:3px 9px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative}
+  .card{border:1.8px solid #0F2B5B;border-radius:6px;padding:11px 12px;background:#F8FAFC;position:relative}
+  .card.latest{border-color:#047857;background:#ECFDF5}
+  .card.mid{border-color:#0E7490;background:#F0FAFC}
+  .ver{display:inline-block;font-family:Consolas,monospace;font-size:12px;font-weight:800;color:#fff;background:#0F2B5B;padding:2px 8px;border-radius:4px;margin-bottom:6px}
+  .card.mid .ver{background:#0E7490}
+  .card.latest .ver{background:#047857}
+  .ctitle{font-size:13.5px;font-weight:800;color:#0F2B5B;margin-bottom:5px}
+  .cbody{font-size:12px;line-height:1.45;color:#1E293B}
+  .cbody code{font-family:Consolas,monospace;font-size:11px;background:#E2E8F0;padding:0 3px;border-radius:2px}
+  .card.latest .cbody code{background:#D1FAE5}
+  .arrow-strip{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0 6px;font-size:12px;font-weight:700;color:#0E7490}
+  .note{margin-top:12px;padding:8px 12px;border-left:4px solid #0E7490;background:#F0FAFC;font-size:11.8px;color:#0F2B5B;line-height:1.42}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="hdr">
+    <div>
+      <div class="kicker">PostgreSQL 17 • Tiến hóa Lược đồ Cơ sở dữ liệu (Drizzle ORM)</div>
+      <div class="title">Dòng thời gian Idempotent Migration 0001 → 0006</div>
+    </div>
+    <div class="pill">6 Migrations • Zero Downtime</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="ver">0001_init</div>
+      <div class="ctitle">Khởi tạo bảng nền tảng</div>
+      <div class="cbody">Tạo <code>organizations</code>, <code>users</code>, <code>sessions</code>, <code>vendors</code>, <code>expenses</code>, <code>expense_invoices</code>, <code>audit_events</code>. FK trễ <code>users.vendor_id</code> chống vòng phụ thuộc.</div>
+    </div>
+    <div class="card">
+      <div class="ver">0002_cascade_fixes</div>
+      <div class="ctitle">Ràng buộc &amp; Kiểu tiền tệ</div>
+      <div class="cbody">Chuẩn hóa cột <code>currency</code>, <code>due_date</code>, hoàn thiện chính sách xóa <code>CASCADE / RESTRICT / SET NULL</code> bảo vệ công nợ &amp; kiểm toán.</div>
+    </div>
+    <div class="card">
+      <div class="ver">0003_single_enterprise</div>
+      <div class="ctitle">Tinh gọn 1 doanh nghiệp</div>
+      <div class="cbody">Dọn bỏ 10 bảng đa-tenant cũ dư thừa; khóa kiến trúc Single-Enterprise B2B AP với 3 vai trò RBAC rõ ràng.</div>
+    </div>
+    <div class="card mid">
+      <div class="ver">0004_password_reset</div>
+      <div class="ctitle">Khôi phục mật khẩu OTP</div>
+      <div class="cbody">Thêm bảng <code>password_reset_codes</code> lưu <code>code_hash</code> SHA-256, giới hạn 5 lần sai &amp; token đổi mật khẩu dùng một lần.</div>
+    </div>
+    <div class="card mid">
+      <div class="ver">0005_ap_and_queue</div>
+      <div class="ctitle">AP, Giải trình &amp; Hàng đợi</div>
+      <div class="cbody">Thêm <code>expense_comments</code>, <code>organization_counters</code>, <code>extraction_jobs</code> (<code>SKIP LOCKED</code>), <code>approval_policy</code> JSONB &amp; chỉ mục kép.</div>
+    </div>
+    <div class="card latest">
+      <div class="ver">0006_bounding_boxes ★</div>
+      <div class="ctitle">Tọa độ Scan Viewer [0..1]</div>
+      <div class="cbody">Thêm cột <code>bounding_boxes jsonb DEFAULT '[]'</code> trên <code>expense_invoices</code> phục vụ dây nối SVG Cubic Bezier &amp; Fuzzy BBox Recovery.</div>
+    </div>
+  </div>
+
+  <div class="arrow-strip">
+    <span>0001</span><span>→</span><span>0002</span><span>→</span><span>0003</span><span>→</span><span>0004</span><span>→</span><span>0005</span><span>→</span><span>0006 (Production hiện tại)</span>
+  </div>
+
+  <div class="note">
+    <b>Nguyên tắc an toàn Idempotent:</b> Toàn bộ tệp SQL dùng <code>CREATE TABLE IF NOT EXISTS</code>, <code>ADD COLUMN IF NOT EXISTS</code> và kiểm tra ràng buộc trước khi tạo lại, đảm bảo chạy lặp an toàn trên CI PostgreSQL 17 Docker lẫn Railway Managed DB.
+  </div>
+</div>
+</body>
+</html>
