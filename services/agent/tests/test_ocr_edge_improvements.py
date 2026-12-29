@@ -30,13 +30,14 @@ def test_make_thumbnail_and_enhance_blurry_image():
     assert max(enhanced.size) >= 1200
 
 
-def test_osd_rotates_before_first_ocr_pass_and_early_exits():
+def test_primary_first_falls_back_to_thumbnail_osd_and_fullres_rotation():
     clear_extraction_cache()
     img = Image.new("RGB", (800, 1200), color=(255, 255, 255))
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
 
+    weak_dict = {"text": ["", " "], "conf": ["-1", "-1"], "left": [0, 0], "top": [0, 0], "width": [10, 10], "height": [10, 10]}
     mock_dict = {
         "text": [
             "Số", "hóa", "đơn:", "00000301",
@@ -67,7 +68,7 @@ def test_osd_rotates_before_first_ocr_pass_and_early_exits():
         ) as mock_osd,
         patch(
             "app.reconciliation.document_extractor.pytesseract.image_to_data",
-            return_value=mock_dict,
+            side_effect=[weak_dict, mock_dict],
         ) as mock_data,
     ):
         res = extract_document(
@@ -81,9 +82,12 @@ def test_osd_rotates_before_first_ocr_pass_and_early_exits():
         )
 
     assert mock_osd.call_count == 1
-    assert mock_data.call_count == 1  # early-exit on very first full-res upright pass!
+    assert mock_data.call_count == 2  # primary weak -> OSD thumbnail -> full-res 90° pass succeeds!
     assert res.ocrFields.get("invoiceNumber") == "00000301"
     assert any("AUTO_ROTATED_90" in w for w in res.warnings)
+    # Full-res rotated pass preserves width/height >= 1200 (never shrunk to 1100 thumbnail)
+    rotated_img = mock_data.call_args_list[1].args[0]
+    assert max(rotated_img.size) >= 1200
 
 
 def test_blurry_image_triggers_enhanced_vlm_rescue_with_extended_budget():

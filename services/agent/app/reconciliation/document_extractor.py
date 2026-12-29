@@ -272,11 +272,11 @@ def _ocr_image_with_pytesseract(
     *,
     page: int = 1,
 ) -> tuple[str, list[OcrBoundingBox], list[str]]:
-    """Fast preprocessed Tesseract OCR with thumbnail-first OSD, blur rescue & tight 8.5s budget."""
+    """Preprocessed Tesseract OCR (--oem 3 --psm 6), primary-first with thumbnail OSD & full-res rotation fallback."""
     warnings: list[str] = []
     resolve_tesseract_cmd()
     lang = _choose_tesseract_lang()
-    deadline = time.monotonic() + 8.5
+    deadline = time.monotonic() + 12.5
     try:
         prepared, prep_warnings = _preprocess_for_tesseract(image)
         warnings.extend(prep_warnings)
@@ -284,16 +284,10 @@ def _ocr_image_with_pytesseract(
         warnings.append("IMAGE_BOMB_BLOCKED: Kích thước ảnh giải nén vượt ngưỡng bảo mật 40MP.")
         return "", [], warnings
 
-    # Fast thumbnail OSD FIRST so 90/180/270 rotated scans succeed on the very first full-res pass (< 8s).
     active_image = prepared
-    osd_deg = _detect_osd_rotation(prepared)
-    if osd_deg in (90, 180, 270):
-        active_image = prepared.rotate(-osd_deg, expand=True)
-
     try:
-        rem_timeout = max(2, min(6, int(deadline - time.monotonic()) + 1))
         text_primary, boxes_primary = _extract_tesseract_pass(
-            active_image, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
+            prepared, lang=lang, config="--oem 3 --psm 6", page=page, timeout=6
         )
     except TesseractNotFoundError:
         warnings.append(
@@ -307,25 +301,28 @@ def _ocr_image_with_pytesseract(
     best_text, best_boxes = text_primary, boxes_primary
     fields_primary, _ = parse_invoice_text_fields(text_primary)
     best_found = _count_found_core_fields(fields_primary)
-    if osd_deg in (90, 180, 270) and best_found >= 4:
-        warnings.append(f"AUTO_ROTATED_{osd_deg}: Đã tự động xoay ảnh {osd_deg}° để tối ưu OCR.")
 
-    # Early exit when >= 6 core fields extracted cleanly on first pass!
+    # Fast early exit when upright scan succeeds cleanly on primary pass (>= 6 core fields).
     if best_found >= 6:
         return best_text, best_boxes, warnings
 
-    # If OSD rotated incorrectly or missed, try 0° or remaining candidate angles when weak (< 3 fields).
-    if best_found < 3 and time.monotonic() < deadline - 1.2:
-        candidates: list[int] = [deg for deg in (0, 180, 90, 270) if deg != osd_deg]
+    # Run thumbnail OSD and full-resolution rotation fallback ONLY when primary pass is weak (< 3 fields).
+    if best_found < 3 and time.monotonic() < deadline - 1.8:
+        osd_deg = _detect_osd_rotation(_make_thumbnail(prepared, max_dim=900))
+        candidates: list[int] = []
+        if osd_deg in (90, 180, 270):
+            candidates.append(osd_deg)
+        for fallback_deg in (180, 90, 270):
+            if fallback_deg not in candidates:
+                candidates.append(fallback_deg)
         for deg in candidates:
-            if time.monotonic() >= deadline - 1.0:
+            if time.monotonic() >= deadline - 1.2:
                 break
             try:
-                rotated = prepared if deg == 0 else prepared.rotate(-deg, expand=True)
-                probe_img = _make_thumbnail(rotated, max_dim=1100) if deg != 0 else rotated
-                rem_timeout = max(2, min(4, int(deadline - time.monotonic())))
+                rotated = prepared.rotate(-deg, expand=True)
+                rem_timeout = max(2, min(5, int(deadline - time.monotonic())))
                 r_text, r_boxes = _extract_tesseract_pass(
-                    probe_img, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
+                    rotated, lang=lang, config="--oem 3 --psm 6", page=page, timeout=rem_timeout
                 )
                 r_fields, _ = parse_invoice_text_fields(r_text)
                 r_found = _count_found_core_fields(r_fields)
@@ -333,8 +330,7 @@ def _ocr_image_with_pytesseract(
                     active_image = rotated
                     best_text, best_boxes, best_found = r_text, r_boxes, r_found
                     if r_found >= 4:
-                        if deg != 0:
-                            warnings.append(f"AUTO_ROTATED_{deg}: Đã tự động xoay ảnh {deg}° để tối ưu OCR.")
+                        warnings.append(f"AUTO_ROTATED_{deg}: Đã tự động xoay ảnh {deg}° để tối ưu OCR.")
                         break
             except Exception:
                 continue
