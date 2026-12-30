@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .card{width:920px;padding:15px 18px;background:#F2FAFC;border:1.8px solid #0E7490;border-left:6px solid #0E7490;border-radius:6px;display:grid;grid-template-columns:1.45fr 1fr 56px;align-items:center;gap:14px}
+  .eqs{display:flex;flex-direction:column;gap:8px}
+  .eline{background:#FFFFFF;border:1.2px solid #BAE6FD;border-radius:5px;padding:7px 12px;font-family:"Cambria Math","Times New Roman",serif;font-size:15.2px;color:#0F172A;line-height:1.35}
+  .eline b{color:#0E7490;font-style:normal}
+  .eline i{color:#0F2B5B}
+  .svg-box{background:#FFFFFF;border:1.4px solid #BAE6FD;border-radius:6px;padding:6px;display:flex;flex-direction:column;align-items:center}
+  .svg-cap{font-size:10.6px;font-weight:700;color:#0E7490;margin-top:2px}
+  .eqnum{font-family:"Times New Roman",serif;font-size:17px;font-weight:700;color:#0F2B5B;text-align:right;background:#CFFAFE;padding:8px 8px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="card" data-diagram-root>
+  <div class="eqs">
+    <div class="eline"><i>dx</i> = |<i>x</i><sub>2</sub> − <i>x</i><sub>1</sub>|, &nbsp;&nbsp; <b>cpOffset</b> = clamp(48, 150, 0,45 · <i>dx</i>)</div>
+    <div class="eline"><i>C</i><sub>1</sub> = (<i>x</i><sub>1</sub> ± cpOffset, <i>y</i><sub>1</sub>), &nbsp;&nbsp; <i>C</i><sub>2</sub> = (<i>x</i><sub>2</sub> ∓ cpOffset, <i>y</i><sub>2</sub>)</div>
+    <div class="eline"><b><i>P</i>(<i>t</i>)</b> = (1−<i>t</i>)<sup>3</sup><i>P</i><sub>0</sub> + 3(1−<i>t</i>)<sup>2</sup><i>t</i>·<i>C</i><sub>1</sub> + 3(1−<i>t</i>)<i>t</i><sup>2</sup>·<i>C</i><sub>2</sub> + <i>t</i><sup>3</sup><i>P</i><sub>3</sub>, &nbsp; <i>t</i> ∈ [0, 1]</div>
+  </div>
+
+  <div class="svg-box">
+    <svg width="268" height="122" viewBox="0 0 268 122" xmlns="http://www.w3.org/2000/svg">
+      <!-- Subtle grid -->
+      <path d="M 10 96 H 258 M 10 61 H 258 M 10 26 H 258" stroke="#F1F5F9" stroke-width="1"/>
+      <!-- Tangent handles -->
+      <line x1="28" y1="92" x2="112" y2="92" stroke="#64748B" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <line x1="240" y1="30" x2="156" y2="30" stroke="#64748B" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <!-- cpOffset bracket -->
+      <path d="M 28 106 V 112 H 112 V 106" fill="none" stroke="#0E7490" stroke-width="1.2"/>
+      <text x="70" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0E7490" font-family="Segoe UI,sans-serif">cpOffset</text>
+      <!-- Cubic Bezier Curve -->
+      <path d="M 28 92 C 112 92, 156 30, 240 30" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round"/>
+      <!-- Control points -->
+      <circle cx="112" cy="92" r="4" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+      <text x="116" y="84" font-size="10.5" font-weight="700" fill="#0E7490" font-family="Segoe UI,sans-serif">C₁</text>
+      <circle cx="156" cy="30" r="4" fill="#FFFFFF" stroke="#0E7490" stroke-width="2"/>
+      <text x="142" y="22" font-size="10.5" font-weight="700" fill="#0E7490" font-family="Segoe UI,sans-serif">C₂</text>
+      <!-- End points -->
+      <circle cx="28" cy="92" r="5.5" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
+      <text x="18" y="82" font-size="10.5" font-weight="800" fill="#0F2B5B" font-family="Segoe UI,sans-serif">P₀</text>
+      <circle cx="240" cy="30" r="5.5" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
+      <text x="234" y="20" font-size="10.5" font-weight="800" fill="#0F2B5B" font-family="Segoe UI,sans-serif">P₃</text>
+    </svg>
+    <div class="svg-cap">Minh họa đường cong SVG Cubic Bezier P(t)</div>
+  </div>
+
+  <div class="eqnum">(3.1)</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .card{width:920px;padding:16px 20px;background:#F4F7FC;border:1.8px solid #0F2B5B;border-left:6px solid #0F2B5B;border-radius:6px;display:grid;grid-template-columns:1fr 64px;align-items:center;gap:14px}
+  .main{display:flex;flex-direction:column;gap:11px}
+  .wrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wlbl{font-size:12.6px;font-weight:800;color:#0F2B5B;font-family:"Cambria Math","Times New Roman",serif;font-style:italic}
+  .wchip{background:#FFFFFF;border:1.4px solid #93C5FD;color:#0F2B5B;font-family:Consolas,monospace;font-size:12.2px;font-weight:700;padding:2px 8px;border-radius:4px}
+  .eq-row{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .math{font-family:"Cambria Math","Times New Roman",serif;font-size:17.5px;color:#0F172A;display:inline-flex;align-items:center;gap:6px;background:#FFFFFF;border:1.2px solid #CBD5E1;border-radius:5px;padding:6px 14px}
+  .sum-wrap{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;margin:0 2px}
+  .sum-top,.sum-bot{font-size:11px;font-style:normal;color:#0E7490;font-weight:700}
+  .sum-sym{font-size:24px;line-height:0.95;color:#0F2B5B}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:#ECFDF5;border:1.4px solid #047857;border-radius:5px;padding:7px 14px;font-size:13px;color:#065F46;font-weight:700}
+  .badge code{font-family:Consolas,monospace;font-size:12.4px;background:#D1FAE5;padding:1px 6px;border-radius:3px;color:#065F46}
+  .eqnum{font-family:"Times New Roman",serif;font-size:17px;font-weight:700;color:#0F2B5B;text-align:right;background:#E2E8F0;padding:8px 10px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="card" data-diagram-root>
+  <div class="main">
+    <div class="wrow">
+      <span class="wlbl">Trọng số Mod-11 (TT105/2020): &nbsp;w =</span>
+      <span class="wchip">31</span><span class="wchip">29</span><span class="wchip">23</span><span class="wchip">19</span><span class="wchip">17</span><span class="wchip">13</span><span class="wchip">7</span><span class="wchip">5</span><span class="wchip">3</span>
+    </div>
+    <div class="eq-row">
+      <div class="math">
+        <i>S</i> =
+        <span class="sum-wrap"><span class="sum-top">8</span><span class="sum-sym">∑</span><span class="sum-bot">i=0</span></span>
+        (<i>d</i><sub>i</sub> × <i>w</i><sub>i</sub>)
+      </div>
+      <div style="font-size:20px;font-weight:900;color:#0E7490">⇒</div>
+      <div class="math">
+        <i>check</i> = 10 − (<i>S</i> mod 11)
+      </div>
+      <div class="badge">✓ Hợp lệ ⇔ <code>d₉ = check</code> &amp; chi nhánh <code>≠ "000"</code></div>
+    </div>
+  </div>
+  <div class="eqnum">(1.1)</div>
+</div>
+</body>
+</html>
