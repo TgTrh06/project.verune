@@ -109,10 +109,6 @@ def gen_latency(data: dict) -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=9.0, fontweight="bold", color="#1E293B")
     ax.set_ylabel("Độ trễ xử lý (ms, thang log₁₀)", fontsize=10.2, fontweight="bold", color=NAVY)
-    ax.set_title(
-        "Độ trễ xử lý từng ca Benchmark Hóa đơn Việt Nam (BM01 – BM12, Production)",
-        fontsize=12.6, fontweight="bold", color=NAVY, pad=14,
-    )
     ax.yaxis.grid(True, which="major", linestyle="--", alpha=0.75)
     ax.xaxis.grid(False)
     ax.spines["top"].set_visible(False)
@@ -170,10 +166,6 @@ def gen_gates(data: dict) -> None:
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=9.2, fontweight="bold", color="#1E293B")
     ax.set_xlabel("Tỷ lệ đạt được (%)", fontsize=10.2, fontweight="bold", color=NAVY)
-    ax.set_title(
-        "So sánh Chỉ số Chất lượng Production với 4 Cổng Kiểm định CI (--strict)",
-        fontsize=12.4, fontweight="bold", color=NAVY, pad=14,
-    )
     ax.xaxis.grid(True, linestyle="--", alpha=0.75)
     ax.yaxis.grid(False)
     ax.spines["top"].set_visible(False)
@@ -249,10 +241,6 @@ def gen_by_format(data: dict) -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(disp_names, fontsize=8.9, fontweight="bold", color="#1E293B")
     ax.set_ylabel("Tỷ lệ (%)", fontsize=10.2, fontweight="bold", color=NAVY)
-    ax.set_title(
-        "Độ chính xác 8 trường & Độ phủ Bounding Box theo từng Định dạng Hóa đơn",
-        fontsize=12.4, fontweight="bold", color=NAVY, pad=14,
-    )
     ax.yaxis.grid(True, linestyle="--", alpha=0.75)
     ax.xaxis.grid(False)
     ax.spines["top"].set_visible(False)
