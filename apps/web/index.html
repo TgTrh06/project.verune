@@ -13,12 +13,12 @@
     <script>
       (() => { let theme = 'light'; try { theme = localStorage.getItem('verune.theme') || 'light'; } catch {} const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.style.colorScheme = dark ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]').content = dark ? '#121816' : '#f8f7f2'; })();
     </script>
-    <meta name="description" content="Verune — Nền tảng quản trị chi phí doanh nghiệp, trích xuất hóa đơn OCR 8 trường, cảnh báo Fraud Shield và sổ nhật ký kiểm toán SHA-256." />
-    <meta property="og:title" content="Verune — Quản trị Chi phí &amp; Hóa đơn Doanh nghiệp" />
-    <meta property="og:description" content="Quản trị chi phí, trích xuất hóa đơn tự động và kiểm soát gian lận cho doanh nghiệp." />
+    <meta name="description" content="Verune — Công cụ quản lý hóa đơn điện tử đầu vào tích hợp AI hỗ trợ đối chiếu 8 trường OCR, cảnh báo bất thường Fraud Shield và sổ nhật ký kiểm toán SHA-256." />
+    <meta property="og:title" content="Verune — Quản lý Hóa đơn Điện tử Đầu vào &amp; Đối chiếu AI" />
+    <meta property="og:description" content="Công cụ quản lý hóa đơn điện tử đầu vào tích hợp AI hỗ trợ đối chiếu tự động và cảnh báo bất thường cho doanh nghiệp." />
     <meta property="og:locale" content="vi_VN" />
     <meta property="og:type" content="website" />
-    <title>Verune — Quản trị Chi phí &amp; Hóa đơn Doanh nghiệp</title>
+    <title>Verune — Quản lý Hóa đơn Điện tử Đầu vào &amp; Đối chiếu AI</title>
   </head>
   <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

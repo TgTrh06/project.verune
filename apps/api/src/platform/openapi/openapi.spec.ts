@@ -2,10 +2,10 @@ export function buildOpenApiSpec(serverUrl = '') {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'Verune API — Enterprise Expense & Invoice OCR Platform',
+      title: 'Verune API — Input E-Invoice Management, AI Reconciliation & Anomaly Alerting Tool',
       version: '2.0.0',
       description:
-        'Tài liệu OpenAPI 3.1 cho nền tảng quản trị Chi phí & Hóa đơn OCR doanh nghiệp Verune: xác thực phiên, quản trị thành viên & tổ chức, quản lý chi phí/hóa đơn bất đồng bộ, Fraud Shield 5 luật, Nhật ký kiểm toán SHA-256 và thông báo SSE.',
+        'Tài liệu OpenAPI 3.1 cho công cụ quản lý hóa đơn điện tử đầu vào tích hợp AI hỗ trợ đối chiếu và cảnh báo bất thường Verune: xác thực phiên, quản trị thành viên & tổ chức, quản lý chi phí/hóa đơn bất đồng bộ, Fraud Shield 5 luật, Nhật ký kiểm toán SHA-256 và thông báo SSE.',
     },
     servers: serverUrl ? [{ url: serverUrl }] : [{ url: '/' }],
     tags: [

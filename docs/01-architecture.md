@@ -1,6 +1,6 @@
 # 01. Kiến trúc hệ thống Verune
 
-Verune được xây dựng theo kiến trúc **Modular Monolith 4 tầng** dành cho **1 doanh nghiệp bên mua (Single-Enterprise B2B Accounts Payable)**, ưu tiên tính nhất quán dữ liệu, bảo mật fail-closed, tốc độ phản hồi nhanh và khả năng quan sát định lượng.
+Verune được xây dựng theo kiến trúc **Modular Monolith 4 tầng** dành cho **1 doanh nghiệp bên mua (Single-Enterprise Accounts Payable)**, ưu tiên tính nhất quán dữ liệu, bảo mật fail-closed, tốc độ phản hồi nhanh và khả năng quan sát định lượng.
 
 ## Tổng quan 4 tầng kiến trúc
 

@@ -67,7 +67,7 @@ const CATEGORY_META: Record<
     className: 'border-[#d3b77a]/35 bg-[#3c2d17]/80 text-[#ffce86]',
   },
   fraud: {
-    labelVi: 'Cảnh báo gian lận',
+    labelVi: 'Cảnh báo bất thường',
     labelEn: 'Fraud Alert',
     className: 'border-[#ff9da1]/35 bg-[#49252a]/85 text-[#ffadb4]',
   },
