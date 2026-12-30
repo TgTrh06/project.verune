@@ -1,8 +1,8 @@
-# Verune — Nền tảng Đối chiếu Hóa đơn Điện tử Đầu vào & Phát hiện Gian lận Thanh toán B2B
+# Verune — Công cụ Quản lý Hóa đơn Điện tử Đầu vào Tích hợp AI Hỗ trợ Đối chiếu & Cảnh báo Bất thường
 
-> **Đồ án Tốt nghiệp (EPU · 2026):** *Xây dựng nền tảng đối chiếu hóa đơn điện tử đầu vào và phát hiện gian lận thanh toán B2B tích hợp trí tuệ nhân tạo*
+> **Đồ án Tốt nghiệp (EPU · 2026):** *Nghiên cứu và xây dựng công cụ quản lý hóa đơn điện tử đầu vào tích hợp AI hỗ trợ đối chiếu và cảnh báo bất thường*
 
-Verune là nền tảng **Quản trị công nợ phải trả (Accounts Payable)** cho doanh nghiệp bên mua tại Việt Nam, hỗ trợ trọn vẹn vòng đời hóa đơn điện tử chuẩn **Nghị định 123/2020/NĐ-CP & Thông tư 78/2021/TT-BTC** với **Fraud Shield 5 luật luôn bật**, **màn hình quét tài liệu tương tác kèm dây nối SVG Cubic Bezier 2 chiều**, **AI/OCR lai Deterministic-first + Smart-Skip VLM**, **bảng kê GTGT khấu trừ TT80 / xuất Excel MISA**, **chuỗi kiểm toán bất biến SHA-256** và **giám sát AI Monitor + Benchmark 12 ca chuẩn Việt Nam**.
+Verune là công cụ **Quản lý hóa đơn điện tử đầu vào & công nợ phải trả (Accounts Payable)** cho doanh nghiệp bên mua tại Việt Nam, hỗ trợ trọn vẹn vòng đời hóa đơn điện tử chuẩn **Nghị định 123/2020/NĐ-CP & Thông tư 78/2021/TT-BTC** với **Fraud Shield 5 luật luôn bật**, **màn hình quét tài liệu tương tác kèm dây nối SVG Cubic Bezier 2 chiều**, **AI/OCR lai Deterministic-first + Smart-Skip VLM**, **bảng kê GTGT khấu trừ TT80 / xuất Excel MISA**, **chuỗi kiểm toán bất biến SHA-256** và **giám sát AI Monitor + Benchmark 12 ca chuẩn Việt Nam**.
 
 - **Production Web:** https://pyneath.vercel.app
 - **Production API & OpenAPI 3.1:** https://api-production-f39495da.up.railway.app/api/docs

@@ -2,7 +2,7 @@
   "name": "verune",
   "version": "0.1.0",
   "private": true,
-  "description": "Verune: Single-Enterprise B2B Smart Invoice & Document Reconciliation Platform",
+  "description": "Verune: AI-Integrated Input E-Invoice Management, Reconciliation & Anomaly Alerting Tool",
   "packageManager": "pnpm@10.32.1",
   "engines": {
     "node": ">=22.12.0"

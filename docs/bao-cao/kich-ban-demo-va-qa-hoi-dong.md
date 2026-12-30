@@ -1,6 +1,6 @@
 # Kịch bản Demo Live (7–10 phút) & Bộ Q&A Phản biện Hội đồng — Verune
 
-> **Tên đề tài chính thức:** *Nghiên cứu và xây dựng hệ thống đối chiếu hóa đơn điện tử và phát hiện gian lận thanh toán B2B ứng dụng trí tuệ nhân tạo*  
+> **Tên đề tài chính thức:** *Nghiên cứu và xây dựng công cụ quản lý hóa đơn điện tử đầu vào tích hợp AI hỗ trợ đối chiếu và cảnh báo bất thường*  
 > **SVTH:** Trịnh Thanh Tùng (`MSV: 22810310321 · Lớp: D17CNPM5 · Khóa: 2022 - 2027`) · **GVHD:** TS. Nguyễn Thị Hồng Khánh  
 > **Môi trường Demo Live:** https://pyneath.vercel.app · **OpenAPI 3.1:** https://api-production-f39495da.up.railway.app/api/docs · **Prometheus:** `/metrics`  
 > **Chỉ số mới nhất (CI `52565973127` · `2ff64da` · 29/12/2026):** **`98,0/100` (Hạng A+ · 0 P0–P3)** · Benchmark **`12/12` (`100%` FieldAcc · `100%` BBoxCov · `FraudF1 = 1,00` · `p50 = 13,8ms` · `p95 = 450,7ms`)** · Pytest **`42/42`** · API PG17 **`60/60`** · Web Vitest **`87/87`** · Lighthouse **`99/100/100/100` (Desktop) / `92/100/100/100` (Mobile)** · Axe **`0/28`**  
@@ -14,7 +14,7 @@
 | :--- | :--- | :---: | :--- |
 | **S01** | Trang bìa — `VERUNE` | 0:25 | Giới thiệu đề tài, SVTH (`22810310321`), GVHD & URL Live |
 | **S02** | Mục lục (4 chương chuẩn mẫu EPU) | 0:20 | Khung xanh `#061395` + 4 dải mục kem-đào đánh số |
-| **S03** | Ch.1 · 4 nút thắt AP B2B & giải pháp | 0:45 | Ánh xạ 1-1 pain point ↔ chỉ số đo Production |
+| **S03** | Ch.1 · 4 nút thắt hóa đơn đầu vào (AP) & giải pháp | 0:45 | Ánh xạ 1-1 pain point ↔ chỉ số đo Production |
 | **S04** | Ch.1 · Kiến trúc 4 tầng C4 | 0:45 | React 19 · NestJS 11 · PG17 `SKIP LOCKED` · Python FastAPI |
 | **S05** | Ch.2 · 14 Use Case & Vòng đời 9 trạng thái | 0:50 | 3 phân hệ (`UC01–UC14`), RBAC & kiểm soát SoD |
 | **S06** | Ch.2 · 3 Biểu đồ lớp & CSDL 4 lớp | 0:50 | 3 UML Class + 14 bảng Crow's Foot FK + 8 `JSONB` (`0001→0006`) |
@@ -42,7 +42,7 @@
   3. Di chuột lên thẻ **Tổng thanh toán (`18.150.000 ₫`)** → **dây nối SVG Cubic Bezier màu đỏ** tự động nối thẳng vào đúng số `18,150,000 VND` trên bản PDF và làm mờ 7 khung còn lại.
   4. (Khuyến nghị) Kéo thả **PDF scan xấu nhăn/nghiêng (`smoke-degraded-crease-tilt.pdf`)** hoặc bấm **Quét sâu AI** → trình diễn pipeline thực tế trên Railway (`HTTP 200`, `20,1s`, tự động `AUTO_DESKEWED_-3.5°` + `ILLUMINATION_FLATTENED`, `8/8` trường, `8/8` BBox duy nhất, confidence hiệu chỉnh `0,90`, `1.854` Beeknoee tokens).
   5. Bấm tab **`Bản tái lập NĐ123`** để chuyển đổi 1 chạm **`Bản gốc ↔ Bản tái lập chuẩn NĐ123`** (hiển thị lại chuẩn hóa kèm watermark `BẢN TÁI LẬP ĐỐI CHIẾU — KHÔNG THAY THẾ HÓA ĐƠN GỐC` & nút In A4).
-  6. (Tùy chọn) Chọn mẫu **Ảnh scan PNG rủi ro (`SAMPLE_RISKY_MST_SCAN`)** để chứng minh OCR Tesseract thật bắt cả **2 cảnh báo gian lận**: `MST_CHECKSUM_INVALID` + `MST_WATCHLIST_HIT`.
+  6. (Tùy chọn) Chọn mẫu **Ảnh scan PNG rủi ro (`SAMPLE_RISKY_MST_SCAN`)** để chứng minh OCR Tesseract thật bắt cả **2 cảnh báo bất thường**: `MST_CHECKSUM_INVALID` + `MST_WATCHLIST_HIT`.
 - **Câu chốt:** *"Thay vì trả về một hộp đen JSON, Verune biến kết quả AI — kể cả từ hóa đơn chụp nhăn/nghiêng — thành bằng chứng trực quan kèm bản tái lập chuẩn NĐ123 để kế toán xác minh từng con số trong 1 giây."*
 
 ### Màn 2 — Quy trình 3 vai trò Doanh nghiệp (Admin / Kế toán / Nhà cung cấp · ~3 phút)
@@ -90,7 +90,7 @@
 8. **Tại sao tab Giám sát AI (`#settings/monitor`) là chỉ đọc (read-only), không cho Admin chỉnh ngưỡng Circuit Breaker hoặc prompt ngay trên UI?**
    - Để tránh lệch cấu hình giữa giao diện và mã nguồn khi triển khai lại (configuration drift), giữ tính tái lập cho bộ kiểm định CI/CD. Tham số nhạy cảm được quản lý tập trung qua code & biến môi trường Railway; UI tập trung quan sát và kiểm định định lượng.
 
-### B. Nhóm Gian lận (Fraud Shield), Nghiệp vụ Kế toán & Pháp lý VN
+### B. Nhóm Cảnh báo Bất thường (Fraud Shield), Nghiệp vụ Kế toán & Pháp lý VN
 9. **Fraud Shield 5 luật xử lý hóa đơn có chiết khấu thương mại và phí dịch vụ như thế nào để tránh báo động giả?**
    - Parser bóc riêng `<TTCKTMai>` (`discountVnd`) và `<TPhi>` (`feeVnd`); luật `VAT_FORMULA_MISMATCH` kiểm tra công thức chuẩn `Tiền hàng - Chiết khấu + Phí + Thuế GTGT = Tổng thanh toán` (dung sai `±2đ`) trước khi kết luận sai lệch.
 10. **Kẻ gian cố tình nộp lại hóa đơn `00000102` dưới dạng `102` để lách trùng lặp thì hệ thống có bắt được không?**
@@ -137,7 +137,7 @@
 > *Bám sát trực tiếp bảng câu hỏi phản biện trong `1. Đồ án tốt nghiệp - Nội dung.docx` và `RUBRIC` chính thức của Trường Đại học Điện lực.*
 
 1. **Phạm vi bài toán có phù hợp chưa?**
-   - **Trả lời:** Rất phù hợp và sắc nét. Đề tài tập trung giải quyết trọn vẹn khâu **đối chiếu hóa đơn điện tử đầu vào (AP) và phát hiện gian lận thanh toán B2B** cho một doanh nghiệp bên mua theo đúng chuẩn pháp lý Việt Nam (NĐ123/2020, TT78/2021, TT80/2021, TT105/2020). Không dàn trải sang bài toán ERP toàn diện hay xuất hóa đơn đầu ra, phạm vi đủ sâu để hiện thực hóa hoàn chỉnh cả 4 tầng (Web, API, AI/OCR Agent, PostgreSQL 17) và triển khai Cloud thực tế.
+   - **Trả lời:** Rất phù hợp và sắc nét. Đề tài tập trung giải quyết trọn vẹn khâu **quản lý, đối chiếu hóa đơn điện tử đầu vào (AP) và cảnh báo bất thường** cho một doanh nghiệp bên mua theo đúng chuẩn pháp lý Việt Nam (NĐ123/2020, TT78/2021, TT80/2021, TT105/2020). Không dàn trải sang bài toán ERP toàn diện hay xuất hóa đơn đầu ra, phạm vi đủ sâu để hiện thực hóa hoàn chỉnh cả 4 tầng (Web, API, AI/OCR Agent, PostgreSQL 17) và triển khai Cloud thực tế.
 2. **Phần triển khai thực hiện đã bao quát đủ phạm vi của bài toán chưa?**
    - **Trả lời:** Bao quát đầy đủ **14/14 Use Case (`UC01–UC14`)** chia 3 phân hệ rõ ràng: (1) Xác thực HttpOnly/CSRF, OTP 6 số, RBAC, SoD, NCC/Watchlist, Sandbox Demo 1 chạm; (2) Vòng đời khoản chi 9 trạng thái, upload v1/v2 kiểm tra magic-byte, hàng đợi `SKIP LOCKED`, cổng đối tác NCC nộp nhanh, thông báo SSE/Email; (3) Pipeline AI lai 3 tầng, dây nối SVG Bezier hai chiều, Fraud Shield 5 luật luôn bật, báo cáo GTGT TT80/Excel OOXML, chuỗi băm kiểm toán SHA-256 và Admin AI Monitor.
 3. **Kết quả thực nghiệm và đánh giá có đảm bảo độ tin cậy không?**
