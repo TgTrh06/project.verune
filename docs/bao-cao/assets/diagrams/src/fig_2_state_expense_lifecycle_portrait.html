@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px}
+  .diagram{position:relative;width:884px;height:730px;border:1.8px solid #CBD5E1;border-radius:6px;background:#FAFBFD;overflow:hidden}
+  svg.arrows{position:absolute;inset:0;width:884px;height:730px;pointer-events:none}
+  .node{position:absolute;border-radius:6px;padding:10px 10px;border:2px solid #0F2B5B;background:#fff;box-shadow:0 2px 5px rgba(15,43,91,.07);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .node b{font-family:Consolas,monospace;font-size:13.8px;color:#0F2B5B;margin-bottom:3px}
+  .node span{font-size:11.6px;color:#334155;line-height:1.34}
+  .node.init{border-color:#475569;background:#F1F5F9}
+  .node.proc{border-color:#0E7490;background:#ECFEFF}.node.proc b{color:#0E7490}
+  .node.ok{border-color:#047857;background:#ECFDF5}.node.ok b{color:#047857}
+  .node.warn{border-color:#D97706;background:#FFFBEB}.node.warn b{color:#B45309}
+  .node.prop{border-color:#0F2B5B;background:#EFF4FA}
+  .node.final-ok{border:2.6px solid #047857;background:#D1FAE5}.node.final-ok b{color:#065F46}
+  .node.err{border-color:#DC2626;background:#FEF2F2}.node.err b{color:#B91C1C}
+  .node.cancel{border-color:#64748B;background:#E2E8F0;border-style:dashed}.node.cancel b{color:#334155}
+  .start-dot{position:absolute;width:20px;height:20px;border-radius:50%;background:#0F2B5B}
+  .lbl{position:absolute;font-size:10.6px;font-weight:700;color:#0F2B5B;background:#fff;border:1px solid #CBD5E1;border-radius:3px;padding:1.5px 6px;white-space:nowrap}
+  .lbl.rd{color:#B91C1C;border-color:#FCA5A5;background:#FEF2F2}
+  .lbl.em{color:#065F46;border-color:#6EE7B7;background:#ECFDF5}
+  .lbl.am{color:#92400E;border-color:#FCD34D;background:#FFFBEB}
+  .lbl.tl{color:#155E75;border-color:#67E8F9;background:#ECFEFF}
+
+  .legend{border:1.5px solid #CBD5E1;border-radius:5px;padding:9px 14px;background:#F8FAFC;font-size:11.6px;color:#1E293B;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1.5px;border:1px solid rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="diagram">
+    <svg class="arrows" viewBox="0 0 884 730" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0F2B5B"/></marker>
+        <marker id="ahT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0E7490"/></marker>
+        <marker id="ahE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/></marker>
+        <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/></marker>
+        <marker id="ahR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/></marker>
+        <marker id="ahG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/></marker>
+      </defs>
+
+      <!-- Start -> 1. assigned -->
+      <line x1="184" y1="68" x2="226" y2="68" stroke="#0F2B5B" stroke-width="2.2" marker-end="url(#ah)"/>
+      <!-- 1. assigned -> 2. processing -->
+      <line x1="418" y1="68" x2="508" y2="68" stroke="#0F2B5B" stroke-width="2.2" marker-end="url(#ah)"/>
+
+      <!-- 2. processing -> 3. matched (left branch) -->
+      <path d="M 560 112 L 560 158 L 194 158 L 194 202" stroke="#047857" stroke-width="2.2" fill="none" marker-end="url(#ahE)"/>
+      <!-- 2. processing -> 4. mismatch (center branch) -->
+      <path d="M 606 112 L 606 172 L 456 172 L 456 202" stroke="#D97706" stroke-width="2.2" fill="none" marker-end="url(#ahA)"/>
+      <!-- 2. processing -> 5. failed (right branch) -->
+      <path d="M 654 112 L 654 158 L 718 158 L 718 202" stroke="#DC2626" stroke-width="2.2" fill="none" marker-end="url(#ahR)"/>
+
+      <!-- 5. failed -> 2. processing (retry job dashed loop right side) -->
+      <path d="M 812 246 L 848 246 L 848 68 L 704 68" stroke="#64748B" stroke-width="1.9" stroke-dasharray="6,4" fill="none" marker-end="url(#ahG)"/>
+
+      <!-- 4. mismatch -> 3. matched (override) -->
+      <line x1="360" y1="246" x2="292" y2="246" stroke="#047857" stroke-width="2.1" stroke-dasharray="5,3" marker-end="url(#ahE)"/>
+
+      <!-- 3. matched -> 6. proposed -->
+      <path d="M 224 290 L 224 388 L 358 388" stroke="#0F2B5B" stroke-width="2.2" fill="none" marker-end="url(#ah)"/>
+      <!-- 4. mismatch -> 6. proposed (exception) -->
+      <line x1="456" y1="290" x2="456" y2="346" stroke="#D97706" stroke-width="2.2" marker-end="url(#ahA)"/>
+
+      <!-- 6. proposed -> 7. approved -->
+      <line x1="456" y1="432" x2="456" y2="528" stroke="#047857" stroke-width="2.3" marker-end="url(#ahE)"/>
+      <!-- 6. proposed -> 8. rejected -->
+      <path d="M 552 388 L 718 388 L 718 528" stroke="#DC2626" stroke-width="2.2" fill="none" marker-end="url(#ahR)"/>
+
+      <!-- 7. approved -> 3. matched (reopen) -->
+      <path d="M 360 572 L 154 572 L 154 292" stroke="#0F2B5B" stroke-width="1.9" stroke-dasharray="5,4" fill="none" marker-end="url(#ah)"/>
+
+      <!-- 1. assigned -> 9. cancelled (far left) -->
+      <path d="M 228 96 L 68 96 L 68 572 L 96 572" stroke="#64748B" stroke-width="1.9" stroke-dasharray="5,4" fill="none" marker-end="url(#ahG)"/>
+      <!-- 4. mismatch -> 9. cancelled -->
+      <path d="M 380 290 L 380 318 L 96 318 L 96 526" stroke="#64748B" stroke-width="1.7" stroke-dasharray="5,4" fill="none" marker-end="url(#ahG)"/>
+
+      <!-- 8. rejected -> 2. processing (reupload v2 bottom & left-up or outer right) -->
+      <path d="M 718 616 L 718 674 L 34 674 L 34 52 L 508 52" stroke="#0E7490" stroke-width="2.0" stroke-dasharray="6,4" fill="none" marker-end="url(#ahT)"/>
+    </svg>
+
+    <div class="start-dot" style="left:164px;top:58px"></div>
+
+    <!-- Row 1 -->
+    <div class="node init" style="left:228px;top:24px;width:190px;height:88px">
+      <b>1. assigned</b>
+      <span>Đã lập khoản chi,<br>chờ NCC / KT nộp HĐ</span>
+    </div>
+    <div class="node proc" style="left:510px;top:24px;width:192px;height:88px">
+      <b>2. processing</b>
+      <span>Hàng đợi SKIP LOCKED<br>OCR / AI &amp; 5 luật Fraud</span>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="node ok" style="left:98px;top:204px;width:192px;height:86px">
+      <b>3. matched</b>
+      <span>Khớp 8 trường &amp; dung sai<br>Sẵn sàng đề xuất duyệt</span>
+    </div>
+    <div class="node warn" style="left:360px;top:204px;width:192px;height:86px">
+      <b>4. mismatch</b>
+      <span>Lệch tiền / MST / VAT<br>hoặc cảnh báo Fraud</span>
+    </div>
+    <div class="node err" style="left:622px;top:204px;width:190px;height:86px">
+      <b>5. failed</b>
+      <span>Lỗi OCR sau 3 lượt thử<br>hoặc tệp không hợp lệ</span>
+    </div>
+
+    <!-- Row 3 -->
+    <div class="node prop" style="left:360px;top:348px;width:192px;height:84px">
+      <b>6. proposed</b>
+      <span>Kế toán đã đề xuất chi<br>(Kiểm soát SoD)</span>
+    </div>
+
+    <!-- Row 4 -->
+    <div class="node cancel" style="left:98px;top:530px;width:186px;height:84px">
+      <b>9. cancelled</b>
+      <span>Hủy khoản chi phí<br>(kèm lý do kiểm toán)</span>
+    </div>
+    <div class="node final-ok" style="left:360px;top:530px;width:192px;height:84px">
+      <b>7. approved</b>
+      <span>Đã phê duyệt chi trả<br>&amp; đủ điều kiện TT80</span>
+    </div>
+    <div class="node err" style="left:622px;top:530px;width:190px;height:84px">
+      <b>8. rejected</b>
+      <span>Từ chối (lý do ≥ 3 kt)<br>Yêu cầu nộp lại v2</span>
+    </div>
+
+    <!-- Labels -->
+    <div class="lbl" style="left:428px;top:76px">upload HĐ</div>
+    <div class="lbl em" style="left:212px;top:148px">khớp sạch</div>
+    <div class="lbl am" style="left:414px;top:162px">lệch / Fraud</div>
+    <div class="lbl rd" style="left:674px;top:148px">hết 3 retry</div>
+    <div class="lbl" style="left:786px;top:128px">retry job</div>
+    <div class="lbl em" style="left:295px;top:218px">override</div>
+    <div class="lbl" style="left:244px;top:364px">propose</div>
+    <div class="lbl am" style="left:466px;top:307px">đề xuất ngoại lệ</div>
+    <div class="lbl em" style="left:466px;top:468px">approve (SoD pass)</div>
+    <div class="lbl rd" style="left:636px;top:378px">reject</div>
+    <div class="lbl" style="left:162px;top:470px">reopen (lý do)</div>
+    <div class="lbl" style="left:46px;top:358px">cancel</div>
+    <div class="lbl tl" style="left:208px;top:663px">nộp lại hóa đơn v2 → tạo mới version &amp; reset hàng đợi</div>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:#F1F5F9"></i>Khởi tạo</span>
+    <span><i class="sw" style="background:#ECFEFF"></i>Đang xử lý</span>
+    <span><i class="sw" style="background:#ECFDF5"></i>Hợp lệ / Duyệt</span>
+    <span><i class="sw" style="background:#FFFBEB"></i>Cảnh báo lệch</span>
+    <span><i class="sw" style="background:#FEF2F2"></i>Lỗi / Từ chối</span>
+    <span><i class="sw" style="background:#E2E8F0"></i>Đã hủy</span>
+    <span><b>RBAC/SoD + SHA-256</b></span>
+  </div>
+</div>
+</body>
+</html>

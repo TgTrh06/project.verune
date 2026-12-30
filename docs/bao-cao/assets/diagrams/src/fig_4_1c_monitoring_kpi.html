@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:14px}
+
+  .mon-wrap{border:2px solid #0E7490;border-radius:6px;background:#F2FAFC;padding:14px 16px;display:flex;flex-direction:column;gap:11px}
+  .mon-h{display:flex;justify-content:space-between;align-items:center;font-size:13.2px;font-weight:800;color:#0F2B5B}
+  .mon-h .pill{background:#0E7490;color:#fff;font-family:Consolas,monospace;font-size:11px;padding:2px 9px;border-radius:3px}
+  .flow{display:grid;grid-template-columns:1fr 22px 1.22fr 22px 1.1fr;align-items:stretch}
+  .card{border:1.6px solid #0F2B5B;border-top:4px solid #0F2B5B;border-radius:5px;background:#fff;padding:11px 12px;display:flex;flex-direction:column;gap:5px}
+  .card.c2{border-color:#D97706;border-top-color:#D97706}
+  .card.c3{border-color:#047857;border-top-color:#047857}
+  .card b{font-size:13px;color:#0F2B5B}
+  .card p{font-size:11.9px;line-height:1.44;color:#334155}
+  .card code{font-family:Consolas,monospace;font-size:10.4px;background:#E2E8F0;padding:1px 4px;border-radius:2px;color:#0F2B5B;white-space:nowrap}
+  .arr{display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#0E7490}
+
+  .ver-bar{background:#0F2B5B;color:#fff;border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;text-align:center}
+  .vb{border-right:1px solid rgba(255,255,255,.18);padding:0 6px}
+  .vb:last-child{border-right:none}
+  .vb strong{display:block;font-size:14.8px;color:#7DD3FC;margin-bottom:3px}
+  .vb span{font-size:11.3px;color:#E2E8F0}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="mon-wrap">
+    <div class="mon-h">
+      <span>HẠ TẦNG GIÁM SÁT TELEMETRY &amp; PROMETHEUS / GRAFANA</span>
+      <span class="pill">Observability · Live</span>
+    </div>
+    <div class="flow">
+      <div class="card">
+        <b>1. Python Agent /metrics</b>
+        <p>Ring buffer 200 mẫu độ trễ, 30 trace, bộ đếm Smart-Skip, CB <code>120s</code> và Beeknoee Tokens theo model.</p>
+      </div>
+      <div class="arr">→</div>
+      <div class="card c2">
+        <b>2. Prometheus Scrape</b>
+        <p>Triển khai qua <code>infra/monitoring/</code><br><code>docker-compose.monitoring.yml</code> để thu thập định kỳ chỉ số HTTP &amp; OCR từ Agent.</p>
+      </div>
+      <div class="arr">→</div>
+      <div class="card c3">
+        <b>3. Grafana &amp; Admin Monitor</b>
+        <p>Bảng điều khiển Token / Latency trực quan + màn <code>#settings/monitor</code> chỉ đọc &amp; kích hoạt Benchmark 12 ca.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="ver-bar">
+    <div class="vb"><strong>99 / 100 / 100 / 100</strong><span>Lighthouse Desktop</span></div>
+    <div class="vb"><strong>92 / 100 / 100 / 100</strong><span>Lighthouse Mobile</span></div>
+    <div class="vb"><strong>0 / 28 vi phạm</strong><span>Axe WCAG 2.1 AA</span></div>
+    <div class="vb"><strong>12 / 12 (100%)</strong><span>Benchmark CI --strict</span></div>
+    <div class="vb"><strong>98.0 / 100 (A+)</strong><span>Tổng điểm Stage 3</span></div>
+  </div>
+</div>
+</body>
+</html>

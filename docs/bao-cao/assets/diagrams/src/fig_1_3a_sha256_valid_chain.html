@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF}
+  .band{border:2px solid #047857;border-radius:6px;background:#F6FDF9;padding:15px 16px;display:flex;flex-direction:column;gap:13px}
+  .band-head{display:flex;justify-content:space-between;align-items:center}
+  .band-title{font-size:14.2px;font-weight:800;color:#047857;display:flex;align-items:center;gap:9px}
+  .pill{font-size:11px;font-weight:800;padding:2px 9px;border-radius:3px;color:#fff;background:#047857;letter-spacing:.03em}
+  .uq-tag{font-family:Consolas,monospace;font-size:11.6px;font-weight:700;color:#0F2B5B;background:#EFF4FA;border:1.3px solid #0F2B5B;border-radius:4px;padding:2px 9px}
+
+  .chain{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr 24px 1fr;align-items:stretch}
+  .blk{border:1.8px solid #0F2B5B;border-radius:5px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+  .blk-h{background:#0F2B5B;color:#fff;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:800}
+  .blk-h span{font-family:Consolas,monospace;font-size:11px;opacity:.92}
+  .blk-b{padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+  .kv{display:flex;justify-content:space-between;align-items:center;gap:5px;border-bottom:1px dashed #E2E8F0;padding-bottom:5px}
+  .kv:last-child{border-bottom:none;padding-bottom:0}
+  .k{color:#475569;font-size:11.3px}
+  .v{font-family:Consolas,monospace;font-size:10.5px;font-weight:700;color:#0F172A;background:#F1F5F9;padding:2px 5px;border-radius:3px;white-space:nowrap}
+  .v.blue{background:#DBEAFE;color:#0F2B5B}
+  .v.green{background:#D1FAE5;color:#065F46}
+  .link-arr{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#047857;font-size:18px;font-weight:900}
+  .link-arr span{font-size:9.6px;font-weight:700;color:#475569;margin-top:2px;text-align:center}
+
+  .formula-row{display:grid;grid-template-columns:1.68fr 1fr;gap:12px}
+  .formula{background:#0F1E36;color:#E2E8F0;border-radius:5px;padding:11px 14px;font-family:Consolas,monospace;font-size:11.6px;line-height:1.5;border-left:4px solid #38BDF8;white-space:pre}
+  .formula b{color:#7DD3FC}
+  .lock-box{background:#EFF4FA;border:1.5px solid #0F2B5B;border-radius:5px;padding:10px 12px;font-size:12.2px;color:#0F2B5B;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .lock-box code{font-family:Consolas,monospace;font-size:11.2px;font-weight:700;color:#0E7490;background:#E0F2FE;padding:3px 6px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="band">
+    <div class="band-head">
+      <div class="band-title">A. CHUỖI SỰ KIỆN KIỂM TOÁN HỢP LỆ (VALID = TRUE) <span class="pill">VERIFIED</span></div>
+      <div class="uq-tag">UNIQUE (organization_id, seq)</div>
+    </div>
+
+    <div class="chain">
+      <div class="blk">
+        <div class="blk-h">#1 (Genesis)<span>seq=1</span></div>
+        <div class="blk-b">
+          <div class="kv"><span class="k">action</span><span class="v">EXPENSE_CREATED</span></div>
+          <div class="kv"><span class="k">actor</span><span class="v">admin</span></div>
+          <div class="kv"><span class="k">prevHash</span><span class="v blue">0000…0000</span></div>
+          <div class="kv"><span class="k">eventHash</span><span class="v green">a94f…c21e</span></div>
+        </div>
+      </div>
+      <div class="link-arr">→<span>khóa</span></div>
+      <div class="blk">
+        <div class="blk-h">Sự kiện #2<span>seq=2</span></div>
+        <div class="blk-b">
+          <div class="kv"><span class="k">action</span><span class="v">INVOICE_UPLOADED</span></div>
+          <div class="kv"><span class="k">actor</span><span class="v">vendor</span></div>
+          <div class="kv"><span class="k">prevHash</span><span class="v blue">a94f…c21e</span></div>
+          <div class="kv"><span class="k">eventHash</span><span class="v green">7d10…8b44</span></div>
+        </div>
+      </div>
+      <div class="link-arr">→<span>khóa</span></div>
+      <div class="blk">
+        <div class="blk-h">Sự kiện #3<span>seq=3</span></div>
+        <div class="blk-b">
+          <div class="kv"><span class="k">action</span><span class="v">FIELDS_OVERRIDDEN</span></div>
+          <div class="kv"><span class="k">actor</span><span class="v">accountant</span></div>
+          <div class="kv"><span class="k">prevHash</span><span class="v blue">7d10…8b44</span></div>
+          <div class="kv"><span class="k">eventHash</span><span class="v green">3e88…f09a</span></div>
+        </div>
+      </div>
+      <div class="link-arr">→<span>khóa</span></div>
+      <div class="blk">
+        <div class="blk-h">#N (Head)<span>seq=N</span></div>
+        <div class="blk-b">
+          <div class="kv"><span class="k">action</span><span class="v">EXPENSE_DECIDED</span></div>
+          <div class="kv"><span class="k">actor</span><span class="v">admin</span></div>
+          <div class="kv"><span class="k">prevHash</span><span class="v blue">3e88…f09a</span></div>
+          <div class="kv"><span class="k">eventHash</span><span class="v green">headHash</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="formula-row">
+      <div class="formula"><b>eventHash[k]</b> = SHA-256( canonicalJson({ organizationId, seq,
+  actorId, actorRole, action, targetType, targetId,
+  payload, prevHash, createdAtIso }) )</div>
+      <div class="lock-box">
+        <b>Tuần tự hóa chống đứt gãy đồng thời:</b>
+        <code>pg_advisory_xact_lock(hashtext(orgId))</code>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

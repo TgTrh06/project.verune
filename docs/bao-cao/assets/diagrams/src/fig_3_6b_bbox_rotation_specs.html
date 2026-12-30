@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:grid;grid-template-columns:1.12fr 1fr;gap:16px}
+  .card{border:1.8px solid #CBD5E1;border-top:5px solid #0F2B5B;border-radius:6px;background:#FAFBFD;padding:15px 17px;display:flex;flex-direction:column;gap:11px}
+  .card.c2{border-top-color:#047857;background:#F6FDF9}
+  .card h3{font-size:14.6px;font-weight:800;color:#0F2B5B}
+  .rot-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-family:Consolas,monospace;font-size:12.4px}
+  .rc{background:#EFF4FA;border:1.3px solid #BFDBFE;border-radius:5px;padding:10px 12px;line-height:1.45;color:#0F2B5B}
+  .rc b{display:block;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;color:#0E7490;margin-bottom:2px}
+  .note{font-size:12px;color:#334155;background:#fff;border:1.2px solid #CBD5E1;border-left:4px solid #0F2B5B;border-radius:4px;padding:8px 11px;line-height:1.42}
+  .spec-list{font-size:12.6px;line-height:1.5;color:#1E293B;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+  .spec-list code{font-family:Consolas,monospace;font-size:11.4px;background:#E2E8F0;padding:1px 4px;border-radius:3px;color:#0F2B5B}
+  .pill-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+  .pill{font-size:11px;font-weight:800;color:#065F46;background:#D1FAE5;border:1px solid #6EE7B7;border-radius:3px;padding:3px 9px}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="card">
+    <h3>Ma trận xoay BBox chuẩn hóa [0..1]</h3>
+    <div class="rot-grid">
+      <div class="rc"><b>0° (mặc định)</b>(x, y, w, h)</div>
+      <div class="rc"><b>90° theo kim ĐH</b>(1−y−h, x, h, w)</div>
+      <div class="rc"><b>180° đảo ngược</b>(1−x−w, 1−y−h, w, h)</div>
+      <div class="rc"><b>270° ngược kim</b>(y, 1−x−w, h, w)</div>
+    </div>
+    <div class="note"><b>Bất biến tỷ lệ:</b> Phóng to, thu nhỏ hoặc xoay trang 90°/180°/270° diễn ra hoàn toàn phía trình duyệt, giữ nguyên độ khớp từng pixel chữ mà không cần gọi lại API.</div>
+  </div>
+
+  <div class="card c2">
+    <h3>Tối ưu 60fps, Mobile &amp; Bản tái lập NĐ123</h3>
+    <ul class="spec-list">
+      <li>Cập nhật tọa độ theo nhịp <code>requestAnimationFrame</code> và <code>ResizeObserver</code>; tự ẩn đường nối khi cuộn khuất (Clip Guard).</li>
+      <li><b>Mobile Auto-Fit:</b> PDF vừa khít màn hình <code>375px</code>, vùng chạm hộp bao mở rộng <code>-inset-2</code> chống bấm trượt.</li>
+      <li><b>Bản tái lập NĐ123:</b> Chuyển đổi 1 chạm với Bản gốc, đồng bộ trực tiếp 8 trường sửa tay và in chuẩn A4 kèm watermark pháp lý.</li>
+    </ul>
+    <div class="pill-row">
+      <span class="pill">60fps rAF</span>
+      <span class="pill">Auto-Fit 375px</span>
+      <span class="pill">Watermark A4</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

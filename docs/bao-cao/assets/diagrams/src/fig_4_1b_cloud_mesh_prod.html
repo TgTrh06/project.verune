@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF}
+  .dep-wrap{border:2px solid #047857;border-radius:6px;background:#F4FCF8;padding:15px 16px;display:flex;flex-direction:column;gap:12px}
+  .sec-h{display:flex;justify-content:space-between;align-items:center;font-size:13.2px;font-weight:800;color:#0F2B5B}
+  .sec-h .pill{background:#0F2B5B;color:#fff;font-family:Consolas,monospace;font-size:11px;padding:2px 10px;border-radius:3px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .dc{border:1.8px solid #047857;border-top:5px solid #047857;border-radius:6px;background:#fff;padding:13px 15px;display:flex;flex-direction:column;gap:7px}
+  .dc.nv{border-color:#0F2B5B;border-top-color:#0F2B5B}
+  .dc.tl{border-color:#0E7490;border-top-color:#0E7490}
+  .dc.am{border-color:#D97706;border-top-color:#D97706}
+  .dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .dh b{font-size:14.2px;color:#0F2B5B}
+  .url{font-family:Consolas,monospace;font-size:10.8px;color:#0E7490;background:#F0FAFC;border:1px solid #BAE6FD;padding:2px 7px;border-radius:3px;white-space:nowrap}
+  .dc ul{padding-left:18px;font-size:12.4px;line-height:1.48;color:#1E293B}
+  .dc li{margin-bottom:3px}
+  .dc code{font-family:Consolas,monospace;font-size:11.2px;background:#F1F5F9;padding:0 4px;border-radius:2px;color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="dep-wrap">
+    <div class="sec-h">
+      <span>GIAI ĐOẠN 2 · TRIỂN KHAI SONG SONG PRODUCTION (CLOUD MESH 4 DỊCH VỤ)</span>
+      <span class="pill">Zero-Downtime · Fail-Closed</span>
+    </div>
+    <div class="grid">
+      <div class="dc nv">
+        <div class="dh"><b>1. Vercel Edge SPA</b><span class="url">pyneath.vercel.app</span></div>
+        <ul>
+          <li>Build Vite 7 &amp; cấu hình <code>CDN-Cache-Control</code></li>
+          <li>Same-Origin Rewrite <code>/api/v1/*</code> → Railway</li>
+          <li>Đạt 5/5 Security Headers (<code>CSP=0</code> lỗi)</li>
+          <li>Hỗ trợ cookie HttpOnly First-Party trên Safari iOS</li>
+        </ul>
+      </div>
+      <div class="dc tl">
+        <div class="dh"><b>2. Railway Core API</b><span class="url">api-production-*.railway.app</span></div>
+        <ul>
+          <li>NestJS 11 Modular Monolith trên Node.js 22</li>
+          <li>HttpOnly Cookie + CSRF + CORS khóa chặt</li>
+          <li>Worker hàng đợi bền vững <code>SKIP LOCKED</code></li>
+          <li>Cổng kiểm tra sức khỏe <code>/health/ready</code></li>
+        </ul>
+      </div>
+      <div class="dc am">
+        <div class="dh"><b>3. Railway AI Agent</b><span class="url">private-mesh (internal)</span></div>
+        <ul>
+          <li>Python 3.12 FastAPI + Tesseract 5 (<code>vie+eng</code>)</li>
+          <li>280 DPI · Auto-Deskew · Illumination Flattening</li>
+          <li>Beeknoee 2-Tier + Circuit Breaker <code>120s</code></li>
+          <li>Bảo vệ <code>x-agent-internal-secret</code> (fail-closed 503)</li>
+        </ul>
+      </div>
+      <div class="dc">
+        <div class="dh"><b>4. PostgreSQL 17 &amp; S3</b><span class="url">Zero Public DB Port</span></div>
+        <ul>
+          <li>14 bảng chuẩn hóa (migration <code>0001→0006</code>)</li>
+          <li>8 cột JSONB (<code>bounding_boxes</code>) kiểm chứng Zod</li>
+          <li>Chuỗi băm bất biến SHA-256 <code>audit_events</code></li>
+          <li>Kho tệp Object Storage kiểm tra magic-byte &amp; SHA-256</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

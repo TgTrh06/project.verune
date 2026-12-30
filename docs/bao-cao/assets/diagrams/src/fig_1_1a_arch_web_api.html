@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px}
+  .mono{font-family:Consolas,"Courier New",monospace}
+  .tier{border:2px solid #0F2B5B;border-radius:6px;overflow:hidden;background:#F8FAFC}
+  .tier.t2{border-color:#0E7490;background:#F2FAFC}
+  .th{background:#0F2B5B;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12.6px;font-weight:800;letter-spacing:.02em}
+  .t2 .th{background:#0E7490}
+  .th span.badge{font-family:Consolas,monospace;font-size:11.2px;background:rgba(255,255,255,.16);padding:2px 8px;border-radius:3px}
+  .tb{padding:12px 14px;display:grid;gap:11px}
+  .g-t1{grid-template-columns:1.05fr 1.55fr 1fr}
+  .g-t2-top{grid-template-columns:repeat(3,1fr)}
+  .g-t2-bot{grid-template-columns:repeat(2,1fr);margin-top:-2px}
+  .box{background:#fff;border:1.5px solid #CBD5E1;border-top:4px solid #0F2B5B;border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .t2 .box{border-top-color:#0E7490}
+  .box b{font-size:13.2px;color:#0F2B5B;display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+  .box p{font-size:12.1px;color:#334155;line-height:1.44}
+  .box code{font-family:Consolas,monospace;font-size:11px;background:#E2E8F0;padding:0 3px;border-radius:2px;color:#0F2B5B}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+  .ch{font-size:10.6px;font-weight:700;padding:2px 7px;border-radius:3px;background:#EFF4FA;color:#0F2B5B;border:1px solid #BFDBFE}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .role{background:#FFFFFF;border:1.2px solid #CBD5E1;border-radius:4px;padding:6px 8px;font-size:11.3px;line-height:1.32;color:#334155}
+  .role strong{display:block;color:#0F2B5B;font-size:11.8px;margin-bottom:1px}
+  .bus{display:flex;justify-content:center;align-items:center;font-size:11.8px;font-weight:800;color:#0F2B5B}
+  .bus span{background:#EFF4FA;border:1.3px solid #93C5FD;padding:4px 16px;border-radius:999px}
+  .cross{background:#E0F2FE;border-top:1.3px solid #7DD3FC;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11.4px;font-weight:700;color:#0F2B5B;gap:10px}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <!-- Tầng 1 -->
+  <div class="tier">
+    <div class="th"><span>TẦNG 1 · TRÌNH DIỄN &amp; NGƯỜI DÙNG (PRESENTATION)</span><span class="badge">Vercel · pyneath.vercel.app</span></div>
+    <div class="tb g-t1">
+      <div class="roles">
+        <div class="role"><strong>Quản trị (Admin)</strong>Giám sát AI, Audit, Watchlist</div>
+        <div class="role"><strong>Kế toán (Acct)</strong>Soát AP, BBox, TT80/MISA</div>
+        <div class="role"><strong>Nhà cung cấp</strong>Cổng nộp HĐ &amp; đối soát</div>
+        <div class="role"><strong>Khách (#demo)</strong>4 mẫu NĐ123 &amp; Sandbox</div>
+      </div>
+      <div class="box">
+        <b>apps/web — SPA <span class="ch">60.59 KB gzip</span></b>
+        <p>React 19 · TypeScript · Vite 7 · Motion · tải lười <code>pdfjs-dist</code> · Scan Viewer SVG Bezier + Bản tái lập NĐ123 (A4 watermark) · chuẩn <code>dd/mm/yyyy</code>.</p>
+        <div class="chips"><span class="ch">Vitest 87/87</span><span class="ch">WCAG AA 0/28</span><span class="ch">LH 99/100</span><span class="ch">VI / EN</span></div>
+      </div>
+      <div class="box">
+        <b>packages/contracts</b>
+        <p>Nguồn sự thật duy nhất: Zod v4, DTO, enum 9 trạng thái &amp; kiểm chứng biên (135 Web + 74 API).</p>
+        <div class="chips"><span class="ch">Zod v4</span><span class="ch">0 import cycle</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bus"><span>▼ HTTPS REST /api/v1/* (Same-Origin Proxy) · HttpOnly Cookie · CSRF · SSE ▼</span></div>
+
+  <!-- Tầng 2 -->
+  <div class="tier t2">
+    <div class="th"><span>TẦNG 2 · ĐIỀU PHỐI NGHIỆP VỤ &amp; API (NESTJS 11 MODULAR MONOLITH)</span><span class="badge">Railway · Node.js 22 · API 60/60</span></div>
+    <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:11px">
+        <div class="box"><b>Identity / OTP</b><p>HttpOnly Cookie, băm mật khẩu scrypt, OTP 6 số chống dò email &amp; RBAC 3 vai trò.</p></div>
+        <div class="box"><b>Expenses / AP</b><p>9 trạng thái khoản chi, kiểm soát SoD maker-checker, xuất TT80/MISA XLSX Pure-Node.</p></div>
+        <div class="box"><b>Fraud &amp; SHA-256</b><p>Lưu vết 5 luật gian lận, quản trị Watchlist &amp; chuỗi băm bất biến <code>verify()</code>.</p></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:11px">
+        <div class="box"><b>Demo Sandbox</b><p>Khởi tạo tổ chức cô lập TTL 24h &amp; phòng Lab quét 4 mẫu NĐ123 không lưu DB thật.</p></div>
+        <div class="box"><b>AI Monitor &amp; Telemetry</b><p>Proxy telemetry chỉ đọc, thống kê Beeknoee Tokens, Benchmark &amp; điểm cuối <code>/metrics</code>.</p></div>
+      </div>
+    </div>
+    <div class="cross">
+      <span>Cross-cutting: Config · Security (Rate Limit, CSRF, Helmet) · Health · OpenAPI 3.1 · Preferences · Magic-Byte Guard</span>
+      <span class="mono" style="white-space:nowrap">Timeout 75s/55s</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

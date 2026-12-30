@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px}
+  .band{border:2px solid #DC2626;border-radius:6px;background:#FEF7F7;padding:15px 16px;display:flex;flex-direction:column;gap:13px}
+  .band-head{display:flex;justify-content:space-between;align-items:center}
+  .band-title{font-size:13.2px;font-weight:800;color:#B91C1C;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .pill{font-size:10.4px;font-weight:800;padding:2px 8px;border-radius:3px;color:#fff;background:#DC2626;letter-spacing:.02em;white-space:nowrap}
+  .uq-tag{font-family:Consolas,monospace;font-size:10.8px;font-weight:700;color:#991B1B;background:#FEE2E2;border:1.3px solid #DC2626;border-radius:4px;padding:2px 8px;white-space:nowrap}
+
+  .bad-grid{display:grid;grid-template-columns:1fr 34px 1fr 34px 1.15fr;align-items:stretch}
+  .blk{border:1.8px solid #DC2626;border-radius:5px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+  .blk.warn{border-color:#D97706}
+  .blk-h{background:#B91C1C;color:#fff;padding:7px 11px;display:flex;justify-content:space-between;align-items:center;font-size:12.6px;font-weight:800}
+  .blk.warn .blk-h{background:#B45309}
+  .blk-h span{font-family:Consolas,monospace;font-size:11.2px;opacity:.92}
+  .blk-b{padding:10px 11px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .kv{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px dashed #E2E8F0;padding-bottom:6px}
+  .kv:last-child{border-bottom:none;padding-bottom:0}
+  .k{color:#475569;font-size:11.8px}
+  .v{font-family:Consolas,monospace;font-size:11.2px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap}
+  .v.blue{background:#DBEAFE;color:#0F2B5B}
+  .v.red{background:#FEE2E2;color:#991B1B}
+  .link-arr{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#DC2626;font-size:20px;font-weight:900}
+  .link-arr span{font-size:9.8px;font-weight:700;color:#475569;margin-top:2px;text-align:center}
+  .link-arr.vfy{color:#0F2B5B}
+
+  .api-card{background:#0F1E36;border:1.8px solid #0F2B5B;border-radius:5px;overflow:hidden;display:flex;flex-direction:column}
+  .api-h{background:#0F2B5B;color:#fff;padding:7px 12px;font-family:Consolas,monospace;font-size:11.8px;font-weight:800}
+  .api-b{padding:14px 15px;font-family:Consolas,monospace;font-size:12.4px;line-height:1.62;color:#E2E8F0;display:block;white-space:pre;flex:1}
+  .k2{color:#7DD3FC}.badv{color:#FCA5A5;font-weight:700}.num{color:#FCD34D}.s2{color:#86EFAC}
+
+  .legend{background:#F8FAFC;border:1.3px solid #CBD5E1;border-radius:5px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11.8px;color:#334155}
+  .legend b{color:#0F2B5B}
+  .legend code{font-family:Consolas,monospace;font-size:11px;background:#E2E8F0;padding:1px 4px;border-radius:2px;color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="band">
+    <div class="band-head">
+      <div class="band-title">B. PHÁT HIỆN SỬA / XÓA TRÁI PHÉP TRONG POSTGRESQL <span class="pill">TAMPER DETECTED</span></div>
+      <div class="uq-tag">Append-Only · Phát hiện 100%</div>
+    </div>
+
+    <div class="bad-grid">
+      <div class="blk">
+        <div class="blk-h">Sự kiện #k (Bị sửa SQL)<span>seq=k</span></div>
+        <div class="blk-b">
+          <div class="kv"><span class="k">payload sửa</span><span class="v red">18M → 15M</span></div>
+          <div class="kv"><span class="k">eventHash lưu</span><span class="v blue">7d10…8b44</span></div>
+          <div class="kv"><span class="k">recomputed</span><span class="v red">f2c1…91aa (!)</span></div>
+          <div class="kv"><span class="k">Kết luận</span><span class="v red">recomputed ≠ stored</span></div>
+        </div>
+      </div>
+
+      <div class="link-arr">✕<span>gãy<br>chuỗi</span></div>
+
+      <div class="blk warn">
+        <div class="blk-h">Sự kiện #k+1 (Sau đó)<span>seq=k+1</span></div>
+        <div class="blk-b">
+          <div class="kv"><span class="k">prevHash lưu</span><span class="v blue">7d10…8b44</span></div>
+          <div class="kv"><span class="k">Tính lại #k</span><span class="v red">prev ≠ newHash</span></div>
+          <div class="kv"><span class="k">Xóa dòng #k</span><span class="v red">seq ≠ idx + 1</span></div>
+          <div class="kv"><span class="k">Định vị lỗi</span><span class="v red">Đúng vị trí #k</span></div>
+        </div>
+      </div>
+
+      <div class="link-arr vfy">→<span>verify()</span></div>
+
+      <div class="api-card">
+        <div class="api-h">POST /api/v1/audit-events/verify</div>
+        <div class="api-b">{
+  <span class="k2">"valid"</span>: <span class="badv">false</span>,
+  <span class="k2">"checkedCount"</span>: <span class="num">k</span>,
+  <span class="k2">"brokenAtSeq"</span>: <span class="num">k</span>,
+  <span class="k2">"headHash"</span>: <span class="s2">"a94f…c21e"</span>
+}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><b>Bảng:</b> <code>audit_events</code> (<code>ON DELETE SET NULL</code>)</span>
+    <span><b>Mật mã:</b> SHA-256 FIPS 180-4 · 64 ký tự hex</span>
+    <span><b>Xuất:</b> CSV (UTF-8 BOM) &amp; JSON</span>
+  </div>
+</div>
+</body>
+</html>

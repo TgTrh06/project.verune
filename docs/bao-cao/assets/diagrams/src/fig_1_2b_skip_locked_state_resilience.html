@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:14px}
+  .mono{font-family:Consolas,"Courier New",monospace}
+  .card{border:1.8px solid #CBD5E1;border-top:5px solid #0E7490;border-radius:5px;background:#FFFFFF;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+  .card-title{font-size:14.2px;font-weight:800;color:#0F2B5B;display:flex;justify-content:space-between;align-items:center}
+  .states{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr 22px 1fr 14px 1fr;align-items:center}
+  .st{border:1.8px solid #64748B;border-radius:5px;padding:10px 6px;text-align:center;background:#F8FAFC}
+  .st b{display:block;font-family:Consolas,monospace;font-size:13px;color:#0F172A;margin-bottom:3px}
+  .st span{font-size:11.6px;color:#475569;display:block}
+  .st.proc{border-color:#0E7490;background:#ECFEFF}.st.proc b{color:#0E7490}
+  .st.ret{border-color:#D97706;background:#FFFBEB}.st.ret b{color:#B45309}
+  .st.ok{border-color:#047857;background:#ECFDF5}.st.ok b{color:#047857}
+  .st.err{border-color:#DC2626;background:#FEF2F2}.st.err b{color:#B91C1C}
+  .arr{text-align:center;font-size:17px;font-weight:900;color:#0E7490}
+  .arr.sep{color:#94A3B8;font-size:15px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .m{background:#EFF4FA;border:1.3px solid #BFDBFE;border-radius:5px;padding:9px 10px;text-align:center}
+  .m b{display:block;font-size:15.5px;font-weight:800;color:#0F2B5B}
+  .m span{font-size:12px;color:#475569}
+
+  .res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .ri{background:#F8FAFC;border:1.5px solid #CBD5E1;border-top:4px solid #047857;border-radius:5px;padding:12px 13px;display:flex;flex-direction:column;gap:5px}
+  .ri b{font-size:13.4px;color:#0F2B5B}
+  .ri p{font-size:12.4px;line-height:1.45;color:#1E293B}
+  .ri code{font-family:Consolas,monospace;font-size:11.2px;background:#E2E8F0;padding:1px 4px;border-radius:2px;color:#0F2B5B}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="card">
+    <div class="card-title">
+      <span>Máy trạng thái tác vụ (ExtractionJobStatusSchema — 5 trạng thái)</span>
+      <span class="mono" style="font-size:11.5px;color:#0E7490;background:#ECFEFF;padding:2px 8px;border-radius:3px;border:1px solid #A5F3FC">ACID PostgreSQL 17</span>
+    </div>
+    <div class="states">
+      <div class="st"><b>queued</b><span>Chờ xử lý</span></div>
+      <div class="arr">→</div>
+      <div class="st proc"><b>processing</b><span>Khóa thuê 90s</span></div>
+      <div class="arr">→</div>
+      <div class="st ret"><b>retrying</b><span>attempts &lt; 3</span></div>
+      <div class="arr">→</div>
+      <div class="st ok"><b>completed</b><span>Đã đối soát</span></div>
+      <div class="arr sep">/</div>
+      <div class="st err"><b>failed</b><span>Hết 3 lượt</span></div>
+    </div>
+    <div class="kpis">
+      <div class="m"><b>2 / inst</b><span>Concurrency</span></div>
+      <div class="m"><b>90 giây</b><span>Lease Timeout</span></div>
+      <div class="m"><b>5 giây</b><span>Sweep Interval</span></div>
+      <div class="m"><b>3 lần</b><span>Max Attempts</span></div>
+    </div>
+  </div>
+
+  <div class="res-grid">
+    <div class="ri">
+      <b>Zero Lock Contention</b>
+      <p>Hai replica API chạy song song không bao giờ nhận trùng 1 dòng nhờ khóa hàng <code>SKIP LOCKED</code>.</p>
+    </div>
+    <div class="ri">
+      <b>Tự thu hồi sau crash / restart</b>
+      <p>Hết hạn khóa thuê <code>locked_until (90s)</code>, boot sweep tự chuyển tác vụ treo về <code>retrying</code>.</p>
+    </div>
+    <div class="ri">
+      <b>Thử lại thủ công &amp; Chỉ mục O(log N)</b>
+      <p>Admin/KT gọi <code>POST /jobs/:id/retry</code>; index kép <code>(status, locked_until)</code> giữ quét cực nhanh.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

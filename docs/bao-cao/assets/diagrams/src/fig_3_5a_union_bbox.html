@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF}
+  .panel{border:2px solid #0F2B5B;border-top:6px solid #0F2B5B;border-radius:6px;background:#FAFBFD;padding:15px 18px;display:flex;flex-direction:column;gap:12px}
+  .ph{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #CBD5E1;padding-bottom:8px}
+  .ph h2{font-size:15.5px;font-weight:800;color:#0F2B5B}
+  .case-pill{font-family:Consolas,monospace;font-size:11.4px;font-weight:800;color:#fff;background:#0F2B5B;padding:3px 10px;border-radius:4px}
+  .ex-box{background:#fff;border:1.5px solid #CBD5E1;border-radius:5px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+  .ex-lbl{font-size:11.6px;font-weight:800;color:#475569;letter-spacing:.03em;text-transform:uppercase}
+  .tok-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .tok{border:1.5px dashed #64748B;border-radius:4px;padding:4px 9px;font-family:Consolas,monospace;font-size:12.8px;background:#F8FAFC;color:#0F172A}
+  .merged{border:2px solid #0E7490;background:#ECFEFF;border-radius:5px;padding:5px 11px;font-family:Consolas,monospace;font-size:12.8px;font-weight:800;color:#0F2B5B;display:inline-flex;align-items:center;gap:8px}
+  .merged.am{border-color:#D97706;background:#FFFBEB}
+  .tag{font-size:11px;font-weight:800;color:#fff;background:#0E7490;padding:2px 8px;border-radius:3px}
+  .tag.am{background:#B45309}
+  .code{background:#0F1E36;color:#E2E8F0;border-radius:5px;padding:12px 15px;font-family:Consolas,monospace;font-size:12.2px;line-height:1.55;border-left:5px solid #38BDF8;white-space:pre-wrap}
+  .code b{color:#7DD3FC}
+  .code .hi{color:#FCD34D;font-weight:700}
+  ul.notes{padding-left:20px;font-size:12.6px;line-height:1.48;color:#1E293B;display:flex;flex-direction:column;gap:5px}
+  ul.notes code{font-family:Consolas,monospace;font-size:11.6px;background:#E2E8F0;padding:1px 4px;border-radius:3px;color:#0F2B5B}
+  .badge-bot{background:#ECFDF5;border:1.5px solid #047857;border-radius:5px;padding:9px 12px;font-size:12.4px;color:#065F46;font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="panel">
+    <div class="ph">
+      <h2>Ghép Hộp bao Đa từ (Multi-Token Union BBox) &amp; Fuzzy Recovery</h2>
+      <span class="case-pill">BM08_VN_LONG_DATE</span>
+    </div>
+
+    <div class="ex-box">
+      <div class="ex-lbl">Ví dụ A — Ngày lập dài tiếng Việt (max_span = 7 từ)</div>
+      <div class="tok-row">
+        <span class="tok">Ngày</span><span class="tok">20</span><span class="tok">tháng</span><span class="tok">12</span><span class="tok">năm</span><span class="tok">2026</span>
+        <span style="font-weight:900;color:#0E7490;font-size:18px">⇒</span>
+        <span class="merged">Ngày 20 tháng 12 năm 2026 <span class="tag">issueDate</span></span>
+      </div>
+      <div class="ex-lbl" style="margin-top:4px">Ví dụ B — Mã số thuế in tách khoảng trắng (max_span = 5 từ)</div>
+      <div class="tok-row">
+        <span class="tok">031</span><span class="tok">245</span><span class="tok">6782</span>
+        <span style="font-weight:900;color:#D97706;font-size:18px">⇒</span>
+        <span class="merged am">031 245 6782 <span class="tag am">sellerTaxCode</span></span>
+      </div>
+    </div>
+
+    <div class="code"><b>1. Gom dòng ngang:</b>  |cy(b) − cy(line)| ≤ 0.65 × median_height
+<b>2. Hợp nhất hộp bao (_union_bbox):</b>
+   x₀ = min(b.x),        y₀ = min(b.y)
+   x₁ = max(b.x + b.w),  y₁ = max(b.y + b.h)
+<b>3. Chuẩn hóa [0..1]:</b>  [x₀/W, y₀/H, (x₁−x₀)/W, (y₁−y₀)/H]
+<span class="hi">4. Fuzzy BBox Recovery:</span> khớp mờ token Tesseract khi VLM cứu lại trường mờ</div>
+
+    <ul class="notes">
+      <li>Loại bỏ cụm chứa ký tự chữ/dấu lạ đối với trường số học sau bước <code>_clean_ocr_digits()</code>.</li>
+      <li>Sinh đủ biến thể chuỗi (<code>DD/MM/YYYY</code>, <code>ISO</code>, ngày dài VN) trước khi đối khớp <code>_compact_cmp()</code>.</li>
+      <li>Đánh dấu minh bạch <code>source = "measured" | "synthetic"</code> và <code>mapping = "unique" | "ambiguous"</code>.</li>
+    </ul>
+
+    <div class="badge-bot">CI 52565973127: 56/56 BBox (100,00%) • Live ảnh nhăn/nghiêng: 8/8 BBox duy nhất</div>
+  </div>
+</div>
+</body>
+</html>
