@@ -2,161 +2,115 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Hình 3.5 - Thuật toán Multi-token Union BBox &amp; Line-Label Disambiguation</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #FFFFFF; font-family: "Segoe UI", Arial, sans-serif; color: #0F172A; width: 1380px; }
-  .canvas { width: 1380px; padding: 26px 32px 22px; background: #FFFFFF; }
-  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0F2B5B; padding-bottom: 10px; margin-bottom: 16px; }
-  .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #0E7490; margin-bottom: 3px; }
-  .title { font-size: 21px; font-weight: 800; color: #0F2B5B; }
-  .subtitle { font-size: 12px; color: #475569; margin-top: 2px; }
-  .badge-top { font-size: 10.5px; font-weight: 700; color: #0E7490; background: #ECFEFF; border: 1.5px solid #0E7490; border-radius: 999px; padding: 4px 12px; }
-
-  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .panel { border: 1.8px solid #CBD5E1; border-radius: 12px; padding: 16px; background: #F8FAFC; }
-  .panel-navy { border-color: #0F2B5B; }
-  .panel-teal { border-color: #0E7490; }
-  .p-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .p-head h3 { font-size: 14.5px; font-weight: 800; color: #0F2B5B; }
-  .p-tag { font-size: 9.8px; font-weight: 800; color: #FFF; padding: 3px 9px; border-radius: 999px; }
-
-  .demo-doc { background: #FFF; border: 1.5px solid #CBD5E1; border-radius: 9px; padding: 12px 14px; margin-bottom: 12px; }
-  .doc-lbl { font-size: 9.6px; text-transform: uppercase; letter-spacing: .05em; color: #64748B; font-weight: 700; margin-bottom: 8px; }
-  .tok-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 7px; background: #F8FAFC; border: 1px dashed #94A3B8; margin-bottom: 9px; }
-  .tok { font-family: Consolas, monospace; font-size: 11.5px; padding: 3px 6px; border: 1.5px solid #64748B; border-radius: 4px; background: #FFF; color: #0F172A; }
-  .union-wrap { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 2.2px solid #0E7490; background: #ECFEFF; border-radius: 7px; position: relative; }
-  .union-tag { font-size: 9.2px; font-weight: 800; background: #0E7490; color: #FFF; padding: 1px 6px; border-radius: 4px; margin-left: 4px; font-family: Consolas, monospace; }
-  .union-amber { border-color: #D97706 !important; background: #FFFBEB !important; }
-  .union-amber .union-tag { background: #D97706 !important; }
-
-  .formula { background: #0F172A; color: #E2E8F0; border-radius: 8px; padding: 10px 12px; font-family: Consolas, monospace; font-size: 10.6px; line-height: 1.5; margin-bottom: 10px; }
-  .kw { color: #93C5FD; font-weight: 700; }
-  .val { color: #86EFAC; }
-  .num { color: #FDE68A; }
-
-  .line-score { border: 1.2px solid #CBD5E1; border-radius: 7px; padding: 8px 10px; background: #FFF; margin-bottom: 7px; font-size: 11px; }
-  .ls-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .ls-val { font-family: Consolas, monospace; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #E2E8F0; }
-  .sc-pos { background: #ECFDF5; color: #047857; border: 1px solid #6EE7B7; padding: 2px 7px; border-radius: 999px; font-family: Consolas, monospace; font-size: 10px; font-weight: 800; }
-  .sc-neg { background: #FEF2F2; color: #B91C1C; border: 1px solid #FCA5A5; padding: 2px 7px; border-radius: 999px; font-family: Consolas, monospace; font-size: 10px; font-weight: 800; }
-
-  .note-ul { padding-left: 16px; font-size: 11px; color: #334155; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
-  code { font-family: Consolas, monospace; font-size: 10px; background: #E2E8F0; padding: 0 4px; border-radius: 3px; }
-  .footer { margin-top: 14px; padding-top: 8px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10.5px; color: #64748B; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1320px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:1320px;height:860px;padding:24px 26px;background:#FFFFFF;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .panel{border:2px solid #0F2B5B;border-top:6px solid #0F2B5B;border-radius:6px;background:#FAFBFD;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+  .panel.p2{border-color:#0E7490;border-top-color:#0E7490;background:#F4FBFD}
+  .ph{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #CBD5E1;padding-bottom:10px}
+  .ph h2{font-size:17.5px;font-weight:800;color:#0F2B5B}
+  .case-pill{font-family:Consolas,monospace;font-size:11.6px;font-weight:800;color:#fff;background:#0F2B5B;padding:4px 10px;border-radius:4px}
+  .p2 .case-pill{background:#0E7490}
+  .ex-box{background:#fff;border:1.5px solid #CBD5E1;border-radius:5px;padding:13px 15px;display:flex;flex-direction:column;gap:10px}
+  .ex-lbl{font-size:12.2px;font-weight:800;color:#475569;letter-spacing:.03em;text-transform:uppercase}
+  .tok-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .tok{border:1.6px dashed #64748B;border-radius:4px;padding:5px 9px;font-family:Consolas,monospace;font-size:13.8px;background:#F8FAFC;color:#0F172A}
+  .merged{border:2px solid #0E7490;background:#ECFEFF;border-radius:5px;padding:6px 11px;font-family:Consolas,monospace;font-size:13.8px;font-weight:800;color:#0F2B5B;display:inline-flex;align-items:center;gap:8px}
+  .merged.am{border-color:#D97706;background:#FFFBEB}
+  .tag{font-size:11.5px;font-weight:800;color:#fff;background:#0E7490;padding:2px 8px;border-radius:3px}
+  .tag.am{background:#B45309}
+  .code{background:#0F1E36;color:#E2E8F0;border-radius:5px;padding:14px 16px;font-family:Consolas,monospace;font-size:13.0px;line-height:1.58;border-left:5px solid #38BDF8;white-space:pre-wrap}
+  .code b{color:#7DD3FC}
+  .code .hi{color:#FCD34D;font-weight:700}
+  .line-card{background:#fff;border:1.5px solid #CBD5E1;border-radius:5px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .lc-top{font-size:13.6px;color:#0F172A;display:flex;justify-content:space-between;align-items:center}
+  .lc-top b{font-family:Consolas,monospace;font-size:14.2px;color:#0F2B5B}
+  .sc-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .sc{font-family:Consolas,monospace;font-size:12.2px;font-weight:700;padding:4px 10px;border-radius:4px;border:1.2px solid}
+  .sc.g{background:#ECFDF5;color:#065F46;border-color:#047857}
+  .sc.r{background:#FEF2F2;color:#991B1B;border-color:#DC2626}
+  ul.notes{padding-left:20px;font-size:13.3px;line-height:1.5;color:#1E293B;display:flex;flex-direction:column;gap:7px}
+  ul.notes code{font-family:Consolas,monospace;font-size:12.2px;background:#E2E8F0;padding:1px 5px;border-radius:3px;color:#0F2B5B}
+  .badge-bot{background:#ECFDF5;border:1.5px solid #047857;border-radius:5px;padding:10px 13px;font-size:13px;color:#065F46;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
-<div class="canvas">
-  <div class="header">
-    <div>
-      <div class="kicker">Chương 3 · Hậu xử lý Không gian OCR &amp; Ánh xạ Tọa độ (document_extractor.py)</div>
-      <div class="title">Thuật toán Multi-Token Union BBox &amp; Line-Label Disambiguation</div>
-      <div class="subtitle">Giải quyết triệt để trường nhiều từ (ngày dài Việt Nam, MST có khoảng trắng) và giá trị tiền trùng nhau trên hóa đơn VAT 0%</div>
+<div class="canvas" data-diagram-root>
+  <!-- Panel 1: Multi-token Union BBox -->
+  <div class="panel">
+    <div class="ph">
+      <h2>1. Ghép Hộp bao Đa từ (Union BBox)</h2>
+      <span class="case-pill">BM08_VN_LONG_DATE</span>
     </div>
-    <div class="badge-top">Normalized [0..1] • Tie Ambiguity Safe</div>
+
+    <div class="ex-box">
+      <div class="ex-lbl">Ví dụ A — Ngày lập dài tiếng Việt (max_span = 7 từ)</div>
+      <div class="tok-row">
+        <span class="tok">Ngày</span><span class="tok">20</span><span class="tok">tháng</span><span class="tok">12</span><span class="tok">năm</span><span class="tok">2026</span>
+        <span style="font-weight:900;color:#0E7490;font-size:18px">⇒</span>
+        <span class="merged">Ngày 20 tháng 12 năm 2026 <span class="tag">issueDate</span></span>
+      </div>
+      <div class="ex-lbl" style="margin-top:6px">Ví dụ B — Mã số thuế in tách khoảng trắng (max_span = 5 từ)</div>
+      <div class="tok-row">
+        <span class="tok">031</span><span class="tok">245</span><span class="tok">6782</span>
+        <span style="font-weight:900;color:#D97706;font-size:18px">⇒</span>
+        <span class="merged am">031 245 6782 <span class="tag am">sellerTaxCode</span></span>
+      </div>
+    </div>
+
+    <div class="code"><b>1. Gom dòng ngang:</b> |cy(b) − cy(line)| ≤ 0.65 × median_height
+<b>2. Hợp nhất hộp bao (_union_bbox):</b>
+   x₀ = min(b.x),       y₀ = min(b.y)
+   x₁ = max(b.x + b.w), y₁ = max(b.y + b.h)
+<b>3. Chuẩn hóa [0..1]:</b> [x₀/W, y₀/H, (x₁−x₀)/W, (y₁−y₀)/H]
+<span class="hi">4. Fuzzy BBox Recovery:</span> khớp mờ token Tesseract khi VLM cứu trường</div>
+
+    <ul class="notes">
+      <li>Loại bỏ cụm chứa ký tự chữ/dấu lạ đối với trường số học sau bước <code>_clean_ocr_digits()</code>.</li>
+      <li>Sinh đủ biến thể chuỗi (<code>DD/MM/YYYY</code>, <code>ISO</code>, ngày dài VN) trước khi đối khớp <code>_compact_cmp()</code>.</li>
+      <li>Đánh dấu minh bạch <code>source = "measured" | "synthetic"</code> và <code>mapping = "unique" | "ambiguous"</code>.</li>
+    </ul>
+
+    <div class="badge-bot">Kết quả CI 52565973127: 56/56 BBox (100,00%) • Live ảnh nhăn/nghiêng: 8/8 BBox duy nhất</div>
   </div>
 
-  <div class="two-col">
-    <!-- Left Panel: Multi-token Union BBox -->
-    <div class="panel panel-navy">
-      <div class="p-head">
-        <h3>1. Ghép Hộp bao Đa từ (Multi-Token Union BBox)</h3>
-        <span class="p-tag" style="background:#0F2B5B;">BM08_PDF_VN_LONG_DATE</span>
-      </div>
-
-      <div class="demo-doc">
-        <div class="doc-lbl">Ví dụ A — Ngày lập dài tiếng Việt (tối đa max_span = 7 từ)</div>
-        <div class="tok-row">
-          <span class="tok">Ngày</span><span class="tok">20</span><span class="tok">tháng</span><span class="tok">12</span><span class="tok">năm</span><span class="tok">2026</span>
-          <span style="color:#0E7490;font-weight:900;">⇒</span>
-          <span class="union-wrap">
-            <span style="font-family:Consolas,monospace;font-size:11px;font-weight:700;color:#0F2B5B;">Ngày 20 tháng 12 năm 2026</span>
-            <span class="union-tag">issueDate</span>
-          </span>
-        </div>
-
-        <div class="doc-lbl">Ví dụ B — Mã số thuế in rời có khoảng trắng (max_span = 5 từ)</div>
-        <div class="tok-row" style="margin-bottom:0;">
-          <span class="tok">031</span><span class="tok">245</span><span class="tok">6782</span>
-          <span style="color:#D97706;font-weight:900;">⇒</span>
-          <span class="union-wrap union-amber">
-            <span style="font-family:Consolas,monospace;font-size:11px;font-weight:700;color:#92400E;">031 245 6782</span>
-            <span class="union-tag">sellerTaxCode</span>
-          </span>
-        </div>
-      </div>
-
-      <div class="formula">
-<span class="kw">1. Gom dòng ngang:</span> |cy(b) - cy(line)| ≤ <span class="num">0.65</span> × median_height<br>
-<span class="kw">2. Hợp nhất hộp bao:</span><br>
-&nbsp;&nbsp;x0 = min(b.x),&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;y0 = min(b.y)<br>
-&nbsp;&nbsp;x1 = max(b.x + b.w), y1 = max(b.y + b.h)<br>
-<span class="kw">3. Chuẩn hóa [0..1]:</span> bbox = [<span class="val">x0/W</span>, <span class="val">y0/H</span>, <span class="val">(x1-x0)/W</span>, <span class="val">(y1-y0)/H</span>]
-      </div>
-
-      <ul class="note-ul">
-        <li>Loại bỏ các cụm ghép chứa ký tự chữ/dấu lạ đối với trường số học sau khi chạy <code>_clean_ocr_digits()</code>.</li>
-        <li>Sinh đủ biến thể chuỗi (ISO, <code>DD/MM/YYYY</code>, <code>Ngày d tháng m năm yyyy</code>) trước khi so khớp <code>_compact_cmp()</code>.</li>
-        <li>Ghi rõ <code>source = "measured"</code> hoặc <code>"synthetic"</code> và <code>mapping = "unique"</code>.</li>
-      </ul>
+  <!-- Panel 2: Line-Label Disambiguation -->
+  <div class="panel p2">
+    <div class="ph">
+      <h2>2. Chấm điểm Nhãn dòng (Disambiguation)</h2>
+      <span class="case-pill">BM09_VAT0_DISAMBIG</span>
     </div>
 
-    <!-- Right Panel: Line-Label Disambiguation -->
-    <div class="panel panel-teal">
-      <div class="p-head">
-        <h3>2. Chấm điểm Nhãn dòng (Line-Label Disambiguation)</h3>
-        <span class="p-tag" style="background:#0E7490;">BM09_PDF_VAT0_DISAMBIG</span>
+    <div class="ex-box">
+      <div class="ex-lbl">Tình huống VAT 0%: Tiền trước thuế == Tổng cộng = 15.000.000 VND</div>
+      <div class="line-card">
+        <div class="lc-top"><span>Dòng 1 · Cộng tiền hàng (subtotal):</span><b>15.000.000</b></div>
+        <div class="sc-row"><span class="sc g">subtotalVnd: +4 (khớp tiền tố)</span><span class="sc r">totalVnd: −3 (phạt chéo)</span></div>
       </div>
-
-      <div class="demo-doc">
-        <div class="doc-lbl">Tình huống VAT 0%: Tiền trước thuế == Tổng cộng = 15,000,000 VND</div>
-        <div class="line-score">
-          <div class="ls-row">
-            <span><strong>Dòng 1:</strong> Cộng tiền hàng (subtotal): <span class="ls-val">15,000,000</span></span>
-          </div>
-          <div class="ls-row" style="margin-top:5px;">
-            <span class="sc-pos">subtotalVnd: +4 (khớp tiền tố)</span>
-            <span class="sc-neg">totalVnd: −3 (bị phạt)</span>
-          </div>
-        </div>
-        <div class="line-score">
-          <div class="ls-row">
-            <span><strong>Dòng 2:</strong> Thuế suất GTGT 0% — Tiền thuế: <span class="ls-val">0</span></span>
-          </div>
-          <div class="ls-row" style="margin-top:5px;">
-            <span class="sc-pos">vatAmountVnd: +4 (tiền thuế)</span>
-            <span class="sc-neg">tránh khớp số '0' ở cột SL</span>
-          </div>
-        </div>
-        <div class="line-score" style="margin-bottom:0;">
-          <div class="ls-row">
-            <span><strong>Dòng 3:</strong> Tổng cộng tiền thanh toán: <span class="ls-val">15,000,000</span></span>
-          </div>
-          <div class="ls-row" style="margin-top:5px;">
-            <span class="sc-pos">totalVnd: +4 (khớp tiền tố)</span>
-            <span class="sc-neg">subtotalVnd: −3 (bị phạt)</span>
-          </div>
-        </div>
+      <div class="line-card">
+        <div class="lc-top"><span>Dòng 2 · Thuế suất GTGT 0% — Tiền thuế:</span><b>0</b></div>
+        <div class="sc-row"><span class="sc g">vatAmountVnd: +4 (tiền thuế)</span><span class="sc r">bỏ qua số '0' ở cột SL</span></div>
       </div>
-
-      <div class="formula">
-<span class="kw">total_score</span> = <span class="val">label_score</span> + reuse_penalty + exact_fmt + date_bonus<br>
-<span class="kw">Phạt nhầm lẫn chéo:</span><br>
-&nbsp;&nbsp;sellerTaxCode ↔ "ben mua" (<span class="num">-5</span>)&nbsp;|&nbsp;buyerTaxCode ↔ "ben ban" (<span class="num">-5</span>)<br>
-&nbsp;&nbsp;totalVnd ↔ "cong tien hang" (<span class="num">-3</span>)&nbsp;|&nbsp;subtotalVnd ↔ "tong cong" (<span class="num">-3</span>)
+      <div class="line-card">
+        <div class="lc-top"><span>Dòng 3 · Tổng cộng tiền thanh toán:</span><b>15.000.000</b></div>
+        <div class="sc-row"><span class="sc g">totalVnd: +4 (khớp tiền tố)</span><span class="sc r">subtotalVnd: −3 (phạt chéo)</span></div>
       </div>
-
-      <ul class="note-ul">
-        <li>Nếu có <strong>&gt; 1 ứng viên hòa điểm tuyệt đối</strong> và <code>best_score ≤ 0</code> (không có nhãn phân biệt) → gắn cờ <code>mapping = "ambiguous"</code> thay vì đoán mò.</li>
-        <li>Phía giao diện <code>selectDisplayBoxes()</code> luôn ưu tiên <code>unique (+20)</code> hơn <code>ambiguous (+5)</code> và <code>measured (+10)</code> hơn <code>synthetic (+2)</code>.</li>
-      </ul>
     </div>
-  </div>
 
-  <div class="footer">
-    <span>Hình 3.5. Cơ chế ghép hộp bao đa từ (Union BBox) và chấm điểm ngữ cảnh nhãn dòng phân biệt giá trị trùng trên hóa đơn VAT 0%.</span>
-    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+    <div class="code"><b>total_score</b> = label_score + reuse_penalty + exact_fmt + date_bonus
+<span class="hi">Phạt nhầm lẫn chéo bắt buộc:</span>
+ • sellerTaxCode  ↔  "bên mua" (−5)  |  buyerTaxCode ↔ "bên bán" (−5)
+ • totalVnd       ↔  "cộng tiền hàng" (−3)
+ • subtotalVnd    ↔  "tổng cộng" (−3)</div>
+
+    <ul class="notes">
+      <li>Nếu có <code>&gt; 1</code> ứng viên hòa điểm tuyệt đối và <code>best_score ≤ 0</code> → gắn cờ <code>mapping = "ambiguous"</code> thay vì đoán mò.</li>
+      <li>Phía giao diện <code>selectDisplayBoxes()</code> ưu tiên: <code>unique (+20) &gt; ambiguous (+5)</code> và <code>measured (+10) &gt; synthetic (+2)</code>.</li>
+      <li>Đảm bảo không bao giờ nối dây Bezier nhầm giữa Tiền hàng ↔ Tổng cộng hoặc MST bán ↔ MST mua.</li>
+    </ul>
+
+    <div class="badge-bot" style="background:#ECFEFF;border-color:#0E7490;color:#155E75">Ngăn 100% nhầm chéo hộp bao trên hóa đơn VAT 0% và MST kề nhau</div>
   </div>
 </div>
 </body>

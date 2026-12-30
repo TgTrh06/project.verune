@@ -2,513 +2,123 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Hình 1.1 - Kiến trúc 4 tầng C4 của nền tảng Verune</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    background: #FFFFFF;
-    font-family: "Segoe UI", Arial, sans-serif;
-    color: #0F172A;
-    width: 1380px;
-  }
-  .canvas {
-    width: 1380px;
-    padding: 28px 32px 24px;
-    background: #FFFFFF;
-  }
-  .header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    border-bottom: 2.5px solid #0F2B5B;
-    padding-bottom: 12px;
-    margin-bottom: 20px;
-  }
-  .kicker {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #0E7490;
-    margin-bottom: 3px;
-  }
-  .title {
-    font-size: 21px;
-    font-weight: 800;
-    color: #0F2B5B;
-    letter-spacing: -0.01em;
-  }
-  .subtitle {
-    font-size: 12px;
-    color: #475569;
-    margin-top: 3px;
-  }
-  .legend {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    font-size: 10.5px;
-    color: #334155;
-    font-weight: 600;
-  }
-  .legend-item { display: flex; align-items: center; gap: 5px; }
-  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-
-  /* Layer band */
-  .layer {
-    position: relative;
-    border: 1.5px solid #CBD5E1;
-    border-radius: 10px;
-    padding: 13px 16px 14px;
-    background: #F8FAFC;
-  }
-  .layer-l1 { border-color: #0F2B5B; background: #F4F7FC; }
-  .layer-l2 { border-color: #0E7490; background: #F0FAFC; }
-  .layer-l3 { border-color: #0E7490; background: #F2FBF9; }
-  .layer-l4 { border-color: #0F2B5B; background: #F8FAFC; border-style: dashed; }
-
-  .layer-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-  .layer-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 3px 10px;
-    border-radius: 999px;
-    color: #FFFFFF;
-  }
-  .b-navy { background: #0F2B5B; }
-  .b-teal { background: #0E7490; }
-  .b-emerald { background: #047857; }
-  .b-slate { background: #334155; }
-  .layer-host {
-    font-size: 11px;
-    font-weight: 600;
-    color: #475569;
-    background: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 999px;
-    padding: 2px 10px;
-  }
-  .mono { font-family: Consolas, "Courier New", monospace; }
-
-  /* Layer 1 */
-  .l1-grid {
-    display: grid;
-    grid-template-columns: 1.05fr 2fr 0.9fr;
-    gap: 14px;
-    align-items: stretch;
-  }
-  .actors {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .actor-pill {
-    background: #FFFFFF;
-    border: 1.2px solid #94A3B8;
-    border-left: 3.5px solid #0F2B5B;
-    border-radius: 7px;
-    padding: 7px 9px;
-    font-size: 11px;
-  }
-  .actor-pill b { display: block; color: #0F2B5B; font-size: 11.5px; }
-  .actor-pill span { color: #475569; font-size: 10px; }
-
-  .card {
-    background: #FFFFFF;
-    border: 1.4px solid #CBD5E1;
-    border-radius: 8px;
-    padding: 10px 12px;
-    box-shadow: 0 1px 2px rgba(15,43,91,0.05);
-  }
-  .card-navy { border-color: #0F2B5B; border-top: 3.5px solid #0F2B5B; }
-  .card-teal { border-color: #0E7490; border-top: 3.5px solid #0E7490; }
-  .card-emerald { border-color: #047857; border-top: 3.5px solid #047857; }
-  .card-amber { border-color: #D97706; border-top: 3.5px solid #D97706; }
-  .card-crimson { border-color: #DC2626; border-top: 3.5px solid #DC2626; }
-
-  .card-title {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #0F2B5B;
-    margin-bottom: 4px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .card-desc { font-size: 10.7px; color: #334155; line-height: 1.45; }
-  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-  .chip {
-    font-size: 9.8px;
-    font-weight: 600;
-    padding: 2px 7px;
-    border-radius: 4px;
-    background: #EFF4FA;
-    color: #0F2B5B;
-    border: 1px solid #CBD5E1;
-  }
-  .chip-teal { background: #ECFEFF; color: #0E7490; border-color: #A5F3FC; }
-  .chip-emerald { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
-  .chip-amber { background: #FFFBEB; color: #B45309; border-color: #FCD34D; }
-  .chip-crimson { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
-
-  /* Shared contract bridge */
-  .contract-bridge {
-    margin: 0;
-    padding: 7px 14px;
-    background: #EFF4FA;
-    border: 1.5px solid #0F2B5B;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .contract-bridge .cb-title { font-size: 11.5px; font-weight: 800; color: #0F2B5B; }
-  .contract-bridge .cb-sub { font-size: 10.5px; color: #334155; }
-
-  /* Connector rows */
-  .conn-row {
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-  }
-  .conn-pill {
-    background: #FFFFFF;
-    border: 1.2px solid #0E7490;
-    color: #0E7490;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 10px;
-    border-radius: 999px;
-    z-index: 2;
-  }
-  .conn-grid-3 {
-    height: 38px;
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 14px;
-    align-items: center;
-    position: relative;
-  }
-  .conn-slot {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    height: 100%;
-  }
-  .v-arrow {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: #0E7490;
-    transform: translateX(-50%);
-    z-index: 1;
-  }
-  .v-arrow::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    left: -4px;
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
-    border-top: 7px solid #0E7490;
-  }
-  .v-arrow-navy { background: #0F2B5B; }
-  .v-arrow-navy::after { border-top-color: #0F2B5B; }
-  .v-arrow-crimson { background: #DC2626; }
-  .v-arrow-crimson::after { border-top-color: #DC2626; }
-
-  /* Layer 2 grid */
-  .l2-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
-  }
-  .mini-card {
-    background: #FFFFFF;
-    border: 1.3px solid #94A3B8;
-    border-top: 3px solid #0E7490;
-    border-radius: 7px;
-    padding: 8px 10px;
-  }
-  .mini-card h4 { font-size: 11.2px; font-weight: 800; color: #0F2B5B; margin-bottom: 3px; }
-  .mini-card p { font-size: 10px; color: #334155; line-height: 1.38; }
-
-  /* Layer 3 grid */
-  .l3-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
-  }
-  .mini-card-em { border-top-color: #047857; }
-  .mini-card-am { border-top-color: #D97706; }
-  .mini-card-cr { border-top-color: #DC2626; }
-
-  /* Layer 4 grid */
-  .l4-grid {
-    display: grid;
-    grid-template-columns: 1.3fr 1fr 1.15fr;
-    gap: 14px;
-  }
-
-  /* Security side strip note */
-  .l2-footer {
-    margin-top: 9px;
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    font-size: 10px;
-    color: #334155;
-    background: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 5px 10px;
-  }
-  .l2-footer b { color: #0F2B5B; }
-
-  /* Footer */
-  .footer {
-    margin-top: 14px;
-    padding-top: 9px;
-    border-top: 1px solid #CBD5E1;
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    color: #64748B;
-  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1320px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:1320px;height:865px;padding:20px 24px;background:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+  .mono{font-family:Consolas,"Courier New",monospace}
+  .tier{border:2px solid #0F2B5B;border-radius:6px;overflow:hidden;background:#F8FAFC}
+  .tier.t2{border-color:#0E7490;background:#F2FAFC}
+  .tier.t3{border-color:#D97706;background:#FFFDF5}
+  .tier.t4{border-color:#047857;background:#F4FCF8}
+  .th{background:#0F2B5B;color:#fff;padding:7px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13.8px;font-weight:800;letter-spacing:.02em}
+  .t2 .th{background:#0E7490}.t3 .th{background:#B45309}.t4 .th{background:#047857}
+  .th span{font-family:Consolas,monospace;font-size:12px;opacity:.95;background:rgba(255,255,255,.16);padding:2px 9px;border-radius:4px}
+  .tb{padding:11px 14px;display:grid;gap:12px}
+  .g-t1{grid-template-columns:1.05fr 1.6fr 1fr}
+  .g-t2{grid-template-columns:repeat(5,1fr)}
+  .g-t3{grid-template-columns:repeat(5,1fr)}
+  .g-t4{grid-template-columns:1.15fr 0.95fr 1.15fr}
+  .box{background:#fff;border:1.5px solid #CBD5E1;border-top:4px solid #0F2B5B;border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .t2 .box{border-top-color:#0E7490}
+  .t3 .box{border-top-color:#D97706}
+  .t4 .box{border-top-color:#047857}
+  .box.red{border-top-color:#DC2626}
+  .box b{font-size:13.6px;color:#0F2B5B;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .box p{font-size:12.4px;color:#334155;line-height:1.42}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+  .ch{font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;background:#EFF4FA;color:#0F2B5B;border:1px solid #BFDBFE}
+  .ch.em{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+  .ch.te{background:#ECFEFF;color:#155E75;border-color:#A5F3FC}
+  .ch.am{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+  .ch.rd{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .role{background:#F8FAFC;border:1px solid #CBD5E1;border-radius:4px;padding:6px 8px;font-size:11.8px;line-height:1.3}
+  .role strong{display:block;color:#0F2B5B;font-size:12.2px}
+  .bus{display:flex;justify-content:center;align-items:center;gap:14px;font-size:12px;font-weight:800;color:#0F2B5B;margin:-4px 0}
+  .bus span{background:#EFF4FA;border:1.2px solid #93C5FD;padding:2px 14px;border-radius:999px}
+  .bus span.rd{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}
+  .bus span.em{background:#ECFDF5;border-color:#6EE7B7;color:#065F46}
+  .cross{background:#E0F2FE;border-top:1.2px solid #7DD3FC;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11.8px;font-weight:700;color:#0F2B5B}
+  .legend{display:flex;justify-content:center;gap:24px;font-size:12px;font-weight:700;color:#334155;padding-top:2px}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 </style>
 </head>
 <body>
 <div class="canvas" data-diagram-root>
-  <!-- Title -->
-  <div class="header">
-    <div>
-      <div class="kicker">Chương 1 • Kiến trúc tổng thể hệ thống (Mô hình C4 — 4 tầng)</div>
-      <div class="title">Kiến trúc 4 tầng Nền tảng Đối soát Hóa đơn B2B &amp; Lá chắn Gian lận Verune</div>
-      <div class="subtitle">Thiết kế Modular Monolith kết hợp Python FastAPI AI/OCR Microservice, hàng đợi bền vững PostgreSQL 17 và chuỗi băm kiểm toán SHA-256</div>
-    </div>
-    <div class="legend">
-      <div class="legend-item"><span class="dot" style="background:#0F2B5B"></span>Lõi / Bảo mật</div>
-      <div class="legend-item"><span class="dot" style="background:#0E7490"></span>Dịch vụ / API</div>
-      <div class="legend-item"><span class="dot" style="background:#047857"></span>Xử lý tất định</div>
-      <div class="legend-item"><span class="dot" style="background:#D97706"></span>OCR / Smart Skip</div>
-      <div class="legend-item"><span class="dot" style="background:#DC2626"></span>Fraud / Failover</div>
-    </div>
-  </div>
-
-  <!-- LAYER 1: Presentation -->
-  <div class="layer layer-l1">
-    <div class="layer-head">
-      <span class="layer-badge b-navy">Tầng 1 • Trình diễn &amp; Người dùng (Presentation Layer)</span>
-      <span class="layer-host mono">Vercel Production • pyneath.vercel.app</span>
-    </div>
-    <div class="l1-grid">
-      <div class="actors">
-        <div class="actor-pill"><b>Quản trị (Admin)</b><span>Giám sát Agent, Audit, Watchlist</span></div>
-        <div class="actor-pill"><b>Kế toán (Accountant)</b><span>Đối soát AP, BBox Review, TT80/MISA</span></div>
-        <div class="actor-pill"><b>Nhà cung cấp (Vendor)</b><span>Cổng nộp hóa đơn &amp; theo dõi trạng thái</span></div>
-        <div class="actor-pill"><b>Khách công khai (#demo)</b><span>4 mẫu kiểm chứng không cần đăng nhập</span></div>
+  <!-- Tầng 1 -->
+  <div class="tier">
+    <div class="th"><span>TẦNG 1 · TRÌNH DIỄN &amp; NGƯỜI DÙNG (PRESENTATION LAYER)</span><span>Vercel Production · pyneath.vercel.app</span></div>
+    <div class="tb g-t1">
+      <div class="roles">
+        <div class="role"><strong>Quản trị (Admin)</strong>Giám sát AI, Audit, Watchlist</div>
+        <div class="role"><strong>Kế toán (Accountant)</strong>Soát AP, BBox, TT80/MISA</div>
+        <div class="role"><strong>Nhà cung cấp</strong>Cổng nộp HĐ &amp; đối soát</div>
+        <div class="role"><strong>Khách (#demo)</strong>4 mẫu NĐ123 &amp; Sandbox</div>
       </div>
-      <div class="card card-navy">
-        <div class="card-title">
-          <span><span class="mono">apps/web</span> — Single-Page Application</span>
-          <span class="chip chip-emerald mono">59.7 KB gzip (#login)</span>
-        </div>
-        <div class="card-desc">
-          Giao diện React 19 + TypeScript + Vite 7 với chuyển động Motion tối ưu, tải lười <span class="mono">pdfjs-dist</span> cho màn hình soi khung tọa độ OCR (BBox Overlay) trên PDF/ảnh. Định tuyến Hash-route, cô lập phiên qua HttpOnly Cookie &amp; CSRF token.
-        </div>
-        <div class="chips">
-          <span class="chip">React 19</span>
-          <span class="chip">Vite 7</span>
-          <span class="chip">Motion</span>
-          <span class="chip">Lazy pdfjs-dist</span>
-          <span class="chip">Tailwind CSS</span>
-          <span class="chip chip-teal">Vitest 82/82</span>
-        </div>
+      <div class="box">
+        <b>apps/web — Single-Page Application <span class="ch">60.59 KB gzip</span></b>
+        <p>React 19 · TypeScript · Vite 7 · Motion · tải lười <code>pdfjs-dist</code> · Scan Viewer SVG Cubic Bezier + <b>Bản tái lập NĐ123</b> (in A4 watermark) · chuẩn ngày <code>dd/mm/yyyy</code>.</p>
+        <div class="chips"><span class="ch">Vitest 87/87</span><span class="ch">WCAG AA 0/28</span><span class="ch">LH 99/100</span><span class="ch">VI / EN</span></div>
       </div>
-      <div class="card card-teal">
-        <div class="card-title"><span class="mono">packages/contracts</span></div>
-        <div class="card-desc">
-          Cầu nối hợp đồng dùng chung giữa Web và API: lược đồ xác thực <b>Zod v4</b>, DTO TypeScript nghiêm ngặt, mã lỗi chuẩn hóa và ranh giới kiến trúc chống phụ thuộc chéo.
-        </div>
-        <div class="chips">
-          <span class="chip chip-teal">Zod v4</span>
-          <span class="chip">TS DTOs</span>
-          <span class="chip">Boundary Check</span>
-        </div>
+      <div class="box">
+        <b>packages/contracts</b>
+        <p>Nguồn sự thật duy nhất: lược đồ Zod v4, DTO, enum 9 trạng thái và kiểm chứng ranh giới (135 Web + 74 API).</p>
+        <div class="chips"><span class="ch">Zod v4</span><span class="ch">0 import cycle</span></div>
       </div>
     </div>
   </div>
 
-  <!-- Connector 1 -> 2 -->
-  <div class="conn-row">
-    <div class="v-arrow v-arrow-navy"></div>
-    <span class="conn-pill mono">HTTPS REST /api/v1/* • HttpOnly Session Cookie + CORS Origin Lock + Zod Validation</span>
-  </div>
+  <div class="bus"><span>▼ HTTPS REST /api/v1/* (Same-Origin Proxy) · HttpOnly Cookie · CSRF · SSE ▼</span></div>
 
-  <!-- LAYER 2: Backend API -->
-  <div class="layer layer-l2">
-    <div class="layer-head">
-      <span class="layer-badge b-teal">Tầng 2 • Điều phối Nghiệp vụ &amp; API (apps/api — NestJS 11 Modular Monolith)</span>
-      <span class="layer-host mono">Railway Production • Node.js 22</span>
+  <!-- Tầng 2 -->
+  <div class="tier t2">
+    <div class="th"><span>TẦNG 2 · ĐIỀU PHỐI NGHIỆP VỤ &amp; API (APPS/API — NESTJS 11 MODULAR MONOLITH)</span><span>Railway · Node.js 22 · API 60/60</span></div>
+    <div class="tb g-t2">
+      <div class="box"><b>Identity / OTP</b><p>HttpOnly, scrypt, OTP 6 số, phân quyền RBAC 3 vai trò.</p></div>
+      <div class="box"><b>Expenses / AP</b><p>9 trạng thái, SoD maker-checker, TT80/MISA XLSX Pure-Node.</p></div>
+      <div class="box"><b>Fraud &amp; SHA-256</b><p>5 luật gian lận, Watchlist &amp; chuỗi băm bất biến verify().</p></div>
+      <div class="box"><b>Demo Sandbox</b><p>Tạo tổ chức cô lập TTL 24h &amp; 4 mẫu NĐ123 không lưu DB.</p></div>
+      <div class="box"><b>AI Monitor</b><p>Proxy telemetry, Beeknoee Tokens, Benchmark &amp; <code>/metrics</code>.</p></div>
     </div>
-    <div class="l2-grid">
-      <div class="mini-card">
-        <h4>Identity / RBAC / OTP</h4>
-        <p>Xác thực phiên HttpOnly, phân quyền Admin / Accountant / Vendor, đặt lại mật khẩu OTP qua SMTP/Resend, khóa đăng ký công khai.</p>
-      </div>
-      <div class="mini-card">
-        <h4>Expenses / AP / TT80 / MISA</h4>
-        <p>Quản lý chi phí &amp; hóa đơn đầu vào, quy trình SoD (maker–checker), xuất bảng kê thuế GTGT TT80 &amp; chứng từ MISA CSV.</p>
-      </div>
-      <div class="mini-card mini-card-cr">
-        <h4>Fraud &amp; Audit SHA-256</h4>
-        <p>Lưu vết 5 luật cảnh báo gian lận, quản trị Watchlist MST và chuỗi băm bất biến <span class="mono">prev_hash → event_hash</span> có API xác minh.</p>
-      </div>
-      <div class="mini-card mini-card-am">
-        <h4>Demo Sandbox (#demo)</h4>
-        <p>Phục vụ 4 mẫu chuẩn (<span class="mono">CLEAN_XML</span>, <span class="mono">MISMATCH_PDF</span>, <span class="mono">MISSING_SIG</span>, <span class="mono">RISKY_MST</span>) tách biệt dữ liệu doanh nghiệp.</p>
-      </div>
-      <div class="mini-card mini-card-em">
-        <h4>Admin Agent Monitor</h4>
-        <p>Proxy bảo mật đọc Telemetry, trạng thái Circuit Breaker 120s, kích hoạt benchmark 12 ca và kiểm tra <span class="mono">/health/ready</span>.</p>
-      </div>
-    </div>
-    <div class="l2-footer">
-      <b>Cross-cutting Platform:</b>
-      <span class="chip">ConfigModule</span>
-      <span class="chip">SecurityModule (Rate Limit, CSRF, Helmet)</span>
-      <span class="chip">HealthModule</span>
-      <span class="chip">OpenApiModule</span>
-      <span class="chip">PreferencesModule</span>
-      <span class="chip chip-teal">Multipart Magic-Byte Guard</span>
+    <div class="cross">
+      <span>Cross-cutting: ConfigModule · SecurityModule (Rate Limit, CSRF, Helmet) · HealthModule · OpenAPI 3.1 · PreferencesModule · Magic-Byte Guard</span>
+      <span class="mono">Timeout 75s/55s</span>
     </div>
   </div>
 
-  <!-- Connector 2 -> 3 -->
-  <div class="conn-row">
-    <div class="v-arrow"></div>
-    <span class="conn-pill mono">Internal HTTP (X-Internal-Secret) • /internal/v1/reconciliation/extract • /expenses/match • /monitor/*</span>
-  </div>
+  <div class="bus"><span>▼ Internal HTTP (x-agent-internal-secret) · /internal/v1/reconciliation/extract · /match · /monitor/* ▼</span></div>
 
-  <!-- LAYER 3: AI/OCR Agent -->
-  <div class="layer layer-l3">
-    <div class="layer-head">
-      <span class="layer-badge b-emerald">Tầng 3 • Lõi Trích xuất &amp; Đối soát Thông minh (services/agent — Python 3.12 FastAPI)</span>
-      <span class="layer-host mono">Railway Production • Contract v2.1.0</span>
-    </div>
-    <div class="l3-grid">
-      <div class="mini-card mini-card-em">
-        <h4>XML NĐ123 XXE-Safe</h4>
-        <p>Phân tích <span class="mono">lxml</span> tắt DTD/Entity/network, kiểm tra <span class="mono">&lt;DSCKS&gt;</span>, hỗ trợ <span class="mono">&lt;TTCKTMai&gt;</span> &amp; <span class="mono">&lt;TPhi&gt;</span>, độ tin cậy <span class="mono">1.0</span>.</p>
-      </div>
-      <div class="mini-card">
-        <h4>PDF Vector (<span class="mono">pdfplumber</span>)</h4>
-        <p>Đọc trực tiếp tọa độ từng từ &amp; bảng chi tiết, ghép Multi-token Union BBox chuẩn hóa <span class="mono">[0..1]</span>, độ tin cậy <span class="mono">0.95</span>.</p>
-      </div>
-      <div class="mini-card mini-card-am">
-        <h4>Tesseract <span class="mono">vie+eng</span> OCR</h4>
-        <p>PyMuPDF 200 DPI (early-stop 4 trang), chặn bomb 40MP, upscale <span class="mono">&lt;1200px</span>, <span class="mono">autocontrast + UnsharpMask</span>.</p>
-      </div>
-      <div class="mini-card mini-card-am">
-        <h4>Smart-Skip VLM Repair</h4>
-        <p>Bỏ qua LLM khi 8/8 trường đạt <span class="mono">&ge; 0.85</span> (0 chi phí). Nếu thiếu/thấp: nén JPEG 1280px q=82, khóa regex <span class="mono">&ge; 0.90</span>.</p>
-      </div>
-      <div class="mini-card mini-card-cr">
-        <h4>5-Rule Fraud &amp; Telemetry</h4>
-        <p>5 luật gian lận luôn bật + Advisory Warnings, bộ nhớ đệm SHA-256 LRU (5m/128), ring buffer 200 mẫu &amp; bộ Benchmark 12 ca.</p>
-      </div>
+  <!-- Tầng 3 -->
+  <div class="tier t3">
+    <div class="th"><span>TẦNG 3 · LÕI TRÍCH XUẤT &amp; ĐỐI SOÁT AI/OCR (SERVICES/AGENT — PYTHON 3.12 FASTAPI)</span><span>Railway Private · Pytest 42/42</span></div>
+    <div class="tb g-t3">
+      <div class="box"><b>XML NĐ123 (lxml)</b><p>Chống XXE/DTD cả UTF-16, chiết khấu/phí, chữ ký số <code>&lt;DSCKS&gt;</code>.</p><div class="chips"><span class="ch em">p50: 0.70 ms</span></div></div>
+      <div class="box"><b>PDF Vector</b><p><code>pdfplumber</code> đọc text, bảng hàng hóa &amp; BBox gốc <code>[0..1]</code>.</p><div class="chips"><span class="ch te">p50: 15.90 ms</span></div></div>
+      <div class="box"><b>Scan OCR 280 DPI</b><p>Auto-Deskew ±0.5°–10°, làm phẳng nếp gấp, Tesseract <code>vie+eng</code>.</p><div class="chips"><span class="ch am">Fuzzy BBox</span></div></div>
+      <div class="box"><b>Beeknoee 2-Tier</b><p>Smart-Skip ≥0.85, focused crops, <code>reasoning_effort="low"</code>.</p><div class="chips"><span class="ch am">Lock ≥0.90</span></div></div>
+      <div class="box red"><b>5-Rule Fraud</b><p>Mod-11, Watchlist, VAT ±2đ, Chữ ký số, Chống trùng SHA/số.</p><div class="chips"><span class="ch rd">F1 = 1.00</span></div></div>
     </div>
   </div>
 
-  <!-- Connectors 3 -> 4 (3 columns) -->
-  <div class="conn-grid-3">
-    <div class="conn-slot">
-      <div class="v-arrow v-arrow-navy"></div>
-      <span class="conn-pill mono" style="border-color:#0F2B5B;color:#0F2B5B;">Drizzle ORM • SQL Queue</span>
-    </div>
-    <div class="conn-slot">
-      <div class="v-arrow"></div>
-      <span class="conn-pill mono">Server-Routed Multipart</span>
-    </div>
-    <div class="conn-slot">
-      <div class="v-arrow v-arrow-crimson"></div>
-      <span class="conn-pill mono" style="border-color:#DC2626;color:#DC2626;">Failover HTTP Pool (6s / 9s)</span>
+  <div class="bus"><span class="em">▼ Drizzle ORM · SQL Queue SKIP LOCKED ▼</span><span class="rd">▼ Failover HTTP Pool · Circuit Breaker 120s ▼</span></div>
+
+  <!-- Tầng 4 -->
+  <div class="tier t4">
+    <div class="th"><span>TẦNG 4 · DỮ LIỆU, LƯU TRỮ, GIÁM SÁT &amp; DỊCH VỤ AI BÊN NGOÀI</span><span>Private Mesh · Zero Public DB Port</span></div>
+    <div class="tb g-t4">
+      <div class="box"><b>PostgreSQL 17 <span class="ch em">14 bảng (0001→0006)</span></b><p>Hàng đợi bền vững <code>SKIP LOCKED</code>, 8 cột JSONB (<code>bounding_boxes</code>), chuỗi băm SHA-256 <code>audit_events</code>.</p></div>
+      <div class="box"><b>Object Storage <span class="ch te">S3 / Local</span></b><p>Lưu tệp gốc XML/PDF/PNG qua multipart bảo mật, kiểm tra magic-byte &amp; SHA-256 chống trùng lặp.</p></div>
+      <div class="box red"><b>Beeknoee 2-Tier &amp; Monitoring <span class="ch rd">CB 120s</span></b><p><code>bee-tok/gemini-3.5-flash</code> (24s) → <code>bee/gemini-4-hydrogen</code> (28s) → Fallback tất định. <b>Prometheus /metrics + Grafana</b>.</p></div>
     </div>
   </div>
 
-  <!-- LAYER 4: Data & External -->
-  <div class="layer layer-l4">
-    <div class="layer-head">
-      <span class="layer-badge b-slate">Tầng 4 • Dữ liệu, Lưu trữ &amp; Nhà cung cấp LLM bên ngoài</span>
-      <span class="layer-host">Cô lập bí mật • Không lộ khóa tới trình duyệt</span>
-    </div>
-    <div class="l4-grid">
-      <div class="card card-navy">
-        <div class="card-title">
-          <span>Tầng 4A • PostgreSQL 17</span>
-          <span class="chip mono">14 bảng (0001→0006)</span>
-        </div>
-        <div class="card-desc">
-          CSDL quan hệ duy nhất lưu trữ nghiệp vụ, tọa độ <span class="mono">invoice_bounding_boxes</span> (migration <span class="mono">0006</span>), hàng đợi nền bền vững không cần broker ngoài bằng <span class="mono">FOR UPDATE SKIP LOCKED</span> và chuỗi kiểm toán SHA-256 <span class="mono">prev_hash → event_hash</span>.
-        </div>
-        <div class="chips">
-          <span class="chip">pg17</span>
-          <span class="chip">SKIP LOCKED Queue</span>
-          <span class="chip">SHA-256 Audit Chain</span>
-        </div>
-      </div>
-      <div class="card card-teal">
-        <div class="card-title">
-          <span>Tầng 4B • Object Storage</span>
-          <span class="chip chip-teal">S3 / Local Fallback</span>
-        </div>
-        <div class="card-desc">
-          Lưu tệp gốc XML/PDF/PNG qua đường tải lên multipart định tuyến bởi máy chủ, xác thực magic-byte định dạng thực, tính mã băm SHA-256 để phát hiện trùng lặp hóa đơn.
-        </div>
-        <div class="chips">
-          <span class="chip chip-teal">S3-Compatible</span>
-          <span class="chip">Local Disk Dev</span>
-          <span class="chip">Magic-Byte Check</span>
-        </div>
-      </div>
-      <div class="card card-crimson">
-        <div class="card-title">
-          <span>Tầng 4C • LLM Failover Chain</span>
-          <span class="chip chip-crimson">120s Circuit Breaker</span>
-        </div>
-        <div class="card-desc">
-          Chuỗi dự phòng tự động cho trường hợp OCR thiếu/độ tin cậy thấp: <span class="mono">Beeknoee → OpenRouter → OpenAI → Deterministic</span>. Ngắt mạch 120s sau 2 lỗi liên tiếp, đảm bảo dịch vụ luôn phản hồi ổn định.
-        </div>
-        <div class="chips">
-          <span class="chip chip-crimson">Beeknoee</span>
-          <span class="chip chip-crimson">OpenRouter</span>
-          <span class="chip chip-crimson">OpenAI</span>
-          <span class="chip chip-emerald">Deterministic</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Footer -->
-  <div class="footer">
-    <span><b>Hình 1.1.</b> Kiến trúc tổng thể 4 tầng mô hình C4 của nền tảng Verune (đồng bộ theo mã nguồn Production).</span>
-    <span>Trường Đại học Điện Lực (EPU) • Khóa luận Tốt nghiệp CNTT</span>
+  <div class="legend">
+    <span><i class="dot" style="background:#0F2B5B"></i>Tầng trình diễn / Hợp đồng</span>
+    <span><i class="dot" style="background:#0E7490"></i>API điều phối / Bảo mật</span>
+    <span><i class="dot" style="background:#D97706"></i>AI/OCR &amp; Xử lý bất đồng bộ</span>
+    <span><i class="dot" style="background:#047857"></i>Lưu trữ bền vững &amp; Kiểm toán</span>
+    <span><i class="dot" style="background:#DC2626"></i>Phòng vệ gian lận / Ngắt mạch</span>
   </div>
 </div>
 </body>
