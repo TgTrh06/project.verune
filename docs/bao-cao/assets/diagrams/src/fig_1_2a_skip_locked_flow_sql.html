@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:14px}
+  .steps{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr;align-items:stretch}
+  .step{border:1.8px solid #0F2B5B;border-top:5px solid #0F2B5B;border-radius:5px;background:#F8FAFC;padding:10px 10px 9px;display:flex;flex-direction:column;gap:6px}
+  .step.s2{border-color:#0E7490;border-top-color:#0E7490;background:#F2FAFC}
+  .step.s3{border-color:#D97706;border-top-color:#D97706;background:#FFFDF5}
+  .step.s4{border-color:#0F2B5B;border-top-color:#0F2B5B;background:#F4F7FC}
+  .step.s5{border-color:#047857;border-top-color:#047857;background:#F3FCF7}
+  .badge{display:inline-block;align-self:flex-start;font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#fff;background:#0F2B5B;padding:2px 7px;border-radius:3px}
+  .s2 .badge{background:#0E7490}.s3 .badge{background:#B45309}.s5 .badge{background:#047857}
+  .step h3{font-size:13.2px;font-weight:800;color:#0F2B5B;line-height:1.22}
+  .step ul{padding-left:15px;font-size:11.6px;line-height:1.42;color:#1E293B}
+  .step li{margin-bottom:4px}
+  .step code{font-family:Consolas,monospace;font-size:10.4px;background:#E2E8F0;padding:0 3px;border-radius:2px;color:#0F2B5B}
+  .arr{display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#0E7490}
+
+  .sql-panel{border:1.8px solid #0F2B5B;border-radius:5px;overflow:hidden;background:#0F1E36}
+  .sql-bar{background:#0F2B5B;color:#fff;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;letter-spacing:.02em}
+  .sql-bar .pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:2px 8px;border-radius:3px;font-family:Consolas,monospace;font-size:11px}
+  .sql-code{padding:12px 15px;font-family:Consolas,"Courier New",monospace;font-size:11.2px;line-height:1.48;color:#E2E8F0;white-space:pre}
+  .kw{color:#38BDF8;font-weight:700}
+  .str{color:#86EFAC}
+  .fn{color:#FCD34D;font-weight:700}
+  .cm{color:#94A3B8}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="steps">
+    <div class="step">
+      <span class="badge">BƯỚC 1</span>
+      <h3>Upload Multipart API</h3>
+      <ul>
+        <li><code>POST /invoices/upload</code></li>
+        <li>Kiểm tra magic-byte &amp; SHA-256</li>
+        <li>Lưu Object Storage</li>
+        <li>Ghi bản ghi <code>expense_invoices</code></li>
+      </ul>
+    </div>
+    <div class="arr">→</div>
+    <div class="step s2">
+      <span class="badge">BƯỚC 2</span>
+      <h3>Bảng extraction_jobs</h3>
+      <ul>
+        <li>Cùng transaction ACID hóa đơn</li>
+        <li><code>status = 'queued'</code></li>
+        <li><code>attempts = 0 / 3</code></li>
+        <li><code>locked_until = NULL</code></li>
+      </ul>
+    </div>
+    <div class="arr">→</div>
+    <div class="step s3">
+      <span class="badge">BƯỚC 3</span>
+      <h3>Worker Pool (×2 / inst)</h3>
+      <ul>
+        <li>Quét mỗi <code>5s</code> + boot <code>1s</code></li>
+        <li><code>FOR UPDATE SKIP LOCKED</code></li>
+        <li>Khóa thuê <code>+90s</code></li>
+        <li>Gán <code>locked_by</code></li>
+      </ul>
+    </div>
+    <div class="arr">→</div>
+    <div class="step s4">
+      <span class="badge">BƯỚC 4</span>
+      <h3>Python FastAPI Agent</h3>
+      <ul>
+        <li><code>/internal/v1/.../extract</code></li>
+        <li>XML → PDF Vector → OCR 280 DPI</li>
+        <li>Beeknoee 2 tầng + Fuzzy BBox</li>
+        <li>Fraud Shield 5 luật luôn bật</li>
+      </ul>
+    </div>
+    <div class="arr">→</div>
+    <div class="step s5">
+      <span class="badge">BƯỚC 5</span>
+      <h3>Cập nhật &amp; Đẩy SSE</h3>
+      <ul>
+        <li><code>status = 'completed'</code></li>
+        <li>Lưu <code>bounding_boxes</code> JSONB</li>
+        <li>Ghi chuỗi băm SHA-256</li>
+        <li>Đẩy thông báo SSE tức thời</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sql-panel">
+    <div class="sql-bar">
+      <span>TRUY VẤN NHẬN VIỆC NGUYÊN TỬ &amp; TỰ THU HỒI JOB TREO (expenses.repository.ts)</span>
+      <span class="pill">Pool = 2 · Lease = 90s · Retry = 3</span>
+    </div>
+    <div class="sql-code"><span class="kw">WITH</span> next_jobs <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> id <span class="kw">FROM</span> extraction_jobs
+  <span class="kw">WHERE</span> (status = <span class="str">'queued'</span> <span class="kw">AND</span> (locked_until <span class="kw">IS NULL OR</span> locked_until &lt;= <span class="fn">NOW()</span>))
+     <span class="kw">OR</span> (status <span class="kw">IN</span> (<span class="str">'processing'</span>, <span class="str">'retrying'</span>) <span class="kw">AND</span> locked_until <span class="kw">IS NOT NULL AND</span> locked_until &lt;= <span class="fn">NOW()</span>)
+  <span class="kw">ORDER BY</span> created_at <span class="kw">ASC LIMIT</span> ${safeLimit}  <span class="kw">FOR UPDATE SKIP LOCKED</span>   <span class="cm">-- Không tranh chấp khóa</span>
+)
+<span class="kw">UPDATE</span> extraction_jobs j
+<span class="kw">SET</span> status = <span class="kw">CASE WHEN</span> j.attempts &gt; 0 <span class="kw">THEN</span> <span class="str">'retrying'</span> <span class="kw">ELSE</span> <span class="str">'processing'</span> <span class="kw">END</span>,
+    locked_until = <span class="fn">NOW()</span> + (${safeLeaseMs} * <span class="kw">INTERVAL</span> <span class="str">'1 millisecond'</span>), locked_by = ${workerId},
+    started_at = <span class="fn">COALESCE</span>(j.started_at, <span class="fn">NOW()</span>), updated_at = <span class="fn">NOW()</span>
+<span class="kw">FROM</span> next_jobs <span class="kw">WHERE</span> j.id = next_jobs.id <span class="kw">RETURNING</span> j.*;</div>
+  </div>
+</div>
+</body>
+</html>

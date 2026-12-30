@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .canvas{width:920px;padding:16px 18px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px}
+  .bus-row{display:flex;justify-content:center;align-items:center;gap:16px;font-size:11.6px;font-weight:800;color:#0F2B5B}
+  .bus{background:#EFF4FA;border:1.3px solid #93C5FD;padding:4px 14px;border-radius:999px}
+  .bus.em{background:#ECFDF5;border-color:#6EE7B7;color:#065F46}
+  .bus.rd{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}
+
+  .tier{border:2px solid #D97706;border-radius:6px;overflow:hidden;background:#FFFDF5}
+  .tier.t4{border-color:#047857;background:#F4FCF8}
+  .th{background:#B45309;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12.6px;font-weight:800;letter-spacing:.02em}
+  .t4 .th{background:#047857}
+  .th span.badge{font-family:Consolas,monospace;font-size:11.2px;background:rgba(255,255,255,.16);padding:2px 8px;border-radius:3px}
+
+  .box{background:#fff;border:1.5px solid #CBD5E1;border-top:4px solid #D97706;border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .t4 .box{border-top-color:#047857}
+  .box.red{border-top-color:#DC2626}
+  .box b{font-size:13.2px;color:#0F2B5B;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+  .box p{font-size:12.1px;color:#334155;line-height:1.44}
+  .box code{font-family:Consolas,monospace;font-size:10.8px;background:#E2E8F0;padding:0 3px;border-radius:2px;color:#0F2B5B}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+  .ch{font-size:10.8px;font-weight:700;padding:2px 7px;border-radius:3px;border:1px solid}
+  .ch.em{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+  .ch.te{background:#ECFEFF;color:#155E75;border-color:#A5F3FC}
+  .ch.am{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+  .ch.rd{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+</style>
+</head>
+<body>
+<div class="canvas" data-diagram-root>
+  <div class="bus-row">
+    <span class="bus">▼ Internal HTTP (x-agent-internal-secret) · /internal/v1/reconciliation/extract · /match · /monitor/* ▼</span>
+  </div>
+
+  <!-- Tầng 3 -->
+  <div class="tier">
+    <div class="th"><span>TẦNG 3 · LÕI TRÍCH XUẤT &amp; ĐỐI SOÁT AI/OCR (PYTHON 3.12 FASTAPI)</span><span class="badge">Railway Private · Pytest 42/42</span></div>
+    <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:11px">
+        <div class="box">
+          <b>XML NĐ123 (lxml) <span class="ch em">p50: 0.70 ms</span></b>
+          <p>Chống XXE/DTD cả UTF-16, bóc chiết khấu/phí &amp; kiểm tra chữ ký số <code>&lt;DSCKS&gt;</code>.</p>
+        </div>
+        <div class="box">
+          <b>PDF Vector (pdfplumber) <span class="ch te">p50: 15.90 ms</span></b>
+          <p>Đọc text gốc, trích bảng dòng hàng hóa (≥5 cột) &amp; hộp bao chuẩn <code>[0..1]</code>.</p>
+        </div>
+        <div class="box">
+          <b>Scan OCR 280 DPI <span class="ch am">Fuzzy BBox</span></b>
+          <p>Auto-Deskew ±0.5°–10°, làm phẳng nếp gấp/bóng đổ, Tesseract <code>vie+eng</code>.</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:11px">
+        <div class="box">
+          <b>Beeknoee Verify-and-Repair 2-Tier <span class="ch am">Lock ≥ 0.90</span></b>
+          <p>Cổng Smart-Skip ≥ 0.85, focused crops (Header &amp; Totals), <code>reasoning_effort="low"</code>.</p>
+        </div>
+        <div class="box red">
+          <b>Lá chắn Gian lận 5 luật (Always-On) <span class="ch rd">F1 = 1.00</span></b>
+          <p>Kiểm định Mod-11, Watchlist, công thức VAT ±2đ, chữ ký số &amp; chống trùng SHA/số.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bus-row">
+    <span class="bus em">▼ Drizzle ORM · SQL Queue SKIP LOCKED ▼</span>
+    <span class="bus rd">▼ Failover HTTP Pool · Circuit Breaker 120s ▼</span>
+  </div>
+
+  <!-- Tầng 4 -->
+  <div class="tier t4">
+    <div class="th"><span>TẦNG 4 · DỮ LIỆU, LƯU TRỮ, GIÁM SÁT &amp; DỊCH VỤ AI BÊN NGOÀI</span><span class="badge">Private Mesh · Zero Public DB Port</span></div>
+    <div style="padding:12px 14px;display:grid;grid-template-columns:1.1fr 0.95fr 1.15fr;gap:11px">
+      <div class="box">
+        <b>PostgreSQL 17 <span class="ch em">14 bảng (0001→0006)</span></b>
+        <p>Hàng đợi bền vững <code>SKIP LOCKED</code>, 8 cột JSONB (<code>bounding_boxes</code>), chuỗi băm SHA-256 <code>audit_events</code>.</p>
+      </div>
+      <div class="box">
+        <b>Object Storage <span class="ch te">S3 / Local</span></b>
+        <p>Lưu tệp gốc XML/PDF/PNG qua multipart bảo mật, xác thực magic-byte &amp; SHA-256 chống trùng lặp.</p>
+      </div>
+      <div class="box red">
+        <b>Beeknoee 2-Tier &amp; Giám sát <span class="ch rd">CB 120s</span></b>
+        <p><code>gemini-3.5-flash</code> (24s) → <code>gemini-4-hydrogen</code> (28s) → Fallback tất định. Prometheus <code>/metrics</code> + Grafana.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
