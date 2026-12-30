@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:920px;background:#FFFFFF;font-family:"Segoe UI",Arial,sans-serif;color:#0F172A}
+  .card{width:920px;padding:15px 18px;background:#F4FCF8;border:1.8px solid #047857;border-left:6px solid #047857;border-radius:6px;display:grid;grid-template-columns:1fr 58px;align-items:center;gap:14px}
+  .grid{display:flex;flex-direction:column;gap:10px}
+  .row{background:#FFFFFF;border:1.4px solid #CBD5E1;border-radius:5px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .row-l{display:flex;align-items:center;gap:12px;font-family:"Cambria Math","Times New Roman",serif;font-size:15.2px;color:#0F172A}
+  .mname{font-family:"Segoe UI",Arial,sans-serif;font-size:13.2px;font-weight:800;color:#0F2B5B;min-width:118px}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:13.6px;line-height:1.25}
+  .frac .num{border-bottom:1.6px solid #0F172A;padding:0 6px 2px;white-space:nowrap}
+  .frac .den{padding:2px 6px 0;white-space:nowrap}
+  .gate{font-size:11.2px;font-weight:800;padding:4px 10px;border-radius:4px;background:#ECFDF5;color:#065F46;border:1.3px solid #047857;white-space:nowrap}
+  .gate.tl{background:#ECFEFF;color:#155E75;border-color:#0E7490}
+  .gate.nv{background:#EFF4FA;color:#0F2B5B;border-color:#0F2B5B}
+  .prf{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .prf-item{display:inline-flex;align-items:center;gap:6px}
+  .eqnum{font-family:"Times New Roman",serif;font-size:17px;font-weight:700;color:#047857;text-align:right;background:#D1FAE5;padding:8px 8px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="card" data-diagram-root>
+  <div class="grid">
+    <div class="row">
+      <div class="row-l">
+        <span class="mname">Field Accuracy</span> =
+        <span class="frac"><span class="num">Tổng số trường khớp đúng</span><span class="den">Tổng 96 trường kiểm tra (12 ca × 8)</span></span>
+        × 100%
+      </div>
+      <span class="gate nv">CI Gate ≥ 95%</span>
+    </div>
+
+    <div class="row">
+      <div class="row-l">
+        <span class="mname">BBox Coverage</span> =
+        <span class="frac"><span class="num">Số trường ánh xạ được BBox</span><span class="den">56 trường PDF &amp; ảnh (7 ca × 8)</span></span>
+        × 100%
+      </div>
+      <span class="gate tl">CI Gate ≥ 90%</span>
+    </div>
+
+    <div class="row">
+      <div class="row-l prf">
+        <span class="prf-item"><b><i>P</i></b> = <span class="frac"><span class="num">TP</span><span class="den">TP + FP</span></span></span>
+        <span class="prf-item"><b><i>R</i></b> = <span class="frac"><span class="num">TP</span><span class="den">TP + FN</span></span></span>
+        <span class="prf-item"><b><i>F</i><sub>1</sub></b> = <span class="frac"><span class="num">2 · <i>P</i> · <i>R</i></span><span class="den"><i>P</i> + <i>R</i></span></span></span>
+      </div>
+      <span class="gate">CI Gate F₁ = 1,00</span>
+    </div>
+  </div>
+  <div class="eqnum">(3.3)</div>
+</div>
+</body>
+</html>
