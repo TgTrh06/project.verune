@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { VendorPortalResponse } from '@verune/contracts';
 import { CheckCircle2, Clock, Download, FileSpreadsheet, RefreshCw, Search } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
@@ -6,13 +6,20 @@ import { expensesApi } from '../../shared/api/expenses';
 import { isAbortError } from '../../shared/api/transport';
 import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
+  ActiveFilterChips,
+  AmountRangeFilter,
+  AppSelect,
   Badge,
   Button,
+  DataPagination,
+  DateRangeFilter,
   EmptyState,
   ErrorMessage,
   FolderTabsCard,
   Input,
   KpiCard,
+  Label,
+  ListFilterPanel,
   SlowLoadingNotice,
   Table,
   TableBody,
@@ -21,14 +28,26 @@ import {
   TableHeader,
   TableRow,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
+  type ActiveFilterChip,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { useI18n } from '../../shared/i18n';
 import { formatCompactVnd, formatDateTimeVi, formatVnd } from '../../shared/lib/format';
+import {
+  formatAmountRangeLabel,
+  formatDateRangeLabel,
+  matchesAmountRange,
+  matchesDateRange,
+  readHashQuery,
+  writeHashQuery,
+} from '../../shared/lib/listFilters';
 import { getExpenseStatusMeta } from './expenseStatus';
 
 type StatementTab = 'all' | 'approved' | 'pending' | 'rejected';
+type VersionFilter = 'all' | 'active_only' | 'archived';
+type StatementSortKey = 'newest' | 'amount_desc' | 'code_asc';
 
 function wsStagger(ms: number): CSSProperties {
   return { '--stagger-delay': `${ms}ms` } as CSSProperties;
@@ -50,8 +69,29 @@ export function VendorStatementsPage({
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<StatementTab>('all');
-  const [query, setQuery] = useState('');
+  const initialQuery = useMemo(() => readHashQuery('vendor-statements'), []);
+  const [tab, setTab] = useState<StatementTab>(() => {
+    const t = initialQuery.get('tab');
+    return t === 'approved' || t === 'pending' || t === 'rejected' ? t : 'all';
+  });
+  const [versionFilter, setVersionFilter] = useState<VersionFilter>(() => {
+    const v = initialQuery.get('ver');
+    return v === 'active_only' || v === 'archived' ? v : 'all';
+  });
+  const [dateFrom, setDateFrom] = useState(() => initialQuery.get('from') ?? '');
+  const [dateTo, setDateTo] = useState(() => initialQuery.get('to') ?? '');
+  const [minAmount, setMinAmount] = useState(() => initialQuery.get('minAmt') ?? '');
+  const [maxAmount, setMaxAmount] = useState(() => initialQuery.get('maxAmt') ?? '');
+  const [sortBy, setSortBy] = useState<StatementSortKey>(() => {
+    const s = initialQuery.get('sort');
+    return s === 'amount_desc' || s === 'code_asc' ? s : 'newest';
+  });
+  const [query, setQuery] = useState(() => initialQuery.get('q') ?? '');
+  const initialPage = useMemo(() => {
+    const p = Number.parseInt(initialQuery.get('page') ?? '1', 10);
+    return Number.isFinite(p) && p >= 1 ? p : 1;
+  }, [initialQuery]);
+  const tableTopRef = useRef<HTMLDivElement | null>(null);
   const slow = useSlowLoading(loading, 4000);
 
   const load = useCallback(
@@ -89,10 +129,14 @@ export function VendorStatementsPage({
   const rows = useMemo(() => {
     const all = portal?.invoiceHistory ?? [];
     const q = query.trim().toLowerCase();
-    return all.filter(row => {
+    const list = all.filter(row => {
       if (tab === 'approved' && row.expenseStatus !== 'approved') return false;
       if (tab === 'rejected' && row.expenseStatus !== 'rejected' && row.expenseStatus !== 'failed') return false;
       if (tab === 'pending' && ['approved', 'rejected', 'failed'].includes(row.expenseStatus)) return false;
+      if (versionFilter === 'active_only' && !row.isActive) return false;
+      if (versionFilter === 'archived' && row.isActive) return false;
+      if (!matchesDateRange(row.createdAt, dateFrom, dateTo)) return false;
+      if (!matchesAmountRange(row.extractedTotalVnd ?? row.expectedTotalVnd, minAmount, maxAmount)) return false;
       if (q) {
         return (
           row.expenseCode.toLowerCase().includes(q) ||
@@ -102,7 +146,92 @@ export function VendorStatementsPage({
       }
       return true;
     });
-  }, [portal, query, tab]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'amount_desc') {
+        return (b.extractedTotalVnd ?? b.expectedTotalVnd) - (a.extractedTotalVnd ?? a.expectedTotalVnd);
+      }
+      if (sortBy === 'code_asc') return a.expenseCode.localeCompare(b.expenseCode);
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [portal, query, tab, versionFilter, dateFrom, dateTo, minAmount, maxAmount, sortBy]);
+
+  const pagination = usePaginationState({
+    storageKey: 'vendor-statements',
+    defaultPageSize: 10,
+    initialPage,
+    totalItems: rows.length,
+    resetKey: `${tab}|${versionFilter}|${dateFrom}|${dateTo}|${minAmount}|${maxAmount}|${sortBy}|${query}`,
+  });
+
+  const pagedRows = useMemo(
+    () => rows.slice(pagination.startIndex, pagination.endIndex),
+    [rows, pagination.startIndex, pagination.endIndex],
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (tab !== 'all') params.set('tab', tab);
+    if (versionFilter !== 'all') params.set('ver', versionFilter);
+    if (dateFrom) params.set('from', dateFrom);
+    if (dateTo) params.set('to', dateTo);
+    if (minAmount) params.set('minAmt', minAmount);
+    if (maxAmount) params.set('maxAmt', maxAmount);
+    if (sortBy !== 'newest') params.set('sort', sortBy);
+    if (query.trim()) params.set('q', query.trim());
+    if (pagination.page > 1) params.set('page', String(pagination.page));
+    writeHashQuery('vendor-statements', params);
+  }, [tab, versionFilter, dateFrom, dateTo, minAmount, maxAmount, sortBy, query, pagination.page]);
+
+  const clearAllFilters = () => {
+    setVersionFilter('all');
+    setDateFrom('');
+    setDateTo('');
+    setMinAmount('');
+    setMaxAmount('');
+    setSortBy('newest');
+    setQuery('');
+  };
+
+  const advancedCount =
+    (dateFrom || dateTo ? 1 : 0) +
+    (minAmount || maxAmount ? 1 : 0) +
+    (sortBy !== 'newest' ? 1 : 0);
+
+  const activeChips: ActiveFilterChip[] = [];
+  if (versionFilter !== 'all') {
+    activeChips.push({
+      key: 'ver',
+      label: `${bi('Phiên bản', 'Version')}: ${versionFilter === 'active_only' ? bi('Đang hiệu lực', 'Active') : bi('Bản cũ', 'Archived')}`,
+      onRemove: () => setVersionFilter('all'),
+    });
+  }
+  if (dateFrom || dateTo) {
+    activeChips.push({
+      key: 'date',
+      label: `${bi('Ngày tải lên', 'Uploaded')}: ${formatDateRangeLabel(dateFrom, dateTo, locale)}`,
+      onRemove: () => {
+        setDateFrom('');
+        setDateTo('');
+      },
+    });
+  }
+  if (minAmount || maxAmount) {
+    activeChips.push({
+      key: 'amount',
+      label: `${bi('Số tiền', 'Amount')}: ${formatAmountRangeLabel(minAmount, maxAmount, locale)}`,
+      onRemove: () => {
+        setMinAmount('');
+        setMaxAmount('');
+      },
+    });
+  }
+  if (sortBy !== 'newest') {
+    activeChips.push({
+      key: 'sort',
+      label: `${bi('Sắp xếp', 'Sort')}: ${sortBy === 'amount_desc' ? bi('Giá trị cao → thấp', 'Amount high → low') : bi('Mã hồ sơ', 'Code')}`,
+      onRemove: () => setSortBy('newest'),
+    });
+  }
 
   const kpis = portal?.kpis;
 
@@ -167,6 +296,7 @@ export function VendorStatementsPage({
           />
         </div>
 
+        <div ref={tableTopRef}>
         <FolderTabsCard<StatementTab>
           ariaLabel={bi('Lọc trạng thái đối soát', 'Filter statement status')}
           value={tab}
@@ -178,22 +308,82 @@ export function VendorStatementsPage({
             { value: 'rejected', label: bi('Từ chối / Lỗi', 'Rejected / Failed') },
           ]}
           toolbar={
-            <>
-              <span className="text-[13px] text-muted-foreground">
-                {bi('Hiển thị', 'Showing')}{' '}
-                <strong className="font-semibold text-foreground tabular-nums">{rows.length}</strong>{' '}
-                {bi('bản hóa đơn', 'invoice records')}
-              </span>
-              <div className="w-full sm:w-80">
-                <Input
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder={bi('Tìm mã chi phí, tệp hóa đơn…', 'Search expense code, invoice file…')}
-                  startIcon={<Search className="size-4" aria-hidden="true" />}
-                  className="h-9 text-sm"
-                />
+            <div className="flex w-full flex-col gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Hiển thị', 'Showing')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">{rows.length}</strong>{' '}
+                    {bi('bản hóa đơn', 'invoice records')}
+                  </span>
+                  <div className="w-44">
+                    <AppSelect
+                      value={versionFilter}
+                      onValueChange={val => setVersionFilter(val as VersionFilter)}
+                      options={[
+                        { value: 'all', label: bi('Mọi phiên bản', 'All versions') },
+                        { value: 'active_only', label: bi('Bản đang hiệu lực', 'Active version') },
+                        { value: 'archived', label: bi('Bản cũ (đã thay)', 'Archived versions') },
+                      ]}
+                      ariaLabel={bi('Lọc theo phiên bản hóa đơn', 'Filter by version')}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-64">
+                    <Input
+                      value={query}
+                      onChange={e => setQuery(e.target.value)}
+                      placeholder={bi('Tìm mã chi phí, tệp hóa đơn…', 'Search expense code, invoice file…')}
+                      startIcon={<Search className="size-4" aria-hidden="true" />}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <ListFilterPanel
+                    activeCount={advancedCount}
+                    onResetAll={clearAllFilters}
+                    title={bi('Lọc đối soát nâng cao', 'Advanced Statement Filters')}
+                  >
+                    <DateRangeFilter
+                      label={bi('Ngày tải lên hóa đơn', 'Upload Date Range')}
+                      fromValue={dateFrom}
+                      toValue={dateTo}
+                      onChange={(f, t) => {
+                        setDateFrom(f);
+                        setDateTo(t);
+                      }}
+                      presets
+                      idPrefix="stmt-date"
+                    />
+                    <AmountRangeFilter
+                      label={bi('Khoảng số tiền OCR (VNĐ)', 'OCR Amount Range (VND)')}
+                      minValue={minAmount}
+                      maxValue={maxAmount}
+                      onChange={(min, max) => {
+                        setMinAmount(min);
+                        setMaxAmount(max);
+                      }}
+                    />
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-foreground">{bi('Sắp xếp', 'Sort by')}</Label>
+                      <AppSelect
+                        value={sortBy}
+                        onValueChange={val => setSortBy(val as StatementSortKey)}
+                        options={[
+                          { value: 'newest', label: bi('Mới tải lên nhất', 'Newest uploaded') },
+                          { value: 'amount_desc', label: bi('Giá trị cao → thấp', 'Amount high → low') },
+                          { value: 'code_asc', label: bi('Mã hồ sơ A → Z', 'Code A → Z') },
+                        ]}
+                        ariaLabel={bi('Sắp xếp đối soát', 'Sort statements')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </ListFilterPanel>
+                </div>
               </div>
-            </>
+              <ActiveFilterChips chips={activeChips} onClearAll={clearAllFilters} className="border-t-0 px-0 py-0 sm:px-0" />
+            </div>
           }
         >
           {loading ? (
@@ -209,7 +399,7 @@ export function VendorStatementsPage({
           ) : (
             <>
               <div className="divide-y divide-border md:hidden">
-                {rows.map(row => {
+                {pagedRows.map(row => {
                   const meta = getExpenseStatusMeta(row.expenseStatus, locale);
                   return (
                     <button
@@ -258,7 +448,7 @@ export function VendorStatementsPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map(row => {
+              {pagedRows.map(row => {
                 const meta = getExpenseStatusMeta(row.expenseStatus, locale);
                 return (
                   <TableRow
@@ -316,9 +506,19 @@ export function VendorStatementsPage({
             </TableBody>
           </Table>
               </div>
+              <DataPagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={rows.length}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                itemLabel={bi('bản hóa đơn', 'invoices')}
+                scrollTargetRef={tableTopRef}
+              />
             </>
           )}
         </FolderTabsCard>
+        </div>
       </div>
     </section>
   );

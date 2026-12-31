@@ -112,11 +112,34 @@ export const expensesApi = {
   deleteWatchlist: (id: string) =>
     mutation<{ ok: boolean }>(`/watchlist/${encodeURIComponent(id)}`, 'DELETE'),
 
-  listAuditEvents: (limit = 100, offset = 0, signal?: AbortSignal) =>
-    request<{ events: AuditEventRecord[]; total?: number; hasMore?: boolean }>(
-      `/audit-events?limit=${limit}&offset=${offset}`,
+  listAuditEvents: (
+    limit = 100,
+    offset = 0,
+    signal?: AbortSignal,
+    filter?: {
+      q?: string;
+      action?: string;
+      targetType?: string;
+      actorRole?: string;
+      from?: string;
+      to?: string;
+    },
+  ) => {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String(offset),
+    });
+    if (filter?.q?.trim()) params.set('q', filter.q.trim());
+    if (filter?.action?.trim()) params.set('action', filter.action.trim());
+    if (filter?.targetType?.trim()) params.set('targetType', filter.targetType.trim());
+    if (filter?.actorRole?.trim()) params.set('actorRole', filter.actorRole.trim());
+    if (filter?.from?.trim()) params.set('from', filter.from.trim());
+    if (filter?.to?.trim()) params.set('to', filter.to.trim());
+    return request<{ events: AuditEventRecord[]; total?: number; hasMore?: boolean }>(
+      `/audit-events?${params.toString()}`,
       { signal },
-    ),
+    );
+  },
   verifyAuditChain: () => mutation<ChainVerifyResult>('/audit-events/verify', 'POST'),
   auditExportUrl: (format: 'csv' | 'json') => `${apiUrl}/audit-events/export?format=${format}`,
 

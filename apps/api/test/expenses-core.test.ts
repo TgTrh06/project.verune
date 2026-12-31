@@ -171,9 +171,64 @@ class MemoryExpensesRepo implements ExpensesRepository {
     this.audits.push(row);
     return row;
   }
-  async listAuditEvents(orgId: string, limit = 100, offset = 0) {
-    return this.audits
-      .filter(a => a.organizationId === orgId)
+  private filterAudits(
+    orgId: string,
+    filter?: {
+      q?: string;
+      action?: string;
+      targetType?: string;
+      actorRole?: string;
+      from?: string;
+      to?: string;
+    },
+  ) {
+    return this.audits.filter(a => {
+      if (a.organizationId !== orgId) return false;
+      if (!filter) return true;
+      if (filter.targetType && a.targetType !== filter.targetType) return false;
+      if (filter.actorRole && a.actorRole !== filter.actorRole) return false;
+      if (filter.action && !a.action.toLowerCase().includes(filter.action.toLowerCase())) return false;
+      if (filter.from && /^\d{4}-\d{2}-\d{2}$/.test(filter.from)) {
+        const start = new Date(`${filter.from}T00:00:00.000+07:00`);
+        if (a.createdAt < start) return false;
+      }
+      if (filter.to && /^\d{4}-\d{2}-\d{2}$/.test(filter.to)) {
+        const end = new Date(`${filter.to}T23:59:59.999+07:00`);
+        if (a.createdAt > end) return false;
+      }
+      if (filter.q) {
+        const q = filter.q.toLowerCase();
+        const user = a.actorId ? this.users.find(u => u.id === a.actorId) : undefined;
+        const hay = [
+          a.action,
+          a.targetType,
+          a.targetId,
+          a.actorRole,
+          a.eventHash,
+          user?.fullName ?? '',
+          user?.email ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+  async listAuditEvents(
+    orgId: string,
+    limit = 100,
+    offset = 0,
+    filter?: {
+      q?: string;
+      action?: string;
+      targetType?: string;
+      actorRole?: string;
+      from?: string;
+      to?: string;
+    },
+  ) {
+    return this.filterAudits(orgId, filter)
       .sort((a, b) => b.seq - a.seq)
       .slice(offset, offset + limit)
       .map(ev => {
@@ -181,8 +236,18 @@ class MemoryExpensesRepo implements ExpensesRepository {
         return { ...ev, actorName: user?.fullName ?? null, actorEmail: user?.email ?? null };
       });
   }
-  async countAuditEvents(orgId: string) {
-    return this.audits.filter(a => a.organizationId === orgId).length;
+  async countAuditEvents(
+    orgId: string,
+    filter?: {
+      q?: string;
+      action?: string;
+      targetType?: string;
+      actorRole?: string;
+      from?: string;
+      to?: string;
+    },
+  ) {
+    return this.filterAudits(orgId, filter).length;
   }
   async listAllAuditEventsAsc(orgId: string) {
     return this.audits.filter(a => a.organizationId === orgId).sort((a, b) => a.seq - b.seq);
@@ -1363,6 +1428,35 @@ describe('Single-Enterprise Expenses, Fraud Shield, SHA-256 Audit Chain & Demo S
     const page2 = await h.service.listAuditEventsPage(admin, 2, 2);
     assert.equal(page2.events.length, 2);
     assert.notEqual(page1.events[0].id, page2.events[0].id);
+
+    // Server-side filtered Audit Ledger pagination returns exact total & hasMore
+    const expenseOnly = await h.service.listAuditEventsPage(admin, 10, 0, {
+      targetType: 'expense',
+    });
+    assert.ok(expenseOnly.total > 0);
+    assert.ok(expenseOnly.total <= page1.total);
+    assert.ok(expenseOnly.events.every(ev => ev.targetType === 'expense'));
+    assert.equal(expenseOnly.hasMore, false);
+
+    const byAction = await h.service.listAuditEventsPage(admin, 10, 0, {
+      action: 'EXPENSE_CREATED',
+      actorRole: 'admin',
+    });
+    assert.equal(byAction.total, byAction.events.length);
+    assert.ok(byAction.events.every(ev => ev.action.includes('EXPENSE_CREATED') && ev.actorRole === 'admin'));
+
+    const emptySearch = await h.service.listAuditEventsPage(admin, 10, 0, {
+      q: 'no-such-audit-token-xyz-999',
+    });
+    assert.equal(emptySearch.total, 0);
+    assert.equal(emptySearch.events.length, 0);
+    assert.equal(emptySearch.hasMore, false);
+
+    // Offset past end must preserve exact total instead of inflating it
+    const pastEnd = await h.service.listAuditEventsPage(admin, 10, 999);
+    assert.equal(pastEnd.events.length, 0);
+    assert.equal(pastEnd.total, page1.total);
+    assert.equal(pastEnd.hasMore, false);
   });
 
   it('enforces Admin-only RBAC on AI Monitor and 12-case Benchmark endpoints', async () => {

@@ -282,7 +282,8 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         <PopoverContent
           align="end"
           sideOffset={6}
-          className="w-[288px] max-w-[calc(100vw-24px)] p-3"
+          data-verune-nested-popover="date"
+          className="z-[90] w-[288px] max-w-[calc(100vw-24px)] p-3"
           aria-label={bi('Lịch chọn ngày', 'Date picker calendar')}
         >
           {/* Calendar Header */}

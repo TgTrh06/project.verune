@@ -86,6 +86,15 @@ export type ExistingHashesExclude =
   | string
   | { excludeInvoiceId?: string; excludeExpenseId?: string };
 
+export interface AuditEventsFilter {
+  q?: string;
+  action?: string;
+  targetType?: string;
+  actorRole?: string;
+  from?: string;
+  to?: string;
+}
+
 export interface ExpensesRepository {
   getOrganizationTaxCode(organizationId: string): Promise<string>;
   getOrganizationApprovalPolicy?(organizationId: string): Promise<ApprovalPolicy>;
@@ -130,8 +139,13 @@ export interface ExpensesRepository {
     targetId: string;
     payload: Record<string, unknown>;
   }): Promise<AuditEventEntity>;
-  listAuditEvents(organizationId: string, limit?: number, offset?: number): Promise<AuditEventEntity[]>;
-  countAuditEvents?(organizationId: string): Promise<number>;
+  listAuditEvents(
+    organizationId: string,
+    limit?: number,
+    offset?: number,
+    filter?: AuditEventsFilter,
+  ): Promise<AuditEventEntity[]>;
+  countAuditEvents?(organizationId: string, filter?: AuditEventsFilter): Promise<number>;
   listAllAuditEventsAsc(organizationId: string): Promise<AuditEventEntity[]>;
 
   listExistingHashesAndKeys(

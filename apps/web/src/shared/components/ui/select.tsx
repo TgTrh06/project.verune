@@ -38,8 +38,9 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       collisionPadding={collisionPadding}
+      data-verune-nested-popover="select"
       className={cn(
-        'relative z-[80] max-h-72 max-w-[calc(100vw-24px)] min-w-[8rem] overflow-hidden rounded-menu motion-safe:animate-menu-in border border-border bg-popover text-popover-foreground shadow-lg',
+        'relative z-[90] max-h-72 max-w-[calc(100vw-24px)] min-w-[8rem] overflow-hidden rounded-menu motion-safe:animate-menu-in border border-border bg-popover text-popover-foreground shadow-lg',
         position === 'popper' &&
           'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
         className,

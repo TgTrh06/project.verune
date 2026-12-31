@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { AccountRole, AdminUserSummary, VendorRecord } from '@verune/contracts';
 import { KeyRound, Lock, Plus, RefreshCw, Search, Shield, Unlock } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
@@ -13,10 +13,13 @@ import { expensesApi } from '../../shared/api/expenses';
 import { isAbortError } from '../../shared/api/transport';
 import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
+  ActiveFilterChips,
   AppSelect,
   Badge,
   Button,
   CopyButton,
+  DataPagination,
+  DateRangeFilter,
   Dialog,
   EmptyState,
   ErrorMessage,
@@ -24,8 +27,10 @@ import {
   FolderTabsCard,
   Input,
   Label,
+  ListFilterPanel,
   RowActionMenu,
   SlowLoadingNotice,
+  type ActiveFilterChip,
   type RowActionItem,
   Table,
   TableBody,
@@ -34,12 +39,22 @@ import {
   TableHeader,
   TableRow,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatDateVi, getRoleLabel, getUserStatusLabel } from '../../shared/lib/format';
+import {
+  formatDateRangeLabel,
+  matchesDateRange,
+  readHashQuery,
+  writeHashQuery,
+} from '../../shared/lib/listFilters';
+
+type UserSortKey = 'newest' | 'oldest' | 'name_asc' | 'role';
+type UserStatusFilter = 'all' | 'active' | 'disabled';
 
 export function AdminUsersPage({
   session,
@@ -56,8 +71,28 @@ export function AdminUsersPage({
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [roleFilter, setRoleFilter] = useState<AccountRole | 'all'>('all');
-  const [search, setSearch] = useState('');
+  const initialQuery = useMemo(() => readHashQuery('users'), []);
+  const [roleFilter, setRoleFilter] = useState<AccountRole | 'all'>(() => {
+    const r = initialQuery.get('role');
+    return r === 'admin' || r === 'accountant' || r === 'vendor' ? r : 'all';
+  });
+  const [statusFilter, setStatusFilter] = useState<UserStatusFilter>(() => {
+    const s = initialQuery.get('status');
+    return s === 'active' || s === 'disabled' ? s : 'all';
+  });
+  const [vendorFilter, setVendorFilter] = useState<string>(() => initialQuery.get('vendor') ?? '');
+  const [createdFrom, setCreatedFrom] = useState<string>(() => initialQuery.get('from') ?? '');
+  const [createdTo, setCreatedTo] = useState<string>(() => initialQuery.get('to') ?? '');
+  const [sortBy, setSortBy] = useState<UserSortKey>(() => {
+    const s = initialQuery.get('sort');
+    return s === 'oldest' || s === 'name_asc' || s === 'role' ? s : 'newest';
+  });
+  const [search, setSearch] = useState<string>(() => initialQuery.get('q') ?? '');
+  const initialPage = useMemo(() => {
+    const p = Number.parseInt(initialQuery.get('page') ?? '1', 10);
+    return Number.isFinite(p) && p >= 1 ? p : 1;
+  }, [initialQuery]);
+  const tableTopRef = useRef<HTMLDivElement | null>(null);
   const slow = useSlowLoading(loading, 4000);
 
   // Create user modal
@@ -123,12 +158,135 @@ export function AdminUsersPage({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return users.filter(u => {
+    const list = users.filter(u => {
       if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (statusFilter !== 'all' && u.status !== statusFilter) return false;
+      if (vendorFilter && u.vendorId !== vendorFilter) return false;
+      if (!matchesDateRange(u.createdAt, createdFrom, createdTo)) return false;
       if (!q) return true;
-      return u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+      const linkedVendor = u.vendorId ? vendors.find(v => v.id === u.vendorId)?.name ?? '' : '';
+      return (
+        u.fullName.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        linkedVendor.toLowerCase().includes(q)
+      );
     });
-  }, [users, roleFilter, search]);
+    const roleRank: Record<AccountRole, number> = { admin: 0, accountant: 1, vendor: 2 };
+    return [...list].sort((a, b) => {
+      if (sortBy === 'oldest') return a.createdAt.localeCompare(b.createdAt);
+      if (sortBy === 'name_asc') return a.fullName.localeCompare(b.fullName, locale);
+      if (sortBy === 'role') {
+        const diff = roleRank[a.role] - roleRank[b.role];
+        return diff !== 0 ? diff : a.fullName.localeCompare(b.fullName, locale);
+      }
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [users, vendors, roleFilter, statusFilter, vendorFilter, createdFrom, createdTo, search, sortBy, locale]);
+
+  const filterResetKey = `${roleFilter}|${statusFilter}|${vendorFilter}|${createdFrom}|${createdTo}|${search}|${sortBy}`;
+  const pagination = usePaginationState({
+    storageKey: 'admin-users',
+    defaultPageSize: 10,
+    initialPage,
+    totalItems: filtered.length,
+    resetKey: filterResetKey,
+  });
+
+  const pagedUsers = useMemo(
+    () => filtered.slice(pagination.startIndex, pagination.endIndex),
+    [filtered, pagination.startIndex, pagination.endIndex],
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (roleFilter !== 'all') params.set('role', roleFilter);
+    if (statusFilter !== 'all') params.set('status', statusFilter);
+    if (vendorFilter) params.set('vendor', vendorFilter);
+    if (createdFrom) params.set('from', createdFrom);
+    if (createdTo) params.set('to', createdTo);
+    if (sortBy !== 'newest') params.set('sort', sortBy);
+    if (search.trim()) params.set('q', search.trim());
+    if (pagination.page > 1) params.set('page', String(pagination.page));
+    writeHashQuery('users', params);
+  }, [roleFilter, statusFilter, vendorFilter, createdFrom, createdTo, sortBy, search, pagination.page]);
+
+  const vendorFilterOptions = useMemo(
+    () => [
+      { value: '', label: bi('Tất cả nhà cung cấp', 'All vendors') },
+      ...vendors.map(v => ({ value: v.id, label: `${v.name} (${v.taxCode})` })),
+    ],
+    [bi, vendors],
+  );
+
+  const statusFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: bi('Tất cả trạng thái', 'All statuses') },
+      { value: 'active', label: bi('Đang hoạt động', 'Active') },
+      { value: 'disabled', label: bi('Đã khóa', 'Locked') },
+    ],
+    [bi],
+  );
+
+  const sortOptions = useMemo(
+    () => [
+      { value: 'newest', label: bi('Mới tạo nhất', 'Newest first') },
+      { value: 'oldest', label: bi('Cũ nhất', 'Oldest first') },
+      { value: 'name_asc', label: bi('Họ tên A → Z', 'Name A → Z') },
+      { value: 'role', label: bi('Theo vai trò', 'By role') },
+    ],
+    [bi],
+  );
+
+  const advancedFilterCount =
+    (vendorFilter ? 1 : 0) +
+    (createdFrom || createdTo ? 1 : 0) +
+    (sortBy !== 'newest' ? 1 : 0);
+
+  const clearAllFilters = () => {
+    setRoleFilter('all');
+    setStatusFilter('all');
+    setVendorFilter('');
+    setCreatedFrom('');
+    setCreatedTo('');
+    setSortBy('newest');
+    setSearch('');
+  };
+
+  const activeChips: ActiveFilterChip[] = [];
+  if (statusFilter !== 'all') {
+    activeChips.push({
+      key: 'status',
+      label: `${bi('Trạng thái', 'Status')}: ${statusFilter === 'active' ? bi('Hoạt động', 'Active') : bi('Đã khóa', 'Locked')}`,
+      onRemove: () => setStatusFilter('all'),
+    });
+  }
+  if (vendorFilter) {
+    const vName = vendors.find(v => v.id === vendorFilter)?.name ?? vendorFilter;
+    activeChips.push({
+      key: 'vendor',
+      label: `${bi('NCC', 'Vendor')}: ${vName}`,
+      onRemove: () => setVendorFilter(''),
+    });
+  }
+  if (createdFrom || createdTo) {
+    activeChips.push({
+      key: 'created',
+      label: `${bi('Ngày tạo', 'Created')}: ${formatDateRangeLabel(createdFrom, createdTo, locale)}`,
+      onRemove: () => {
+        setCreatedFrom('');
+        setCreatedTo('');
+      },
+    });
+  }
+  if (sortBy !== 'newest') {
+    const sLabel = sortOptions.find(o => o.value === sortBy)?.label ?? sortBy;
+    activeChips.push({
+      key: 'sort',
+      label: `${bi('Sắp xếp', 'Sort')}: ${sLabel}`,
+      onRemove: () => setSortBy('newest'),
+    });
+  }
+  const hasAnyFilter = roleFilter !== 'all' || Boolean(search.trim()) || activeChips.length > 0;
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -261,6 +419,7 @@ export function AdminUsersPage({
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
+        <div ref={tableTopRef}>
         <FolderTabsCard<'all' | 'admin' | 'accountant' | 'vendor'>
           ariaLabel={bi('Lọc theo vai trò', 'Filter by role')}
           value={roleFilter}
@@ -272,24 +431,83 @@ export function AdminUsersPage({
             { value: 'vendor', label: getRoleLabel('vendor', locale) },
           ]}
           toolbar={
-            <>
-              <span className="text-[13px] text-muted-foreground">
-                {bi('Hiển thị', 'Showing')}{' '}
-                <strong className="font-semibold text-foreground tabular-nums">
-                  {loading ? '…' : filtered.length}
-                </strong>{' '}
-                {bi('thành viên', 'members')}
-              </span>
-              <div className="w-full sm:w-80">
-                <Input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={bi('Tìm họ tên, email…', 'Search name, email…')}
-                  startIcon={<Search className="size-4" aria-hidden="true" />}
-                  className="h-9 text-sm"
-                />
+            <div className="flex w-full flex-col gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Hiển thị', 'Showing')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">
+                      {loading ? '…' : filtered.length}
+                    </strong>{' '}
+                    {bi('thành viên', 'members')}
+                  </span>
+                  <div className="w-40">
+                    <AppSelect
+                      value={statusFilter}
+                      onValueChange={val => setStatusFilter(val as UserStatusFilter)}
+                      options={statusFilterOptions}
+                      ariaLabel={bi('Lọc trạng thái tài khoản', 'Filter account status')}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-72">
+                    <Input
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      placeholder={bi('Tìm họ tên, email, NCC…', 'Search name, email, vendor…')}
+                      startIcon={<Search className="size-4" aria-hidden="true" />}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <ListFilterPanel
+                    activeCount={advancedFilterCount}
+                    onResetAll={clearAllFilters}
+                    title={bi('Lọc thành viên nâng cao', 'Advanced Member Filters')}
+                  >
+                    {vendors.length > 0 && (
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium text-foreground">
+                          {bi('Nhà cung cấp gắn kết', 'Linked Vendor')}
+                        </Label>
+                        <AppSelect
+                          value={vendorFilter}
+                          onValueChange={setVendorFilter}
+                          options={vendorFilterOptions}
+                          ariaLabel={bi('Lọc theo nhà cung cấp', 'Filter by vendor')}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    )}
+                    <DateRangeFilter
+                      label={bi('Ngày tạo tài khoản', 'Account Created Date')}
+                      fromValue={createdFrom}
+                      toValue={createdTo}
+                      onChange={(f, t) => {
+                        setCreatedFrom(f);
+                        setCreatedTo(t);
+                      }}
+                      presets
+                      idPrefix="users-created"
+                    />
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-foreground">
+                        {bi('Sắp xếp', 'Sort by')}
+                      </Label>
+                      <AppSelect
+                        value={sortBy}
+                        onValueChange={val => setSortBy(val as UserSortKey)}
+                        options={sortOptions}
+                        ariaLabel={bi('Sắp xếp danh sách thành viên', 'Sort members')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </ListFilterPanel>
+                </div>
               </div>
-            </>
+              <ActiveFilterChips chips={activeChips} onClearAll={clearAllFilters} className="border-t-0 px-0 py-0 sm:px-0" />
+            </div>
           }
         >
           {loading ? (
@@ -299,16 +517,13 @@ export function AdminUsersPage({
               title="Không có thành viên nào phù hợp"
               description="Thử đặt lại bộ lọc vai trò hoặc thêm thành viên mới vào doanh nghiệp."
               action={
-                roleFilter !== 'all' || search ? (
+                hasAnyFilter ? (
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setRoleFilter('all');
-                      setSearch('');
-                    }}
+                    onClick={clearAllFilters}
                   >
-                    Xóa bộ lọc
+                    {bi('Xóa bộ lọc', 'Clear filters')}
                   </Button>
                 ) : (
                   <Button size="sm" onClick={() => setCreateOpen(true)}>
@@ -321,14 +536,27 @@ export function AdminUsersPage({
           ) : (
             <>
               <div className="divide-y divide-border md:hidden">
-                {filtered.map(user => {
+                {pagedUsers.map(user => {
                   const isSelf = user.id === session.subject;
                   const busy = busyUserId === user.id;
                   const linkedVendor = user.vendorId
                     ? vendors.find(v => v.id === user.vendorId)?.name
                     : null;
-                  const menuItems: RowActionItem[] = !isSelf
+                  const menuItems: RowActionItem[] = isSelf
                     ? [
+                        {
+                          id: 'reset-pw',
+                          label: bi('Đổi mật khẩu', 'Reset password'),
+                          icon: <KeyRound className="size-4 text-muted-foreground" aria-hidden="true" />,
+                          disabled: busy,
+                          onSelect: () => {
+                            setResetTarget(user);
+                            setNewPassword('');
+                            setResetError('');
+                          },
+                        },
+                      ]
+                    : [
                         ...(user.role !== 'vendor'
                           ? [
                               {
@@ -364,15 +592,14 @@ export function AdminUsersPage({
                             user.status === 'active' ? (
                               <Lock className="size-4" aria-hidden="true" />
                             ) : (
-                              <Unlock className="size-4 text-muted-foreground" aria-hidden="true" />
+                              <Unlock className="size-4 text-emerald" aria-hidden="true" />
                             ),
                           destructive: user.status === 'active',
                           separatorBefore: true,
                           disabled: busy,
                           onSelect: () => setConfirmAction({ kind: 'status', user }),
                         },
-                      ]
-                    : [];
+                      ];
                   return (
                     <div key={user.id} className="space-y-2.5 px-3.5 py-3.5 text-[13px]">
                       <div className="space-y-1.5">
@@ -385,13 +612,11 @@ export function AdminUsersPage({
                               </span>
                             )}
                           </div>
-                          {!isSelf && menuItems.length >= 2 && (
-                            <RowActionMenu
-                              items={menuItems}
-                              label={bi(`Thao tác cho ${user.fullName}`, `Actions for ${user.fullName}`)}
-                              data-testid={`user-mobile-menu-${user.id}`}
-                            />
-                          )}
+                          <RowActionMenu
+                            items={menuItems}
+                            label={bi(`Thao tác cho ${user.fullName}`, `Actions for ${user.fullName}`)}
+                            data-testid={`user-mobile-menu-${user.id}`}
+                          />
                         </div>
                         <div className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
                           <span className="min-w-0 truncate">{user.email}</span>
@@ -416,23 +641,6 @@ export function AdminUsersPage({
                           {bi('NCC', 'Vendor')}: {linkedVendor}
                         </div>
                       )}
-                      {isSelf && (
-                        <div className="flex justify-end pt-0.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => {
-                              setResetTarget(user);
-                              setNewPassword('');
-                              setResetError('');
-                            }}
-                          >
-                            <KeyRound className="size-3.5" aria-hidden="true" />
-                            <span>{bi('Đổi MK', 'Reset PW')}</span>
-                          </Button>
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -449,12 +657,30 @@ export function AdminUsersPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map(user => {
+                {pagedUsers.map(user => {
                   const isSelf = user.id === session.subject;
                   const busy = busyUserId === user.id;
                   const linkedVendor = user.vendorId
                     ? vendors.find(v => v.id === user.vendorId)?.name
                     : null;
+                  const roleDisabled = busy || isSelf || user.role === 'vendor';
+                  const roleTooltip = isSelf
+                    ? bi(
+                        'Không thể tự đổi vai trò tài khoản đang đăng nhập',
+                        'Cannot change role of your own account',
+                      )
+                    : user.role === 'vendor'
+                      ? bi(
+                          'Tài khoản Nhà cung cấp không thể đổi sang vai trò nội bộ',
+                          'Vendor accounts cannot switch to internal roles',
+                        )
+                      : bi('Chuyển đổi quyền Admin ↔ Kế toán', 'Switch Admin ↔ Accountant role');
+                  const statusDisabled = busy || isSelf;
+                  const statusTooltip = isSelf
+                    ? bi('Không thể tự khóa tài khoản của chính bạn', 'Cannot lock your own account')
+                    : user.status === 'active'
+                      ? bi('Khóa tài khoản', 'Lock account')
+                      : bi('Mở khóa tài khoản', 'Unlock account');
                   return (
                     <TableRow key={user.id}>
                       <TableCell>
@@ -492,26 +718,29 @@ export function AdminUsersPage({
                         {formatDateVi(user.createdAt, locale)}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1">
-                          {!isSelf && user.role !== 'vendor' && (
+                        <div
+                          className="inline-grid grid-cols-[142px_94px_98px] items-center gap-1.5"
+                          data-testid={`user-desktop-actions-${user.id}`}
+                        >
+                          <span className="inline-flex w-full" title={roleTooltip}>
                             <Button
                               size="sm"
-                              variant="ghost"
-                              disabled={busy}
+                              variant="outline"
+                              disabled={roleDisabled}
                               onClick={() => setConfirmAction({ kind: 'role', user })}
-                              title={bi('Chuyển đổi quyền Admin ↔ Kế toán', 'Switch Admin ↔ Accountant role')}
+                              className="h-8 w-full px-2 text-xs disabled:opacity-40"
                             >
                               <Shield className="size-3.5" aria-hidden="true" />
-                              <span>
+                              <span className="truncate">
                                 {user.role === 'admin'
                                   ? bi('Chuyển Kế toán', 'Make Accountant')
                                   : bi('Cấp Admin', 'Grant Admin')}
                               </span>
                             </Button>
-                          )}
+                          </span>
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="outline"
                             disabled={busy}
                             onClick={() => {
                               setResetTarget(user);
@@ -519,28 +748,38 @@ export function AdminUsersPage({
                               setResetError('');
                             }}
                             title={bi('Đặt lại mật khẩu', 'Reset password')}
+                            className="h-8 w-full px-2 text-xs"
                           >
                             <KeyRound className="size-3.5" aria-hidden="true" />
                             <span>{bi('Đổi MK', 'Reset PW')}</span>
                           </Button>
-                          {!isSelf && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              loading={busy}
-                              onClick={() => setConfirmAction({ kind: 'status', user })}
-                            >
-                              {!busy &&
-                                (user.status === 'active' ? (
-                                  <Lock className="size-3.5 text-rose" aria-hidden="true" />
-                                ) : (
-                                  <Unlock className="size-3.5" aria-hidden="true" />
-                                ))}
-                              <span>
-                                {user.status === 'active' ? bi('Khóa', 'Lock') : bi('Mở khóa', 'Unlock')}
-                              </span>
-                            </Button>
-                          )}
+                          <span className="inline-flex w-full" title={statusTooltip}>
+                            {user.status === 'active' ? (
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                loading={busy}
+                                disabled={statusDisabled}
+                                onClick={() => setConfirmAction({ kind: 'status', user })}
+                                className="h-8 w-full border-rose/40 px-2 text-xs disabled:opacity-40"
+                              >
+                                {!busy && <Lock className="size-3.5" aria-hidden="true" />}
+                                <span>{bi('Khóa', 'Lock')}</span>
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                loading={busy}
+                                disabled={statusDisabled}
+                                onClick={() => setConfirmAction({ kind: 'status', user })}
+                                className="h-8 w-full border-emerald/40 bg-emerald-soft/60 px-2 text-xs text-emerald hover:border-emerald hover:bg-emerald-soft disabled:opacity-40"
+                              >
+                                {!busy && <Unlock className="size-3.5" aria-hidden="true" />}
+                                <span>{bi('Mở khóa', 'Unlock')}</span>
+                              </Button>
+                            )}
+                          </span>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -549,9 +788,19 @@ export function AdminUsersPage({
               </TableBody>
             </Table>
               </div>
+              <DataPagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={filtered.length}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                itemLabel={bi('tài khoản', 'accounts')}
+                scrollTargetRef={tableTopRef}
+              />
             </>
           )}
         </FolderTabsCard>
+        </div>
       </div>
 
       {/* Create User Modal */}
