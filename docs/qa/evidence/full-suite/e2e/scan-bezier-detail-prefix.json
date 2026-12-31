@@ -1,0 +1,10 @@
+[
+  {
+    "project": "chromium-desktop",
+    "expenseId": "1c44cef9-c3ec-4874-889f-8451d952a416",
+    "initialBboxCount": 8,
+    "settledBboxCount": 8,
+    "bezierPathD": "M 274.6 455.4 C 424.6 455.4, 831.5 605.3, 981.5 605.3",
+    "overrideHistoryCount": 1
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "project": "chromium-desktop",
+    "email": "otp.qa.myazdoim@demo.verune.vn",
+    "mailpitMessageId": "4YsmDOREjqV7hlDKs27SjN",
+    "mailpitSubject": "[Verune] Mã xác nhận đặt lại mật khẩu: 134811",
+    "otpLength": 6,
+    "oldSessionStatusAfterReset": 401,
+    "oldPasswordRetryStatus": 401,
+    "newPasswordLoginOk": true
+  },
+  {
+    "project": "chromium-desktop",
+    "email": "otp.qa.myb0gyg7@demo.verune.vn",
+    "mailpitMessageId": "7GR7rkCEzymNuXBfhRysEj",
+    "mailpitSubject": "[Verune] Mã xác nhận đặt lại mật khẩu: 369976",
+    "otpLength": 6,
+    "oldSessionStatusAfterReset": 401,
+    "oldPasswordRetryStatus": 401,
+    "newPasswordLoginOk": true
+  }
+]

@@ -28,6 +28,7 @@ export function configureHttp(app: NestExpressApplication, config: ApiConfig): v
     const started = performance.now();
     response.setHeader('X-Request-ID', randomUUID());
     response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     response.on('finish', () => {
       sharedApiMetrics.recordRequest(
         request.method,

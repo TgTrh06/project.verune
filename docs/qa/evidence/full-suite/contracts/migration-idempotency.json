@@ -1,0 +1,234 @@
+{
+  "ranAtIso": "2026-12-31T02:52:17.085Z",
+  "host": "127.0.0.1:5434",
+  "tempDatabase": "verune_mig_test",
+  "postgresVersion": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "runs": {
+    "first": {
+      "exitCode": 0,
+      "durationMs": 2370,
+      "stdout": "Migration complete.",
+      "stderr": ""
+    },
+    "second": {
+      "exitCode": 0,
+      "durationMs": 1082,
+      "stdout": "Migration complete.",
+      "stderr": ""
+    }
+  },
+  "assertions": [
+    {
+      "name": "migration_run_1_exit_0",
+      "passed": true,
+      "detail": {
+        "exitCode": 0,
+        "durationMs": 2370,
+        "stdout": "Migration complete.",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "migration_run_2_exit_0",
+      "passed": true,
+      "detail": {
+        "exitCode": 0,
+        "durationMs": 1082,
+        "stdout": "Migration complete.",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "idempotent_tables",
+      "passed": true,
+      "detail": {
+        "run1Count": 14,
+        "run2Count": 14
+      }
+    },
+    {
+      "name": "idempotent_columns",
+      "passed": true,
+      "detail": {
+        "run1Count": 162,
+        "run2Count": 162
+      }
+    },
+    {
+      "name": "idempotent_constraints",
+      "passed": true,
+      "detail": {
+        "run1Count": 55,
+        "run2Count": 55
+      }
+    },
+    {
+      "name": "idempotent_indexes",
+      "passed": true,
+      "detail": {
+        "run1Count": 35,
+        "run2Count": 35
+      }
+    },
+    {
+      "name": "idempotent_drizzle_journal",
+      "passed": true,
+      "detail": {
+        "run1Count": 6,
+        "run2Count": 6
+      }
+    },
+    {
+      "name": "exact_14_public_tables",
+      "passed": true,
+      "detail": {
+        "expected": 14,
+        "actual": 14,
+        "tables": [
+          "audit_events",
+          "expense_comments",
+          "expense_invoices",
+          "expenses",
+          "extraction_jobs",
+          "mst_watchlist",
+          "notifications",
+          "organization_counters",
+          "organizations",
+          "password_reset_codes",
+          "sessions",
+          "user_preferences",
+          "users",
+          "vendors"
+        ],
+        "missingTables": [],
+        "extraTables": []
+      }
+    },
+    {
+      "name": "deferred_fk_users_vendor_id",
+      "passed": true,
+      "detail": {
+        "conname": "users_vendor_fk",
+        "contype": "f",
+        "table_name": "users",
+        "condeferrable": true,
+        "condeferred": true,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES vendors(id) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED"
+      }
+    },
+    {
+      "name": "fk_expenses_vendor_on_delete_restrict",
+      "passed": true,
+      "detail": {
+        "conname": "expenses_vendor_fk",
+        "contype": "f",
+        "table_name": "expenses",
+        "condeferrable": false,
+        "condeferred": false,
+        "definition": "FOREIGN KEY (vendor_id) REFERENCES vendors(id) ON DELETE RESTRICT"
+      }
+    },
+    {
+      "name": "critical_indexes_present",
+      "passed": true,
+      "detail": {
+        "expectedCount": 21,
+        "actualCount": 35,
+        "missingIndexes": []
+      }
+    },
+    {
+      "name": "col_expense_invoices_bounding_boxes",
+      "passed": true,
+      "detail": {
+        "table_name": "expense_invoices",
+        "column_name": "bounding_boxes",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      }
+    },
+    {
+      "name": "check_constraint_expenses_status_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((status = ANY (ARRAY['assigned'::text, 'processing'::text, 'matched'::text, 'mismatch'::text, 'proposed'::text, 'approved'::text, 'rejected'::text, 'failed'::text, 'cancelled'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "check_constraint_extraction_jobs_status_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((status = ANY (ARRAY['queued'::text, 'processing'::text, 'retrying'::text, 'completed'::text, 'failed'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "check_constraint_expense_invoices_match_status_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((match_status = ANY (ARRAY['pending'::text, 'matched'::text, 'mismatch'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "check_constraint_mst_watchlist_risk_level_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((risk_level = ANY (ARRAY['medium'::text, 'high'::text, 'critical'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "check_constraint_notifications_type_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((type = ANY (ARRAY['EXPENSE_ASSIGNED'::text, 'INVOICE_UPLOADED'::text, 'EXTRACTION_COMPLETED'::text, 'EXTRACTION_FAILED'::text, 'EXPENSE_PROPOSED'::text, 'EXPENSE_DECIDED'::text, 'REUPLOAD_REQUESTED'::text, 'EXPENSE_REOPENED'::text, 'COMMENT_ADDED'::text, 'PASSWORD_RESET_REQUESTED'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "check_constraint_notifications_email_status_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((email_status = ANY (ARRAY['pending'::text, 'sent'::text, 'failed'::text, 'skipped'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "check_constraint_users_role_check",
+      "passed": true,
+      "detail": {
+        "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'accountant'::text, 'vendor'::text])))",
+        "missingVals": []
+      }
+    },
+    {
+      "name": "temp_db_dropped_cleanly",
+      "passed": true,
+      "detail": {
+        "db": "verune_mig_test"
+      }
+    }
+  ],
+  "droppedCleanly": true,
+  "summary": {
+    "passed": 20,
+    "failed": 0,
+    "status": "PASS"
+  },
+  "template1Collation": {
+    "datname": "template1",
+    "datcollversion": "2.36",
+    "actual_version": "2.41"
+  },
+  "usedTemplate0": true,
+  "schemaCounts": {
+    "publicTables": 14,
+    "totalColumns": 162,
+    "totalConstraints": 55,
+    "totalIndexes": 35,
+    "drizzleMigrations": 6
+  }
+}

@@ -1,0 +1,312 @@
+{
+  "ranAtIso": "2026-12-31T02:51:59.239588+00:00",
+  "totalCases": 12,
+  "passedCases": 12,
+  "fieldAccuracyPct": 100.0,
+  "bboxCoveragePct": 100.0,
+  "fraudPrecision": 1.0,
+  "fraudRecall": 1.0,
+  "fraudF1": 1.0,
+  "latencyP50Ms": 84.39,
+  "latencyP95Ms": 1201.67,
+  "smartSkipRatePct": 100.0,
+  "byFormat": [
+    {
+      "format": "xml",
+      "cases": 5,
+      "fieldAccuracyPct": 100.0,
+      "bboxCoveragePct": null,
+      "latencyP50Ms": 2.7,
+      "latencyP95Ms": 12.39
+    },
+    {
+      "format": "pdf_vector",
+      "cases": 4,
+      "fieldAccuracyPct": 100.0,
+      "bboxCoveragePct": 100.0,
+      "latencyP50Ms": 94.75,
+      "latencyP95Ms": 103.92
+    },
+    {
+      "format": "pdf_scan",
+      "cases": 1,
+      "fieldAccuracyPct": 100.0,
+      "bboxCoveragePct": 100.0,
+      "latencyP50Ms": 1443.41,
+      "latencyP95Ms": 1443.41
+    },
+    {
+      "format": "image",
+      "cases": 2,
+      "fieldAccuracyPct": 100.0,
+      "bboxCoveragePct": 100.0,
+      "latencyP50Ms": 881.81,
+      "latencyP95Ms": 991.68
+    }
+  ],
+  "gates": {
+    "fieldAccuracyPassed": true,
+    "bboxCoveragePassed": true,
+    "fraudF1Passed": true,
+    "latencyP95Passed": true,
+    "allPassed": true,
+    "thresholds": {
+      "fieldAccuracyMinPct": 95.0,
+      "bboxCoverageMinPct": 90.0,
+      "fraudF1Min": 1.0,
+      "latencyP95MaxMs": 2500.0
+    }
+  },
+  "cases": [
+    {
+      "caseId": "BM01_XML_CLEAN_10",
+      "titleVi": "XML NĐ123 chuẩn VAT 10% có chữ ký số",
+      "format": "xml",
+      "filename": "bm01-clean-10.xml",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 0,
+      "bboxApplicable": false,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "xml_nd123_parser",
+      "latencyMs": 13.1,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM02_XML_VAT8_DISCOUNT",
+      "titleVi": "XML NĐ123 VAT 8% kèm chiết khấu TTCKTMai & phí TPhi",
+      "format": "xml",
+      "filename": "bm02-discount-fee.xml",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 0,
+      "bboxApplicable": false,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "xml_nd123_parser",
+      "latencyMs": 2.61,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM03_XML_UNSIGNED",
+      "titleVi": "XML NĐ123 thiếu chữ ký số <DSCKS>",
+      "format": "xml",
+      "filename": "bm03-unsigned.xml",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 0,
+      "bboxApplicable": false,
+      "expectedFraudCodes": [
+        "MISSING_DIGITAL_SIGNATURE"
+      ],
+      "actualFraudCodes": [
+        "MISSING_DIGITAL_SIGNATURE"
+      ],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "xml_nd123_parser",
+      "latencyMs": 2.16,
+      "mismatchedFields": [],
+      "warnings": [
+        "XML thiếu chữ ký số <DSCKS>."
+      ]
+    },
+    {
+      "caseId": "BM04_XML_VAT_TAMPER",
+      "titleVi": "XML sửa tổng tiền làm sai công thức VAT",
+      "format": "xml",
+      "filename": "bm04-vat-tamper.xml",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 0,
+      "bboxApplicable": false,
+      "expectedFraudCodes": [
+        "VAT_FORMULA_MISMATCH"
+      ],
+      "actualFraudCodes": [
+        "VAT_FORMULA_MISMATCH"
+      ],
+      "expectedMatchStatus": "mismatch",
+      "actualMatchStatus": "mismatch",
+      "provider": "xml_nd123_parser",
+      "latencyMs": 2.7,
+      "mismatchedFields": [],
+      "warnings": [
+        "Công thức tính thuế GTGT trên XML không khớp trong dung sai ±2 VND."
+      ]
+    },
+    {
+      "caseId": "BM05_XML_DUPLICATE_PAD",
+      "titleVi": "Chống trùng hóa đơn khi lệch số 0 đầu (102 vs 00000102)",
+      "format": "xml",
+      "filename": "bm05-duplicate-pad.xml",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 0,
+      "bboxApplicable": false,
+      "expectedFraudCodes": [
+        "DUPLICATE_INVOICE"
+      ],
+      "actualFraudCodes": [
+        "DUPLICATE_INVOICE"
+      ],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "xml_nd123_parser",
+      "latencyMs": 9.53,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM06_PDF_VECTOR_CLEAN",
+      "titleVi": "PDF vector chuẩn khớp 8/8 trường & BBox",
+      "format": "pdf_vector",
+      "filename": "bm06-pdf-clean.pdf",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "pdfplumber_vector",
+      "latencyMs": 103.17,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM07_PDF_MISMATCH_AMT",
+      "titleVi": "PDF vector lệch tổng tiền vượt ngưỡng dung sai",
+      "format": "pdf_vector",
+      "filename": "bm07-pdf-mismatch.pdf",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "mismatch",
+      "actualMatchStatus": "mismatch",
+      "provider": "pdfplumber_vector",
+      "latencyMs": 104.05,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM08_PDF_VN_LONG_DATE",
+      "titleVi": "PDF ngày dài tiếng Việt & MST có khoảng trắng (union BBox)",
+      "format": "pdf_vector",
+      "filename": "bm08-pdf-vn-date.pdf",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "pdfplumber_vector",
+      "latencyMs": 82.46,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM09_PDF_VAT0_DISAMBIG",
+      "titleVi": "PDF VAT 0% kiểm tra tách BBox trùng giá trị tiền",
+      "format": "pdf_vector",
+      "filename": "bm09-pdf-vat0.pdf",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "pdfplumber_vector",
+      "latencyMs": 86.32,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM10_SCAN_PNG_RISKY_MST",
+      "titleVi": "Ảnh scan PNG MST sai mod-11 & thuộc Watchlist",
+      "format": "image",
+      "filename": "bm10-scan-risky.png",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [
+        "MST_CHECKSUM_INVALID",
+        "MST_WATCHLIST_HIT"
+      ],
+      "actualFraudCodes": [
+        "MST_CHECKSUM_INVALID",
+        "MST_WATCHLIST_HIT"
+      ],
+      "expectedMatchStatus": "mismatch",
+      "actualMatchStatus": "mismatch",
+      "provider": "tesseract_ocr",
+      "latencyMs": 1003.89,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM11_SCAN_PNG_LOWRES_UPSCALE",
+      "titleVi": "Ảnh scan PNG nhỏ (720px) kiểm chứng upscale & làm nét",
+      "format": "image",
+      "filename": "bm11-scan-lowres.png",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "tesseract_ocr",
+      "latencyMs": 759.73,
+      "mismatchedFields": [],
+      "warnings": []
+    },
+    {
+      "caseId": "BM12_SCAN_PDF_MULTIPAGE_EARLYSTOP",
+      "titleVi": "PDF scan 2 trang kiểm chứng dừng sớm (early-stop)",
+      "format": "pdf_scan",
+      "filename": "bm12-scan-multipage.pdf",
+      "passed": true,
+      "fieldsMatched": 8,
+      "fieldsTotal": 8,
+      "bboxFieldsMapped": 8,
+      "bboxApplicable": true,
+      "expectedFraudCodes": [],
+      "actualFraudCodes": [],
+      "expectedMatchStatus": "matched",
+      "actualMatchStatus": "matched",
+      "provider": "pymupdf_tesseract_ocr",
+      "latencyMs": 1443.41,
+      "mismatchedFields": [],
+      "warnings": []
+    }
+  ]
+}

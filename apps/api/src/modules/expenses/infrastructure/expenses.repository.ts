@@ -601,7 +601,8 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
       .from(expenses)
       .leftJoin(vendors, eq(expenses.vendorId, vendors.id))
       .where(and(...conditions))
-      .orderBy(desc(expenses.updatedAt));
+      .orderBy(desc(expenses.updatedAt))
+      .limit(500);
     return rows.map(r =>
       mapExpense(
         r.expense,
@@ -879,18 +880,35 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
     const safeLeaseMs = Math.max(5000, Math.min(600_000, Math.floor(leaseMs)));
     return this.uow.run(async ctx => {
       const tx = this.uow.reader(ctx);
+      await tx.execute(sql`
+        UPDATE extraction_jobs
+        SET status = 'failed',
+            locked_until = NULL,
+            locked_by = NULL,
+            finished_at = NOW(),
+            last_error = COALESCE(last_error, 'Worker lease expired after max attempts'),
+            updated_at = NOW()
+        WHERE status IN ('processing', 'retrying')
+          AND locked_until IS NOT NULL
+          AND locked_until <= NOW()
+          AND attempts >= max_attempts
+      `);
       const res = await tx.execute(sql`
         WITH next_jobs AS (
           SELECT id
           FROM extraction_jobs
-          WHERE (status = 'queued' AND (locked_until IS NULL OR locked_until <= NOW()))
-             OR (status IN ('processing', 'retrying') AND locked_until IS NOT NULL AND locked_until <= NOW())
+          WHERE (
+            (status = 'queued' AND (locked_until IS NULL OR locked_until <= NOW()))
+            OR (status IN ('processing', 'retrying') AND locked_until IS NOT NULL AND locked_until <= NOW())
+          )
+            AND attempts < max_attempts
           ORDER BY created_at ASC
           LIMIT ${safeLimit}
           FOR UPDATE SKIP LOCKED
         )
         UPDATE extraction_jobs j
-        SET status = CASE WHEN j.attempts > 0 THEN 'retrying' ELSE 'processing' END,
+        SET status = CASE WHEN j.attempts >= 1 THEN 'retrying' ELSE 'processing' END,
+            attempts = j.attempts + 1,
             locked_until = NOW() + (${safeLeaseMs} * INTERVAL '1 millisecond'),
             locked_by = ${workerId},
             started_at = COALESCE(j.started_at, NOW()),

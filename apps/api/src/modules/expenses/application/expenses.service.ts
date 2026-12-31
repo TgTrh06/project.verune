@@ -887,12 +887,13 @@ export class ExpensesService {
     const invoice = await this.repo.getInvoice(organizationId, expenseId, invoiceId);
     const job = await this.repo.getJob(organizationId, expenseId, jobId);
     if (!expense || !invoice || !job) return;
-    if (job.status === 'completed') return;
+    if (job.status === 'completed' || job.status === 'failed') return;
 
     const maxAttempts = job.maxAttempts || 3;
-    let lastError = 'Unknown extraction error';
+    const startAttempt = Math.max(1, job.attempts || 1);
+    let lastError = job.lastError ?? 'Unknown extraction error';
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    for (let attempt = startAttempt; attempt <= maxAttempts; attempt += 1) {
       await this.repo.updateJob(organizationId, jobId, {
         status: attempt === 1 ? 'processing' : 'retrying',
         attempts: attempt,

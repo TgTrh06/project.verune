@@ -1,0 +1,92 @@
+﻿
+
+=== PROJECT: firefox-desktop ===
+
+Running 4 tests using 1 worker
+
+  ok 1 [firefox-desktop] › tests\e2e\admin-audit-reports.spec.ts:102:3 › Admin Reports, SHA-256 Audit Chain, AI Monitor & Cross-Browser Sweep › @cross-browser authenticated admin workspace responsive & light/dark Axe WCAG 2.1 AA sweep (29.7s)
+  x  2 [firefox-desktop] › tests\e2e\auth-otp.spec.ts:16:3 › Auth & Real Mailpit OTP Password Reset › @cross-browser login page smoke, invalid password 401, responsive & Axe (5.0s)
+  ok 3 [firefox-desktop] › tests\e2e\scan-bezier-nd123.spec.ts:18:3 › Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Override › @cross-browser #demo scan viewer BBoxes, Bezier path, NĐ123 watermark toggle, responsive & Axe (9.7s)
+  ok 4 [firefox-desktop] › tests\e2e\vendor-portal.spec.ts:16:3 › Vendor Portal Isolation, NĐ123 Precheck, Upload & CSV Statement Export › @cross-browser vendor portal routes, isolation, precheck, official upload & CSV export (6.0s)
+
+
+  1) [firefox-desktop] › tests\e2e\auth-otp.spec.ts:16:3 › Auth & Real Mailpit OTP Password Reset › @cross-browser login page smoke, invalid password 401, responsive & Axe 
+
+    Error: Console errors on #login invalid password
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "JSHandle@object",
+    + ]
+
+       at helpers\live-stack.ts:456
+
+      454 |     assertClean(label: string) {
+      455 |       expect(pageErrors, `Page errors on ${label}`).toEqual([]);
+    > 456 |       expect(consoleErrors, `Console errors on ${label}`).toEqual([]);
+          |                                                           ^
+      457 |     },
+      458 |   };
+      459 | }
+        at Object.assertClean (D:\projects\apps\project.verune\tests\e2e\helpers\live-stack.ts:456:59)
+        at D:\projects\apps\project.verune\tests\e2e\auth-otp.spec.ts:41:12
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    docs\qa\evidence\full-suite\e2e\test-results\auth-otp-Auth-Real-Mailpit-51235-password-401-responsive-Axe-firefox-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: docs\qa\evidence\full-suite\e2e\test-results\auth-otp-Auth-Real-Mailpit-51235-password-401-responsive-Axe-firefox-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    docs\qa\evidence\full-suite\e2e\test-results\auth-otp-Auth-Real-Mailpit-51235-password-401-responsive-Axe-firefox-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\qa\evidence\full-suite\e2e\test-results\auth-otp-Auth-Real-Mailpit-51235-password-401-responsive-Axe-firefox-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [firefox-desktop] › tests\e2e\auth-otp.spec.ts:16:3 › Auth & Real Mailpit OTP Password Reset › @cross-browser login page smoke, invalid password 401, responsive & Axe 
+  3 passed (57.2s)
+EXIT_CODE=1
+
+=== PROJECT: webkit-desktop ===
+
+Running 4 tests using 1 worker
+
+  ok 1 [webkit-desktop] › tests\e2e\admin-audit-reports.spec.ts:102:3 › Admin Reports, SHA-256 Audit Chain, AI Monitor & Cross-Browser Sweep › @cross-browser authenticated admin workspace responsive & light/dark Axe WCAG 2.1 AA sweep (35.5s)
+  ok 2 [webkit-desktop] › tests\e2e\auth-otp.spec.ts:16:3 › Auth & Real Mailpit OTP Password Reset › @cross-browser login page smoke, invalid password 401, responsive & Axe (12.5s)
+  ok 3 [webkit-desktop] › tests\e2e\scan-bezier-nd123.spec.ts:18:3 › Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Override › @cross-browser #demo scan viewer BBoxes, Bezier path, NĐ123 watermark toggle, responsive & Axe (13.5s)
+  ok 4 [webkit-desktop] › tests\e2e\vendor-portal.spec.ts:16:3 › Vendor Portal Isolation, NĐ123 Precheck, Upload & CSV Statement Export › @cross-browser vendor portal routes, isolation, precheck, official upload & CSV export (17.1s)
+
+  4 passed (1.4m)
+EXIT_CODE=0
+
+=== PROJECT: mobile-chrome ===
+
+Running 4 tests using 1 worker
+
+  ok 1 [mobile-chrome] › tests\e2e\admin-audit-reports.spec.ts:102:3 › Admin Reports, SHA-256 Audit Chain, AI Monitor & Cross-Browser Sweep › @cross-browser authenticated admin workspace responsive & light/dark Axe WCAG 2.1 AA sweep (17.7s)
+  ok 2 [mobile-chrome] › tests\e2e\auth-otp.spec.ts:16:3 › Auth & Real Mailpit OTP Password Reset › @cross-browser login page smoke, invalid password 401, responsive & Axe (4.3s)
+  ok 3 [mobile-chrome] › tests\e2e\scan-bezier-nd123.spec.ts:18:3 › Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Override › @cross-browser #demo scan viewer BBoxes, Bezier path, NĐ123 watermark toggle, responsive & Axe (5.8s)
+  ok 4 [mobile-chrome] › tests\e2e\vendor-portal.spec.ts:16:3 › Vendor Portal Isolation, NĐ123 Precheck, Upload & CSV Statement Export › @cross-browser vendor portal routes, isolation, precheck, official upload & CSV export (4.7s)
+
+  4 passed (34.2s)
+EXIT_CODE=0
+
+=== PROJECT: mobile-safari ===
+
+Running 4 tests using 1 worker
+
+  ok 1 [mobile-safari] › tests\e2e\admin-audit-reports.spec.ts:102:3 › Admin Reports, SHA-256 Audit Chain, AI Monitor & Cross-Browser Sweep › @cross-browser authenticated admin workspace responsive & light/dark Axe WCAG 2.1 AA sweep (17.1s)
+  ok 2 [mobile-safari] › tests\e2e\auth-otp.spec.ts:16:3 › Auth & Real Mailpit OTP Password Reset › @cross-browser login page smoke, invalid password 401, responsive & Axe (3.9s)
+  ok 3 [mobile-safari] › tests\e2e\scan-bezier-nd123.spec.ts:18:3 › Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Override › @cross-browser #demo scan viewer BBoxes, Bezier path, NĐ123 watermark toggle, responsive & Axe (6.5s)
+  ok 4 [mobile-safari] › tests\e2e\vendor-portal.spec.ts:16:3 › Vendor Portal Isolation, NĐ123 Precheck, Upload & CSV Statement Export › @cross-browser vendor portal routes, isolation, precheck, official upload & CSV export (5.3s)
+
+  4 passed (34.0s)
+EXIT_CODE=0

@@ -1,0 +1,161 @@
+{
+  "generatedAt": "2026-12-31T03:16:00.000Z",
+  "headSha": "38aa786",
+  "zapVersion": "2.17.1",
+  "zapImage": "zaproxy/zap-stable:latest (sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8)",
+  "scans": {
+    "webBaseline": {
+      "target": "http://host.docker.internal:8080",
+      "reportJson": "docs/qa/evidence/full-suite/security/zap-report.json",
+      "reportHtml": "docs/qa/evidence/full-suite/security/zap-report.html",
+      "exitCode": 0,
+      "counts": { "High": 1, "Medium": 2, "Low": 6, "Informational": 2 },
+      "triage": [
+        {
+          "risk": "High",
+          "pluginId": "20020",
+          "cwe": 1395,
+          "name": "nginx Version with Known Vulnerabilities",
+          "count": 1,
+          "verdict": "TRUE_FINDING (P1/P2 depending on prod deploy target)",
+          "analysis": "Verified live: Server header discloses 'nginx/1.27.5' (apps/web/Dockerfile pins 'nginx:1.27-alpine', EOL mainline branch). ZAP lists 39 CVEs (11 crit / 10 high / 18 med) for nginx 1.27.5. Exact exploitability depends on enabled modules/config (e.g. TLS/mail/HTTP3 CVEs do not apply to plain HTTP static+proxy container, while HTTP/1.1 & proxy issues may), and Production Vercel serves the web SPA via Vercel edge instead of Docker Nginx. Still a genuine container vulnerability for Docker/self-hosted deployments.",
+          "remediation": "Upgrade apps/web/Dockerfile runtime base image from nginx:1.27-alpine to a currently supported patched stable/mainline tag (e.g. nginx:1.28-alpine or nginx:1.29-alpine) and add 'server_tokens off;' in apps/web/nginx.conf."
+        },
+        {
+          "risk": "Medium",
+          "pluginId": "10038",
+          "cwe": 693,
+          "name": "Content Security Policy (CSP) Header Not Set",
+          "count": 3,
+          "verdict": "TRUE_FINDING (P2)",
+          "analysis": "Confirmed live via curl and owasp-pentest.spec.mjs: apps/web/nginx.conf sets no CSP header on SPA HTML/static responses (unlike NestJS API which sets Helmet CSP).",
+          "remediation": "Add a tailored Content-Security-Policy header in apps/web/nginx.conf allowing 'self', blob:/worker-src for PDF.js, and API/font origins."
+        },
+        {
+          "risk": "Medium",
+          "pluginId": "10020",
+          "cwe": 1021,
+          "name": "Missing Anti-clickjacking Header",
+          "count": 3,
+          "verdict": "TRUE_FINDING (P2)",
+          "analysis": "Confirmed live: apps/web/nginx.conf omits X-Frame-Options and CSP frame-ancestors on SPA HTML (API sets X-Frame-Options: DENY via Helmet).",
+          "remediation": "Add 'add_header X-Frame-Options \"DENY\" always;' and CSP 'frame-ancestors \"none\"' (or 'self') in apps/web/nginx.conf."
+        },
+        {
+          "risk": "Low",
+          "pluginId": "90004",
+          "cwe": 693,
+          "name": "Cross-Origin-Embedder-Policy Header Missing or Invalid",
+          "count": 3,
+          "verdict": "FALSE_POSITIVE_OR_OPTIONAL_HARDENING (Info/P3)",
+          "analysis": "COEP/COOP are only strictly required for cross-origin isolation (SharedArrayBuffer). Enabling require-corp blindly can break external resources/embeds; evaluate carefully before enforcing.",
+          "remediation": "Optional defense-in-depth; test PDF.js rendering before setting COEP."
+        },
+        {
+          "risk": "Low",
+          "pluginId": "90004",
+          "cwe": 693,
+          "name": "Cross-Origin-Opener-Policy Header Missing or Invalid",
+          "count": 3,
+          "verdict": "OPTIONAL_HARDENING (P3)",
+          "analysis": "COOP same-origin is safe for Verune SPA (no cross-origin popup flows needed).",
+          "remediation": "Optionally add 'add_header Cross-Origin-Opener-Policy \"same-origin\" always;' in apps/web/nginx.conf."
+        },
+        {
+          "risk": "Low",
+          "pluginId": "90004",
+          "cwe": 693,
+          "name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+          "count": 5,
+          "verdict": "OPTIONAL_HARDENING (P3)",
+          "analysis": "Static assets under /assets and /fonts omit CORP header (API explicitly sets CORP cross-origin via Helmet for separate SPA origins).",
+          "remediation": "Optionally add 'Cross-Origin-Resource-Policy: same-origin' for static SPA assets."
+        },
+        {
+          "risk": "Low",
+          "pluginId": "10063",
+          "cwe": 693,
+          "name": "Permissions Policy Header Not Set",
+          "count": 5,
+          "verdict": "TRUE_FINDING (P3)",
+          "analysis": "Confirmed live on both Web SPA and API responses.",
+          "remediation": "Add 'Permissions-Policy: camera=(), microphone=(), geolocation=()' in apps/web/nginx.conf (and optionally API Helmet middleware)."
+        },
+        {
+          "risk": "Low",
+          "pluginId": "10036",
+          "cwe": 497,
+          "name": "Server Leaks Version Information via \"Server\" HTTP Response Header Field",
+          "count": 5,
+          "verdict": "TRUE_FINDING (P3)",
+          "analysis": "Confirmed live: 'Server: nginx/1.27.5' returned on every static response.",
+          "remediation": "Add 'server_tokens off;' in apps/web/nginx.conf."
+        },
+        {
+          "risk": "Low",
+          "pluginId": "10021",
+          "cwe": 693,
+          "name": "X-Content-Type-Options Header Missing",
+          "count": 5,
+          "verdict": "TRUE_FINDING (P2)",
+          "analysis": "Confirmed live on Web SPA static files (combined with DEF-E2E-01 where .mjs is served as octet-stream). API sets nosniff via Helmet.",
+          "remediation": "Add 'add_header X-Content-Type-Options \"nosniff\" always;' in apps/web/nginx.conf (and map .mjs to application/javascript)."
+        },
+        {
+          "risk": "Informational",
+          "pluginId": "10109",
+          "cwe": -1,
+          "name": "Modern Web Application",
+          "count": 3,
+          "verdict": "INFORMATIONAL",
+          "analysis": "Expected SPA detection (React/Vite bundle)."
+        },
+        {
+          "risk": "Informational",
+          "pluginId": "10049",
+          "cwe": 524,
+          "name": "Storable and Cacheable Content",
+          "count": 5,
+          "verdict": "INFORMATIONAL_EXPECTED",
+          "analysis": "Static hashed JS/CSS/font/icon assets are intentionally cacheable. API responses set 'Cache-Control: no-store'."
+        }
+      ]
+    },
+    "apiOpenApiPassive": {
+      "target": "http://host.docker.internal:8081/api/docs-json",
+      "reportJson": "docs/qa/evidence/full-suite/security/zap-api-report.json",
+      "reportHtml": "docs/qa/evidence/full-suite/security/zap-api-report.html",
+      "exitCode": 0,
+      "counts": { "High": 0, "Medium": 0, "Low": 0, "Informational": 3 },
+      "triage": [
+        {
+          "risk": "Informational",
+          "pluginId": "100000",
+          "cwe": 388,
+          "name": "A Client Error response code was returned by the server",
+          "count": 49,
+          "verdict": "EXPECTED_FAIL_CLOSED",
+          "analysis": "Unauthenticated ZAP API passive probes hit protected routes and received 401/403/400/404 as required by IdentityGuard."
+        },
+        {
+          "risk": "Informational",
+          "pluginId": "10049",
+          "cwe": 524,
+          "name": "Non-Storable Content",
+          "count": 5,
+          "verdict": "GOOD_SECURITY_POSTURE",
+          "analysis": "Confirms API sets 'Cache-Control: no-store' on sensitive endpoints."
+        },
+        {
+          "risk": "Informational",
+          "pluginId": "10112",
+          "cwe": -1,
+          "name": "Session Management Response Identified",
+          "count": 1,
+          "verdict": "INFORMATIONAL_EXPECTED",
+          "analysis": "ZAP detected VERUNE_SESSION cookie issued by GET /api/v1/auth/session (HttpOnly, SameSite=Lax)."
+        }
+      ]
+    }
+  }
+}

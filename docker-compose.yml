@@ -97,7 +97,8 @@ services:
       AGENT_LLM_MODE: ${AGENT_LLM_MODE:-auto}
       BEEKNOEE_API_KEY: ${BEEKNOEE_API_KEY:-}
       BEEKNOEE_BASE_URL: ${BEEKNOEE_BASE_URL:-https://platform.beeknoee.com/v1}
-      BEEKNOEE_MODEL: ${BEEKNOEE_MODEL:-bee/gpt-6-luna}
+      BEEKNOEE_MODEL: ${BEEKNOEE_MODEL:-bee-tok/gemini-3.5-flash}
+      BEEKNOEE_REPAIR_MODEL: ${BEEKNOEE_REPAIR_MODEL:-bee/gemini-4-hydrogen}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4-flash-0731}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -129,6 +130,7 @@ services:
     environment:
       API_HOST: 0.0.0.0
       API_PORT: 8081
+      API_DB_POOL_MAX: ${API_DB_POOL_MAX:-20}
       API_LOG_LEVEL: ${API_LOG_LEVEL:-info}
       API_WEB_ORIGIN: ${API_WEB_ORIGIN:-http://127.0.0.1:8080}
       API_TRUST_PROXY: ${API_TRUST_PROXY:-true}
@@ -157,7 +159,8 @@ services:
       API_AGENT_TIMEOUT_MS: ${API_AGENT_TIMEOUT_MS:-30000}
       BEEKNOEE_API_KEY: ${BEEKNOEE_API_KEY:-}
       BEEKNOEE_BASE_URL: ${BEEKNOEE_BASE_URL:-https://platform.beeknoee.com/v1}
-      BEEKNOEE_MODEL: ${BEEKNOEE_MODEL:-bee/gpt-6-luna}
+      BEEKNOEE_MODEL: ${BEEKNOEE_MODEL:-bee-tok/gemini-3.5-flash}
+      BEEKNOEE_REPAIR_MODEL: ${BEEKNOEE_REPAIR_MODEL:-bee/gemini-4-hydrogen}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4-flash-0731}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

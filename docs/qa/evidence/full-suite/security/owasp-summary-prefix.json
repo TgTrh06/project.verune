@@ -1,0 +1,569 @@
+{
+  "generatedAt": "2026-12-31T02:54:53.644Z",
+  "targets": {
+    "webBase": "http://127.0.0.1:8080",
+    "apiDirect": "http://127.0.0.1:8081/api/v1",
+    "agentBase": "http://127.0.0.1:8090",
+    "mailpitBase": "http://127.0.0.1:8026"
+  },
+  "totals": {
+    "categories": 12,
+    "passed": 10,
+    "warned": 2,
+    "failed": 0,
+    "defects": 3
+  },
+  "categories": [
+    {
+      "id": 1,
+      "name": "Cookie Flags & Session Revocation",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "VERUNE_SESSION cookie issued",
+          "ok": true,
+          "detail": "VERUNE_SESSION=<redacted>; Max-Age=604800; Path=/; Expires=Thu, 07 Jan 2027 02:53:40 GMT; HttpOnly; SameSite=Lax"
+        },
+        {
+          "label": "HttpOnly flag set",
+          "ok": true,
+          "detail": "present"
+        },
+        {
+          "label": "SameSite flag set",
+          "ok": true,
+          "detail": "SameSite=Lax"
+        },
+        {
+          "label": "Path=/ set",
+          "ok": true,
+          "detail": "present"
+        },
+        {
+          "label": "Secure flag (HTTP local note)",
+          "ok": true,
+          "severity": "info",
+          "detail": "Absent on local HTTP origin (API sets Secure=true when API_WEB_ORIGIN is https: or SameSite=None)"
+        },
+        {
+          "label": "Password change revokes other active sessions",
+          "ok": true,
+          "detail": "before=(200,200) change=200 after=(current=200,other=401)"
+        },
+        {
+          "label": "User disable revokes active sessions & blocks re-login",
+          "ok": true,
+          "detail": "disable=200 activeSessAfter=401 relogin=401"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 2,
+      "name": "CSRF Enforcement (X-XSRF-TOKEN + Origin)",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "Missing X-XSRF-TOKEN blocked (403)",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Wrong X-XSRF-TOKEN blocked (403)",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Alternate x-csrf-token header alone rejected (403)",
+          "ok": true,
+          "detail": "HTTP 403 (app uses X-XSRF-TOKEN)"
+        },
+        {
+          "label": "Mismatched Origin blocked (403)",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Valid X-XSRF-TOKEN + Origin accepted (201)",
+          "ok": true,
+          "detail": "HTTP 201"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 3,
+      "name": "Forgot-Password Anti-Enumeration & OTP Lockout",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "Anti-enumeration identical response",
+          "ok": true,
+          "detail": "existing=200:{\"ok\":true,\"cooldownSeconds\":60,\"expiresInMinutes\":15} | missing=200:{\"ok\":true,\"cooldownSeconds\":60,\"expiresInMinutes\":15}"
+        },
+        {
+          "label": "Mailpit captured real 6-digit OTP email",
+          "ok": true,
+          "detail": "messageId=6LFmdxMmKpHHar8pFnHjLx (code redacted)"
+        },
+        {
+          "label": "5 wrong OTP attempts trigger lockout",
+          "ok": true,
+          "detail": "#1:400/invalid_code/rem=4 #2:400/invalid_code/rem=3 #3:400/invalid_code/rem=2 #4:400/invalid_code/rem=1 #5:400/too_many_attempts/rem=0"
+        },
+        {
+          "label": "Real OTP rejected after lockout",
+          "ok": true,
+          "detail": "HTTP 400 reason=invalid_code"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 4,
+      "name": "Rate Limiting (Login, Forgot-Password, Demo Sandbox)",
+      "status": "WARN",
+      "checks": [
+        {
+          "label": "Auth login rate limit (20/min bucket) triggers 429",
+          "ok": true,
+          "detail": "requests=21 statuses=[403,403,403,403,429] (note: CSRF check runs after limit(), so 403 -> 429 proves limit applies pre-CSRF)"
+        },
+        {
+          "label": "Forgot-password rate limit triggers 429",
+          "ok": true,
+          "detail": "requests=21 statuses=[403,403,403,403,429]"
+        },
+        {
+          "label": "Direct :8081 X-Forwarded-For rate-limit key isolation check",
+          "ok": false,
+          "severity": "warn",
+          "detail": "Rotating X-Forwarded-For on direct :8081 returned HTTP 403 instead of 429 (expected when API_TRUST_PROXY=true and :8081 is bypassed around Nginx; safe behind single reverse proxy)"
+        },
+        {
+          "label": "Demo sandbox rate limit threshold (non-destructive note)",
+          "ok": true,
+          "severity": "info",
+          "detail": "Created 2 sandboxes (HTTP 201). Code enforces 40 req / 15 min / IP in-memory (DemoService.enforceSandboxRateLimit). Not exhausted to avoid DB pollution & blocking peer QA agents."
+        }
+      ],
+      "notes": "429 enforced; XFF bypass note on direct :8081"
+    },
+    {
+      "id": 5,
+      "name": "Cross-Org IDOR Isolation",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "Org B GET Org A expense blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B PATCH Org A expense blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B POST Org A comment blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B POST Org A cancel blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B GET Org A invoice file blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B PATCH Org A invoice fields blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B PATCH Org A vendor blocked",
+          "ok": true,
+          "detail": "HTTP 404"
+        },
+        {
+          "label": "Org B vendor list excludes Org A vendor",
+          "ok": true,
+          "detail": "isolated"
+        },
+        {
+          "label": "Org B expense list excludes Org A expense",
+          "ok": true,
+          "detail": "isolated"
+        },
+        {
+          "label": "Org B audit events exclude Org A events",
+          "ok": true,
+          "detail": "isolated"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 6,
+      "name": "Cross-Vendor IDOR & RBAC Escalation",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "Provision Vendor 2 isolated user",
+          "ok": true,
+          "detail": "create=201 login=200"
+        },
+        {
+          "label": "Vendor 2 GET Vendor 1 expense blocked",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor 2 upload to Vendor 1 expense blocked",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor 2 list excludes Vendor 1 expenses",
+          "ok": true,
+          "detail": "isolated"
+        },
+        {
+          "label": "Vendor 1 GET Vendor 2 expense blocked",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Accountant GET /admin/users -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Accountant GET /admin/agent/monitor -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Accountant POST /admin/agent/benchmark -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Accountant PATCH /organization -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /admin/users -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /admin/agent/monitor -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor PATCH /organization -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /audit-events -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /expenses/dashboard -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /expenses/reports/summary -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /expenses/reports/export -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        },
+        {
+          "label": "Vendor GET /expenses/fraud-alerts -> 403",
+          "ok": true,
+          "detail": "HTTP 403"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 7,
+      "name": "Magic-Byte, Polyglot & Oversize Upload Guards",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "MZ header as invoice.pdf",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "HTML script as invoice.xml",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "HTML doc as invoice.pdf",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "GIF89a polyglot as invoice.png",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "GIF89a polyglot as invoice.pdf",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "GIF89a polyglot as invoice.xml",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "EXE MIME rejected",
+          "ok": true,
+          "detail": "demo=400 expense=400"
+        },
+        {
+          "label": "Oversize >25 MB via Nginx proxy (:8080) -> 413",
+          "ok": true,
+          "detail": "HTTP 413"
+        },
+        {
+          "label": "Oversize >25 MB via direct API (:8081) -> 413",
+          "ok": true,
+          "detail": "HTTP 413"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 8,
+      "name": "XML DTD/ENTITY & Image Dimension Guards",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "XML DOCTYPE/ENTITY UTF-8 rejected",
+          "ok": true,
+          "detail": "api=400 agent=400"
+        },
+        {
+          "label": "XML DOCTYPE/ENTITY UTF-16LE rejected",
+          "ok": true,
+          "detail": "api=400 agent=400"
+        },
+        {
+          "label": "XML DOCTYPE/ENTITY UTF-16BE rejected",
+          "ok": true,
+          "detail": "api=400 agent=400"
+        },
+        {
+          "label": "Oversized PNG header (7000x7000 / 49 MP) handled without 500",
+          "ok": true,
+          "detail": "api=422 agent=422"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 9,
+      "name": "SQLi, Filter Injection & Prototype Pollution",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "List status SQLi quote",
+          "ok": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "label": "List status SQLi DROP",
+          "ok": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "label": "Expense ID SQLi",
+          "ok": true,
+          "detail": "HTTP 400"
+        },
+        {
+          "label": "Reports from SQLi",
+          "ok": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "label": "Audit limit/offset SQLi",
+          "ok": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "label": "Prototype pollution payload safely handled",
+          "ok": true,
+          "detail": "post=201 listAfter=200"
+        },
+        {
+          "label": "Expenses table intact after SQLi probes",
+          "ok": true,
+          "detail": "count=9"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 10,
+      "name": "CSV Formula Injection Escaping & UTF-8 BOM",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "MISA CSV BOM + formula neutralization",
+          "ok": true,
+          "detail": "HTTP 200 bom=true escaped=true rawFormula=false"
+        },
+        {
+          "label": "VAT CSV BOM + formula neutralization",
+          "ok": true,
+          "detail": "HTTP 200 bom=true escaped=true rawFormula=false"
+        },
+        {
+          "label": "Vendor Report CSV BOM + formula neutralization",
+          "ok": true,
+          "detail": "HTTP 200 bom=true escaped=true rawFormula=false"
+        },
+        {
+          "label": "Vendor Statements CSV BOM + formula neutralization",
+          "ok": true,
+          "detail": "HTTP 200 bom=true escaped=true rawFormula=false"
+        },
+        {
+          "label": "Audit Events CSV BOM + formula neutralization",
+          "ok": true,
+          "detail": "HTTP 200 bom=true escaped=true rawFormula=false"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": 11,
+      "name": "Security Headers & CSP Audit",
+      "status": "WARN",
+      "checks": [
+        {
+          "label": "Web SPA (/)",
+          "ok": false,
+          "severity": "warn",
+          "detail": "HTTP 200 present=[] missing=[content-security-policy, x-content-type-options, x-frame-options, referrer-policy, permissions-policy]"
+        },
+        {
+          "label": "Proxied API (/api/v1/auth/session)",
+          "ok": false,
+          "severity": "warn",
+          "detail": "HTTP 200 present=[content-security-policy, x-content-type-options, x-frame-options, referrer-policy] missing=[permissions-policy]"
+        },
+        {
+          "label": "OpenAPI HTML (/api/docs)",
+          "ok": false,
+          "severity": "warn",
+          "detail": "HTTP 200 present=[content-security-policy, x-content-type-options, x-frame-options, referrer-policy] missing=[permissions-policy]"
+        },
+        {
+          "label": "Direct API (/health/ready)",
+          "ok": false,
+          "severity": "warn",
+          "detail": "HTTP 200 present=[content-security-policy, x-content-type-options, x-frame-options, referrer-policy] missing=[permissions-policy]"
+        }
+      ],
+      "notes": "Web SPA missing 5 headers"
+    },
+    {
+      "id": 12,
+      "name": "Agent Fail-Closed Internal Secret Check",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "POST /internal/v1/reconciliation/extract",
+          "ok": true,
+          "detail": "noSecret=401 wrongSecret=401"
+        },
+        {
+          "label": "GET /internal/v1/monitor/metrics",
+          "ok": true,
+          "detail": "noSecret=401 wrongSecret=401"
+        },
+        {
+          "label": "POST /internal/v1/monitor/benchmark",
+          "ok": true,
+          "detail": "noSecret=401 wrongSecret=401"
+        },
+        {
+          "label": "POST /internal/v1/expenses/match",
+          "ok": true,
+          "detail": "noSecret=401 wrongSecret=401"
+        },
+        {
+          "label": "GET /internal/v1/demo/samples",
+          "ok": true,
+          "detail": "noSecret=401 wrongSecret=401"
+        },
+        {
+          "label": "Valid x-agent-internal-secret accepted on /internal/v1/monitor/metrics",
+          "ok": true,
+          "detail": "HTTP 200"
+        },
+        {
+          "label": "Unauthenticated /metrics exposure note",
+          "ok": true,
+          "severity": "info",
+          "detail": "HTTP 200 (note: prod docker-compose.yml keeps agent internal without host port mapping; ensure private network in deploy)"
+        },
+        {
+          "label": "Unauthenticated API /metrics exposure note",
+          "ok": true,
+          "severity": "info",
+          "detail": "HTTP 200 (note: restrict /metrics at ingress/network layer in production)"
+        }
+      ],
+      "notes": ""
+    }
+  ],
+  "defects": [
+    {
+      "severity": "P2",
+      "categoryId": 11,
+      "title": "Web Nginx static SPA missing security headers & CSP",
+      "repro": "GET http://127.0.0.1:8080/",
+      "actual": "Missing headers: content-security-policy, x-content-type-options, x-frame-options, referrer-policy, permissions-policy",
+      "expected": "Set CSP, X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Referrer-Policy, Permissions-Policy in apps/web/nginx.conf"
+    },
+    {
+      "severity": "P3",
+      "categoryId": 11,
+      "title": "API responses missing Permissions-Policy header",
+      "repro": "GET http://127.0.0.1:8080/api/v1/auth/session",
+      "actual": "Missing headers: permissions-policy",
+      "expected": "Consider adding Permissions-Policy on API/Nginx responses"
+    },
+    {
+      "severity": "P3",
+      "categoryId": 4,
+      "title": "API_TRUST_PROXY=true allows X-Forwarded-For rate-limit key rotation if API port is directly reachable",
+      "repro": "Send 21 reqs to :8081 with X-Forwarded-For: 198.51.100.242 (429), then 1 req with X-Forwarded-For: 198.51.100.244",
+      "actual": "HTTP 403 (bypasses 429 bucket on direct port)",
+      "expected": "Ensure API port :8081 is never publicly exposed without reverse proxy (Nginx/Railway edge strips/appends hop cleanly)"
+    }
+  ]
+}

@@ -499,7 +499,7 @@ export class IdentityService implements IdentityAccess {
     this.events.deletedAccounts.next(accountId);
   }
 
-  limit(client: string) {
+  limit(client: string, maxRequests = 20) {
     const now = this.clock.now().getTime();
     for (const [key, value] of this.attempts) {
       if (value.until < now) this.attempts.delete(key);
@@ -511,7 +511,7 @@ export class IdentityService implements IdentityAccess {
       if (oldestKey !== undefined) this.attempts.delete(oldestKey);
     }
     const entry = existing ?? { count: 0, until: now + 60000 };
-    if (++entry.count > 20) {
+    if (++entry.count > maxRequests) {
       throw new BusinessError('RATE_LIMITED');
     }
     // Refresh insertion order for LRU behavior

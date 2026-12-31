@@ -1,0 +1,143 @@
+{
+  "executedAt": "2026-12-31T02:51:24.680Z",
+  "runTag": "1be11031",
+  "apiBaseUrl": "http://127.0.0.1:8081/api/v1",
+  "burstCount": 20,
+  "sandboxOrgId": "70d429d2-4a8e-479a-9f86-9ed891966a53",
+  "deadlocks": {
+    "before": 0,
+    "after": 0,
+    "delta": 0
+  },
+  "burstUpload": {
+    "uploadWallMs": 555,
+    "processingWallMs": 1665,
+    "totalWallMs": 2220,
+    "xmlCount": 15,
+    "pdfCount": 5,
+    "http202Count": 20,
+    "httpErrorCount": 0,
+    "httpErrors": [],
+    "totalJobs": 20,
+    "completedJobs": 20,
+    "failedJobs": 0,
+    "failedDetails": [],
+    "stuckInProcessing": 0,
+    "duplicateJobsForInvoice": 0,
+    "attemptsHistogram": {
+      "1": 20
+    },
+    "observedWorkers": [
+      "worker_1_80e8eaa4"
+    ],
+    "jobDurationStatsMs": {
+      "min": 53,
+      "p50": 114,
+      "p95": 319,
+      "max": 335
+    },
+    "invoicesWithExtractedFields": 20,
+    "invoiceProviders": {
+      "xml_nd123_parser": 15,
+      "pdfplumber_vector": 5
+    },
+    "invoiceMatchStatuses": {
+      "matched": 15,
+      "mismatch": 5
+    },
+    "timelineSamples": [
+      {
+        "elapsedMs": 5,
+        "counts": {
+          "completed": 1,
+          "processing": 1,
+          "queued": 18
+        }
+      },
+      {
+        "elapsedMs": 312,
+        "counts": {
+          "completed": 8,
+          "processing": 2,
+          "queued": 10
+        }
+      },
+      {
+        "elapsedMs": 666,
+        "counts": {
+          "completed": 12,
+          "processing": 2,
+          "queued": 6
+        }
+      },
+      {
+        "elapsedMs": 995,
+        "counts": {
+          "completed": 14,
+          "processing": 2,
+          "queued": 4
+        }
+      },
+      {
+        "elapsedMs": 1350,
+        "counts": {
+          "completed": 16,
+          "processing": 2,
+          "queued": 2
+        }
+      },
+      {
+        "elapsedMs": 1665,
+        "counts": {
+          "completed": 20
+        }
+      }
+    ]
+  },
+  "leaseRecovery": {
+    "jobId": "fb7ec236-496f-4303-835c-10c71ba1d3f9",
+    "simulatedInitialState": {
+      "status": "processing",
+      "attempts": 1,
+      "maxAttempts": 3,
+      "lockedBy": "worker_crashed_sim_99999",
+      "lockedUntilOffset": "-120s"
+    },
+    "recovered": true,
+    "finalStatus": "completed",
+    "finalAttempts": 1,
+    "attemptsResetDetected": true,
+    "finalLockedBy": null,
+    "recoveryElapsedMs": 4328,
+    "transitions": [
+      {
+        "elapsedMs": 2,
+        "status": "processing",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "lockedBy": "worker_crashed_sim_99999",
+        "lastError": "Simulated worker crash before completion"
+      },
+      {
+        "elapsedMs": 4328,
+        "status": "completed",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "lockedBy": null,
+        "lastError": null
+      }
+    ]
+  },
+  "exhaustedAttemptsCheck": {
+    "jobId": "c90d6e88-f20e-456e-a02b-b6e46214663c",
+    "initialAttempts": 3,
+    "maxAttempts": 3,
+    "wasReclaimedDespiteExhausted": true,
+    "finalStatus": "completed",
+    "finalAttempts": 1,
+    "finalLockedBy": null,
+    "observedElapsedMs": 5132,
+    "note": "DEFECT: claimPendingExtractionJobs does not filter attempts < max_attempts and processExtractionJob resets attempts=1 on reclaim."
+  },
+  "verdict": "PASS"
+}

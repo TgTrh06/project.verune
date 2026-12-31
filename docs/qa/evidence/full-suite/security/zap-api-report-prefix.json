@@ -1,0 +1,695 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.1",
+	"@generated": "Thu, 31 Dec 2026 03:15:20",
+	"created": "2026-12-31T03:15:20.949305709Z",
+	"insights":[
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "10"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "89"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.endpoint.ctype.application/json",
+			"description": "Percentage of endpoints with content type application/json",
+			"statistic": "100"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "43"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.endpoint.method.PATCH",
+			"description": "Percentage of endpoints with method PATCH",
+			"statistic": "3"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "52"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "55"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://host.docker.internal:8081",
+			"key": "insight.response.slow",
+			"description": "Percentage of slow responses",
+			"statistic": "3"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://host.docker.internal:8081",
+			"@host": "host.docker.internal",
+			"@port": "8081",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "100000",
+					"alertRef": "100000-1",
+					"alert": "A Client Error response code was returned by the server",
+					"name": "A Client Error response code was returned by the server",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>A response code of 401 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
+					"instances":[ 
+						{
+							"id": "43",
+							"uri": "http://host.docker.internal:8081/api/v1/admin/agent/monitor",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/admin\/agent\/monitor",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://host.docker.internal:8081/api/v1/admin/users",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/admin\/users",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "40",
+							"uri": "http://host.docker.internal:8081/api/v1/audit-events",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/audit-events",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "42",
+							"uri": "http://host.docker.internal:8081/api/v1/audit-events/export",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/audit-events\/export",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "22",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses?status=status",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses (status)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/dashboard",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/dashboard",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "13",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/fraud-alerts",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/fraud-alerts",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "24",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "34",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/comments",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/comments",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "15",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/reports/export",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/reports\/export",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/reports/summary",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/reports\/summary",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "12",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/sidebar-counts",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/sidebar-counts",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "16",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/vendor/portal",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/vendor\/portal",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "17",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/vendor/statements/export",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/vendor\/statements\/export",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "45",
+							"uri": "http://host.docker.internal:8081/api/v1/notifications",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/notifications",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "46",
+							"uri": "http://host.docker.internal:8081/api/v1/notifications/stream",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/notifications\/stream",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "6",
+							"uri": "http://host.docker.internal:8081/api/v1/organization",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/organization",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "36",
+							"uri": "http://host.docker.internal:8081/api/v1/vendors",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/vendors",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "38",
+							"uri": "http://host.docker.internal:8081/api/v1/watchlist",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/watchlist",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "28",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/invoices/invoiceId/fields",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/invoices\/invoiceId\/fields ()({invoiceNumber,invoiceSeries,issueDate,sellerTaxCode,buyerTaxCode,subtotalVnd,vatAmountVnd,totalVnd})",
+							"method": "PATCH",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "7",
+							"uri": "http://host.docker.internal:8081/api/v1/organization",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/organization",
+							"method": "PATCH",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "44",
+							"uri": "http://host.docker.internal:8081/api/v1/admin/agent/benchmark",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/admin\/agent\/benchmark",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://host.docker.internal:8081/api/v1/admin/users",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/admin\/users",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://host.docker.internal:8081/api/v1/admin/users/id/reset-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/admin\/users\/id\/reset-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "41",
+							"uri": "http://host.docker.internal:8081/api/v1/audit-events/verify",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/audit-events\/verify",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/change-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/change-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "2",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/forgot-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/forgot-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "0",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/login",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/login",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/logout",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/logout",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/reset-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/reset-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "3",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/verify-reset-code",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/verify-reset-code",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "403",
+							"otherinfo": ""
+						},
+						{
+							"id": "62",
+							"uri": "http://host.docker.internal:8081/api/v1/demo/evaluate-upload",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/demo\/evaluate-upload",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "400",
+							"otherinfo": ""
+						},
+						{
+							"id": "61",
+							"uri": "http://host.docker.internal:8081/api/v1/demo/samples/sampleId/evaluate",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/demo\/samples\/sampleId\/evaluate",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "404",
+							"otherinfo": ""
+						},
+						{
+							"id": "23",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses ()({vendorId,code,title,description,currency,expectedSubtotalVnd,expectedVatVnd,expectedTotalVnd,dueDate})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "21",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/batch-approve",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/batch-approve",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "20",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/batch-propose",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/batch-propose",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "33",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/cancel",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/cancel",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "35",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/comments",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/comments",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "31",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/decision",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/decision ()({decision,reason})",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "26",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/invoices/confirm",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/invoices\/confirm",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "18",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/invoices/precheck",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/invoices\/precheck",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "25",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/invoices/presign",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/invoices\/presign",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "27",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/invoices/upload",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/invoices\/upload",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "29",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/propose",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/propose",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "32",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/reopen",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/reopen",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "30",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/id/request-reupload",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/id\/request-reupload",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "19",
+							"uri": "http://host.docker.internal:8081/api/v1/expenses/parse-draft",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/expenses\/parse-draft",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "37",
+							"uri": "http://host.docker.internal:8081/api/v1/vendors",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/vendors",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						},
+						{
+							"id": "39",
+							"uri": "http://host.docker.internal:8081/api/v1/watchlist",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/watchlist",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "401",
+							"otherinfo": ""
+						}
+					],
+					"count": "49",
+					"systemic": false,
+					"solution": "",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "388",
+					"wascid": "20",
+					"sourceid": "64"
+				},
+				{
+					"pluginid": "10049",
+					"alertRef": "10049-1",
+					"alert": "Non-Storable Content",
+					"name": "Non-Storable Content",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
+					"instances":[ 
+						{
+							"id": "49",
+							"uri": "http://host.docker.internal:8081/api/v1/organization",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/organization",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "53",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/change-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/change-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "47",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/forgot-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/forgot-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "51",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/logout",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/logout",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						},
+						{
+							"id": "48",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/reset-password",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/reset-password",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "no-store",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>The content may be marked as storable by ensuring that the following conditions are satisfied:</p><p>The request method must be understood by the cache and defined as being cacheable (\"GET\", \"HEAD\", and \"POST\" are currently defined as cacheable)</p><p>The response status code must be understood by the cache (one of the 1XX, 2XX, 3XX, 4XX, or 5XX response classes are generally understood)</p><p>The \"no-store\" cache directive must not appear in the request or response header fields</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"private\" response directive must not appear in the response</p><p>For caching by \"shared\" caches such as \"proxy\" caches, the \"Authorization\" header field must not appear in the request, unless the response explicitly allows it (using one of the \"must-revalidate\", \"public\", or \"s-maxage\" Cache-Control response directives)</p><p>In addition to the conditions above, at least one of the following conditions must also be satisfied by the response:</p><p>It must contain an \"Expires\" header field</p><p>It must contain a \"max-age\" response directive</p><p>For \"shared\" caches such as \"proxy\" caches, it must contain a \"s-maxage\" response directive</p><p>It must contain a \"Cache Control Extension\" that allows it to be cached</p><p>It must have a status code that is defined as cacheable by default (200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501).</p>",
+					"otherinfo": "",
+					"reference": "<p>https://datatracker.ietf.org/doc/html/rfc7234</p><p>https://datatracker.ietf.org/doc/html/rfc7231</p><p>https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html</p>",
+					"cweid": "524",
+					"wascid": "13",
+					"sourceid": "16"
+				},
+				{
+					"pluginid": "10112",
+					"alertRef": "10112",
+					"alert": "Session Management Response Identified",
+					"name": "Session Management Response Identified",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The given response has been identified as containing a session management token. The 'Other Info' field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to \"Auto-Detect\" then this rule will change the session management to use the tokens identified.</p>",
+					"instances":[ 
+						{
+							"id": "57",
+							"uri": "http://host.docker.internal:8081/api/v1/auth/session",
+							"nodeName": "http:\/\/host.docker.internal:8081\/api\/v1\/auth\/session",
+							"method": "GET",
+							"param": "VERUNE_SESSION",
+							"attack": "",
+							"evidence": "VERUNE_SESSION",
+							"otherinfo": "cookie:VERUNE_SESSION"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>cookie:VERUNE_SESSION</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/session-mgmt-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "7"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}

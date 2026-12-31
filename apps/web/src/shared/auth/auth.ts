@@ -101,6 +101,8 @@ function readSession(payload: SessionPayload): AuthSession | null {
   return null;
 }
 
+class AuthRejectedError extends Error {}
+
 async function parseSessionResponse(response: Response): Promise<AuthSession | null> {
   let payload: unknown;
   try {
@@ -132,7 +134,7 @@ async function parseSessionResponse(response: Response): Promise<AuthSession | n
         'Account service is temporarily unavailable. Please try again later.',
       ),
     };
-    throw new Error(
+    throw new AuthRejectedError(
       messages[response.status] ?? msg('Không thể xác thực lúc này.', 'Unable to authenticate right now.'),
     );
   }
@@ -199,7 +201,9 @@ export async function login(credentials: CredentialsInput): Promise<AuthSession>
     publishSession(session);
     return session;
   } catch (error) {
-    logFrontendError({ event: 'login_failed', area: 'auth' });
+    if (!(error instanceof AuthRejectedError)) {
+      logFrontendError({ event: 'login_failed', area: 'auth' });
+    }
     throw error instanceof TypeError
       ? new Error(
           msg(

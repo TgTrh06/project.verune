@@ -1,0 +1,180 @@
+{
+  "ranAtIso": "2026-12-31T02:54:30.000Z",
+  "headSha": "38aa786",
+  "pillar": "Pillar 6 — Contracts, PG17 Migrations & Baseline Regression",
+  "overallStatus": "ISSUES",
+  "environment": {
+    "pg17": "127.0.0.1:5434 (PostgreSQL 17.12)",
+    "agentOpenApi": "http://127.0.0.1:8090/openapi.json (v2.1.0)",
+    "nodeVersion": "v22.12.0",
+    "shell": "Windows PowerShell 5.1 (pnpm.cmd)"
+  },
+  "results": {
+    "schemaParity": {
+      "status": "PASS_WITH_WARNINGS",
+      "totalChecks": 27,
+      "passed": 27,
+      "failed": 0,
+      "warnings": 27,
+      "breakdown": {
+        "objectSchemas": { "total": 15, "passed": 15, "failed": 0, "warnings": 27 },
+        "enums": { "total": 8, "passed": 8, "failed": 0 },
+        "livePayloads": { "total": 4, "passed": 4, "failed": 0 }
+      },
+      "benchmarkLive": { "totalCases": 12, "passedCases": 12, "allGatesPassed": true },
+      "evidencePath": "docs/qa/evidence/full-suite/contracts/schema-parity.json"
+    },
+    "migrations": {
+      "status": "PASS",
+      "range": "0001 -> 0006",
+      "assertionsPassed": 20,
+      "assertionsFailed": 0,
+      "run1DurationMs": 2370,
+      "run2DurationMs": 1082,
+      "publicTables": 14,
+      "totalColumns": 162,
+      "totalConstraints": 55,
+      "totalIndexes": 35,
+      "drizzleMigrations": 6,
+      "deferredFkUsersVendorId": true,
+      "expensesVendorOnDeleteRestrict": true,
+      "tempDbDroppedCleanly": true,
+      "usedTemplate0DueToCollationMismatch": true,
+      "template1Collation": { "datcollversion": "2.36", "actualVersion": "2.41" },
+      "evidencePath": "docs/qa/evidence/full-suite/contracts/migration-idempotency.json"
+    },
+    "lint": {
+      "status": "PASS",
+      "command": "pnpm.cmd lint",
+      "packages": {
+        "contracts": "tsc --noEmit (PASS)",
+        "web": "tsc -b && check-boundaries.cjs (PASS: 135 files; no runtime cycles; canvas stays lazy)",
+        "api": "tsc --noEmit + test + tooling + check-boundaries.cjs (PASS: 74 TypeScript files; no import cycles)"
+      }
+    },
+    "toolingTests": {
+      "status": "PASS",
+      "command": "pnpm.cmd test:tooling",
+      "total": 14,
+      "passed": 14,
+      "failed": 0,
+      "durationMs": 225.15
+    },
+    "webTests": {
+      "status": "PASS",
+      "command": "pnpm.cmd --filter @verune/web test",
+      "vitestFiles": 26,
+      "vitestPassed": 87,
+      "vitestFailed": 0,
+      "vitestDurationMs": 9680,
+      "scriptTestsPassed": 2,
+      "scriptTestsFailed": 0
+    },
+    "apiTests": {
+      "status": "PASS",
+      "command": "pnpm.cmd --filter @verune/api test (with VERUNE_TEST_DATABASE_URL on migrated verune_test_unit)",
+      "scriptTestsTotal": 3,
+      "scriptTestsPassed": 3,
+      "scriptTestsFailed": 0,
+      "tsTestsTotal": 60,
+      "tsTestsPassed": 60,
+      "tsTestsFailed": 0,
+      "tsTestsSkipped": 0,
+      "durationMs": 29696.9,
+      "tempDbDroppedCleanly": true,
+      "note": "Initial run against an unmigrated empty DB failed 1/60 (infrastructure-and-cleanup.test.ts line 400 expects pre-migrated public schema); re-run after applying migrations 0001..0006 passed 60/60.",
+      "evidencePath": "docs/qa/evidence/full-suite/contracts/api-test-output.txt"
+    },
+    "securityAudit": {
+      "status": "FAIL",
+      "command": "pnpm.cmd audit:security",
+      "exitCode": 1,
+      "counts": { "info": 0, "low": 1, "moderate": 9, "high": 1, "critical": 0 },
+      "acceptedExceptionsCount": 8,
+      "unknownCount": 3,
+      "unknownAdvisories": [
+        {
+          "id": "GHSA-2xrw-5p2q-h55j",
+          "package": "js-yaml",
+          "version": "4.3.2",
+          "severity": "high",
+          "scope": "development (build tooling only)",
+          "title": "js-yaml: Uncontrolled Resource Consumption",
+          "vulnerableVersions": ">=4.0.0 <4.3.3",
+          "patchedVersions": ">=4.3.3",
+          "path": "apps__api>@nestjs/cli>fork-ts-checker-webpack-plugin>cosmiconfig>js-yaml",
+          "url": "https://github.com/advisories/GHSA-2xrw-5p2q-h55j"
+        },
+        {
+          "id": "GHSA-ph72-6qx5-m2gq",
+          "package": "glob",
+          "version": "13.0.6",
+          "severity": "moderate",
+          "scope": "development (build tooling only)",
+          "title": "Glob: includeChildMatches:false ignore pattern built from unescaped directory name leaks children and suppresses siblings",
+          "vulnerableVersions": ">=10.4.0 <=15.0.4",
+          "patchedVersions": ">=15.0.5",
+          "path": "apps__api>@nestjs/cli>glob",
+          "url": "https://github.com/advisories/GHSA-ph72-6qx5-m2gq"
+        },
+        {
+          "id": "GHSA-w4g8-mp59-hhc3",
+          "package": "glob",
+          "version": "13.0.6",
+          "severity": "low",
+          "scope": "development (build tooling only)",
+          "title": "Glob: Bypass of childrenIgnored() in GlobWalker.#step() and Processor.processPatterns() for Literal Path Prefixes",
+          "vulnerableVersions": ">=9.2.0 <15.0.14",
+          "patchedVersions": ">=15.0.14",
+          "path": "apps__api>@nestjs/cli>glob",
+          "url": "https://github.com/advisories/GHSA-w4g8-mp59-hhc3"
+        }
+      ]
+    }
+  },
+  "defectsAndDrifts": [
+    {
+      "id": "CTR-001",
+      "severity": "P2",
+      "area": "CI Security Audit",
+      "summary": "pnpm audit:security fails (exit 1) with 3 unaccepted dev-dependency advisories including 1 HIGH (js-yaml@4.3.2 GHSA-2xrw-5p2q-h55j).",
+      "repro": "Run `pnpm audit:security`. Output reports 3 unknown advisories under `apps__api>@nestjs/cli`: GHSA-2xrw-5p2q-h55j (js-yaml 4.3.2, high, patched >=4.3.3), GHSA-ph72-6qx5-m2gq (glob 13.0.6, moderate, patched >=15.0.5), GHSA-w4g8-mp59-hhc3 (glob 13.0.6, low, patched >=15.0.14). All 3 are transitive devDependencies of @nestjs/cli (not bundled into API runtime), but they will break CI audit gate until upgraded/overridden or triaged into .github/scripts/audit-exceptions.json."
+    },
+    {
+      "id": "CTR-002",
+      "severity": "P3",
+      "area": "API -> Agent Match Adapter",
+      "summary": "HttpExpenseAgentClient.match() drops `warnings` and `fieldsChecked` returned by Agent POST /internal/v1/expenses/match.",
+      "repro": "Inspect apps/api/src/modules/expenses/infrastructure/expense-agent-client.ts lines 318-324: `match()` only forwards `matchStatus`, `mismatchReasons`, `fraudFindings`, `withinTolerance`, `deltaTotalVnd`. Advisory warnings (e.g., future/stale invoice date, self-invoicing MST == buyer MST) from expense_matcher.py `_check_advisory_warnings()` are silently discarded on the API match call."
+    },
+    {
+      "id": "CTR-003",
+      "severity": "P3",
+      "area": "Zod v4 <-> Pydantic v2 Constraint Tightness",
+      "summary": "27 non-breaking P3 schema tightness drifts between @verune/contracts Zod v4 and live Agent /openapi.json v2.1.0.",
+      "repro": "Run `node tests/contracts/schema-parity.mjs`. Notable items: CircuitBreakerState.status (`str` vs enum `['closed','open']`), AgentMonitorMetricsResponse.status (`str` vs enum `['ok','degraded']`), LineItem.vatRate (no Pydantic `le=100`), percentage/latency/confidence fields missing `ge=0`/`le=1`/`le=100` in Pydantic, and Zod `.positive()` reported as `>0` vs Pydantic `ge=1` (equivalent for integers)."
+    },
+    {
+      "id": "CTR-004",
+      "severity": "P3",
+      "area": "API Test Isolation",
+      "summary": "PG17 test in apps/api/test/infrastructure-and-cleanup.test.ts expects pre-migrated `public` schema, unlike identity-postgres.test.ts and unit-of-work-postgres.test.ts which create isolated ephemeral schemas.",
+      "repro": "Create a clean empty DB `verune_test_unit` without running migrate.cjs and run `VERUNE_TEST_DATABASE_URL=... pnpm --filter @verune/api test`. Fails 1/60: `insert into \"organizations\"` fails because tables do not exist. Running migrate.cjs first makes it pass 60/60."
+    },
+    {
+      "id": "CTR-005",
+      "severity": "P3",
+      "area": "Local PG17 Volume Collation",
+      "summary": "Local PG17 volume `template1` has glibc collation version mismatch (`2.36` recorded vs `2.41` actual), blocking plain `CREATE DATABASE` without `TEMPLATE template0`.",
+      "repro": "Connect to `postgresql://verune:verune_stack_password@127.0.0.1:5434/verune` and run `CREATE DATABASE verune_mig_test;`. Fails with `template database \"template1\" has a collation version mismatch`. Workaround: `TEMPLATE template0` or run `ALTER DATABASE template1 REFRESH COLLATION VERSION`."
+    }
+  ],
+  "evidenceFiles": [
+    "tests/contracts/schema-parity.mjs",
+    "tests/contracts/migration-idempotency.mjs",
+    "docs/qa/evidence/full-suite/contracts/schema-parity.json",
+    "docs/qa/evidence/full-suite/contracts/migration-idempotency.json",
+    "docs/qa/evidence/full-suite/contracts/baseline-regression.json",
+    "docs/qa/evidence/full-suite/contracts/api-test-output.txt"
+  ]
+}
