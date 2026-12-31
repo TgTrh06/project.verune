@@ -24,7 +24,9 @@ import {
   FolderTabsCard,
   Input,
   Label,
+  RowActionMenu,
   SlowLoadingNotice,
+  type RowActionItem,
   Table,
   TableBody,
   TableCell,
@@ -325,15 +327,70 @@ export function AdminUsersPage({
                   const linkedVendor = user.vendorId
                     ? vendors.find(v => v.id === user.vendorId)?.name
                     : null;
+                  const menuItems: RowActionItem[] = !isSelf
+                    ? [
+                        ...(user.role !== 'vendor'
+                          ? [
+                              {
+                                id: 'role',
+                                label:
+                                  user.role === 'admin'
+                                    ? bi('Chuyển Kế toán', 'Switch to Accountant')
+                                    : bi('Cấp Admin', 'Grant Admin'),
+                                icon: <Shield className="size-4 text-muted-foreground" aria-hidden="true" />,
+                                disabled: busy,
+                                onSelect: () => setConfirmAction({ kind: 'role', user }),
+                              },
+                            ]
+                          : []),
+                        {
+                          id: 'reset-pw',
+                          label: bi('Đổi mật khẩu', 'Reset password'),
+                          icon: <KeyRound className="size-4 text-muted-foreground" aria-hidden="true" />,
+                          disabled: busy,
+                          onSelect: () => {
+                            setResetTarget(user);
+                            setNewPassword('');
+                            setResetError('');
+                          },
+                        },
+                        {
+                          id: 'status',
+                          label:
+                            user.status === 'active'
+                              ? bi('Khóa tài khoản', 'Lock account')
+                              : bi('Mở khóa tài khoản', 'Unlock account'),
+                          icon:
+                            user.status === 'active' ? (
+                              <Lock className="size-4" aria-hidden="true" />
+                            ) : (
+                              <Unlock className="size-4 text-muted-foreground" aria-hidden="true" />
+                            ),
+                          destructive: user.status === 'active',
+                          separatorBefore: true,
+                          disabled: busy,
+                          onSelect: () => setConfirmAction({ kind: 'status', user }),
+                        },
+                      ]
+                    : [];
                   return (
                     <div key={user.id} className="space-y-2.5 px-3.5 py-3.5 text-[13px]">
                       <div className="space-y-1.5">
-                        <div className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
-                          <span className="min-w-0 truncate">{user.fullName}</span>
-                          {isSelf && (
-                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                              {bi('Bạn', 'You')}
-                            </span>
+                        <div className="flex min-w-0 items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
+                            <span className="min-w-0 truncate">{user.fullName}</span>
+                            {isSelf && (
+                              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                {bi('Bạn', 'You')}
+                              </span>
+                            )}
+                          </div>
+                          {!isSelf && menuItems.length >= 2 && (
+                            <RowActionMenu
+                              items={menuItems}
+                              label={bi(`Thao tác cho ${user.fullName}`, `Actions for ${user.fullName}`)}
+                              data-testid={`user-mobile-menu-${user.id}`}
+                            />
                           )}
                         </div>
                         <div className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
@@ -359,54 +416,23 @@ export function AdminUsersPage({
                           {bi('NCC', 'Vendor')}: {linkedVendor}
                         </div>
                       )}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {!isSelf && user.role !== 'vendor' && (
+                      {isSelf && (
+                        <div className="flex justify-end pt-0.5">
                           <Button
                             size="sm"
                             variant="outline"
                             disabled={busy}
-                            onClick={() => setConfirmAction({ kind: 'role', user })}
+                            onClick={() => {
+                              setResetTarget(user);
+                              setNewPassword('');
+                              setResetError('');
+                            }}
                           >
-                            <Shield className="size-3.5" aria-hidden="true" />
-                            <span>
-                              {user.role === 'admin'
-                                ? bi('Chuyển Kế toán', 'Accountant')
-                                : bi('Cấp Admin', 'Admin')}
-                            </span>
+                            <KeyRound className="size-3.5" aria-hidden="true" />
+                            <span>{bi('Đổi MK', 'Reset PW')}</span>
                           </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy}
-                          onClick={() => {
-                            setResetTarget(user);
-                            setNewPassword('');
-                            setResetError('');
-                          }}
-                        >
-                          <KeyRound className="size-3.5" aria-hidden="true" />
-                          <span>{bi('Đổi MK', 'Reset PW')}</span>
-                        </Button>
-                        {!isSelf && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            loading={busy}
-                            onClick={() => setConfirmAction({ kind: 'status', user })}
-                          >
-                            {!busy &&
-                              (user.status === 'active' ? (
-                                <Lock className="size-3.5 text-rose" aria-hidden="true" />
-                              ) : (
-                                <Unlock className="size-3.5" aria-hidden="true" />
-                              ))}
-                            <span>
-                              {user.status === 'active' ? bi('Khóa', 'Lock') : bi('Mở khóa', 'Unlock')}
-                            </span>
-                          </Button>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

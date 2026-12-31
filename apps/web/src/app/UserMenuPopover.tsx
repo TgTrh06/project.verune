@@ -4,6 +4,7 @@ import { getAccountDisplayName, type AuthSession } from '../shared/auth/auth';
 import { Badge, CopyButton, Popover, PopoverContent, PopoverTrigger } from '../shared/components/ui';
 import { LanguageControl, useI18n } from '../shared/i18n';
 import { getRoleLabel } from '../shared/lib/format';
+import { ThemeCompactControl } from '../shared/theme/ThemeSelect';
 
 export function UserMenuPopover({
   session,
@@ -96,7 +97,8 @@ export function UserMenuPopover({
           )}
         </div>
 
-        {/* Instant Bilingual Switcher with smooth sliding pill */}
+        {/* Instant Theme & Bilingual Switchers with matching sliding pills */}
+        <ThemeCompactControl persistServer className="min-w-0 w-full" />
         <LanguageControl variant="compact" persistServer className="min-w-0 w-full" />
 
         {/* Clean Action Links */}

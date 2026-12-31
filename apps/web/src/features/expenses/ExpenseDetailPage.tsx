@@ -29,6 +29,7 @@ import {
   Button,
   Card,
   CopyButton,
+  DateInput,
   EmptyState,
   FieldError,
   FileDropzone,
@@ -1139,33 +1140,60 @@ export function ExpenseDetailPage({
                         )}
                       </div>
                     </div>
-                    <Input
-                      ref={el => {
-                        if (el) inputRefs.current.set(field.key, el);
-                        else inputRefs.current.delete(field.key);
-                      }}
-                      type={field.isNumber ? 'number' : 'text'}
-                      disabled={!isStaff || locked || processing || !activeInvoice || viewingHistorical}
-                      value={String(value ?? '')}
-                      onFocus={() => setFocusedField(field.key)}
-                      onBlur={() => setFocusedField(curr => (curr === field.key ? null : curr))}
-                      className={cn(
-                        field.isNumber && 'font-mono tabular-nums',
-                        mismatch && 'border-amber/70 bg-amber-soft/20 focus-visible:border-amber',
-                        lowConfidence && !mismatch && 'border-amber/50',
-                        isActive && 'ring-1 ring-primary/40',
-                      )}
-                      onChange={e => {
-                        draftDirtyRef.current = true;
-                        setIsDirty(true);
-                        setDraft(prev => ({
-                          ...prev,
-                          [field.key]: field.isNumber
-                            ? Number.parseInt(e.target.value, 10) || 0
-                            : e.target.value,
-                        }));
-                      }}
-                    />
+                    {field.key === 'issueDate' ? (
+                      <DateInput
+                        ref={el => {
+                          if (el) inputRefs.current.set(field.key, el);
+                          else inputRefs.current.delete(field.key);
+                        }}
+                        data-testid="detail-issue-date"
+                        disabled={!isStaff || locked || processing || !activeInvoice || viewingHistorical}
+                        value={String(value ?? '')}
+                        onFocus={() => setFocusedField(field.key)}
+                        onBlur={() => setFocusedField(curr => (curr === field.key ? null : curr))}
+                        inputClassName={cn(
+                          mismatch && 'border-amber/70 bg-amber-soft/20 focus-visible:border-amber',
+                          lowConfidence && !mismatch && 'border-amber/50',
+                          isActive && 'ring-1 ring-primary/40',
+                        )}
+                        onChange={nextIso => {
+                          draftDirtyRef.current = true;
+                          setIsDirty(true);
+                          setDraft(prev => ({
+                            ...prev,
+                            issueDate: nextIso,
+                          }));
+                        }}
+                      />
+                    ) : (
+                      <Input
+                        ref={el => {
+                          if (el) inputRefs.current.set(field.key, el);
+                          else inputRefs.current.delete(field.key);
+                        }}
+                        type={field.isNumber ? 'number' : 'text'}
+                        disabled={!isStaff || locked || processing || !activeInvoice || viewingHistorical}
+                        value={String(value ?? '')}
+                        onFocus={() => setFocusedField(field.key)}
+                        onBlur={() => setFocusedField(curr => (curr === field.key ? null : curr))}
+                        className={cn(
+                          field.isNumber && 'font-mono tabular-nums',
+                          mismatch && 'border-amber/70 bg-amber-soft/20 focus-visible:border-amber',
+                          lowConfidence && !mismatch && 'border-amber/50',
+                          isActive && 'ring-1 ring-primary/40',
+                        )}
+                        onChange={e => {
+                          draftDirtyRef.current = true;
+                          setIsDirty(true);
+                          setDraft(prev => ({
+                            ...prev,
+                            [field.key]: field.isNumber
+                              ? Number.parseInt(e.target.value, 10) || 0
+                              : e.target.value,
+                          }));
+                        }}
+                      />
+                    )}
                     {mismatch && mismatch.expected !== undefined && mismatch.expected !== null && (
                       <span className="text-[11px] font-medium text-amber">
                         {bi('Dự kiến:', 'Expected:')}{' '}

@@ -401,7 +401,7 @@ export function VendorsWatchlistPage({
                       </div>
                       <div className="break-all text-[12px] text-muted-foreground">{v.email}</div>
                       {isAdmin && (
-                        <div className="pt-0.5">
+                        <div className="flex justify-end pt-0.5">
                           <Button size="sm" variant="outline" onClick={() => openEditVendor(v)}>
                             <Pencil className="size-3.5" aria-hidden="true" />
                             <span>{bi('Chỉnh sửa', 'Edit')}</span>

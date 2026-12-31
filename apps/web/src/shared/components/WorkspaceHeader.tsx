@@ -42,7 +42,11 @@ export function WorkspaceHeader({
         {subtitle && <p className="m-0 mt-1 text-[12.5px] leading-snug text-muted-foreground sm:text-[13.5px]">{subtitle}</p>}
       </div>
 
-      {actions && <div className="header-content-enter flex w-full shrink-0 flex-wrap items-center gap-2 lg:w-auto lg:justify-end">{actions}</div>}
+      {actions && (
+        <div className="header-content-enter flex w-full shrink-0 flex-wrap items-center justify-end gap-2 lg:w-auto">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

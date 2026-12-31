@@ -26,6 +26,7 @@ import {
   FolderTabsCard,
   Input,
   KpiCard,
+  RowActionMenu,
   SlowLoadingNotice,
   SortableTableHead,
   Table,
@@ -380,7 +381,30 @@ export function ReviewQueuePage({
                             {exp.code}
                           </span>
                         </div>
-                        <Badge variant={meta.variant}>{meta.label}</Badge>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <Badge variant={meta.variant}>{meta.label}</Badge>
+                          {canQuickPropose && (
+                            <RowActionMenu
+                              label={bi(`Thao tác cho ${exp.code}`, `Actions for ${exp.code}`)}
+                              data-testid={`review-mobile-menu-${exp.id}`}
+                              items={[
+                                {
+                                  id: 'propose',
+                                  label: bi('Đề xuất duyệt', 'Propose approval'),
+                                  icon: <Send className="size-4 text-primary" aria-hidden="true" />,
+                                  disabled: (proposeStatus[exp.id] ?? 'idle') === 'loading',
+                                  onSelect: () => void handleQuickPropose(exp),
+                                },
+                                {
+                                  id: 'review',
+                                  label: bi('Đối chiếu chi tiết', 'Review details'),
+                                  icon: <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />,
+                                  onSelect: () => onNavigate(`expenses/${exp.id}`),
+                                },
+                              ]}
+                            />
+                          )}
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -408,29 +432,19 @@ export function ReviewQueuePage({
                       <div className="flex items-center justify-between gap-2">
                         <DueDateIndicator dueDate={exp.dueDate} completed={exp.status === 'approved'} emptyLabel="—" />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5" onClick={e => e.stopPropagation()}>
-                        {canQuickPropose && (
-                          <ActionMorphPill
+                      {!canQuickPropose && (
+                        <div className="flex justify-end pt-0.5" onClick={e => e.stopPropagation()}>
+                          <Button
+                            variant="outline"
                             size="sm"
-                            status={proposeStatus[exp.id] ?? 'idle'}
-                            idleLabel={bi('Đề xuất duyệt', 'Propose')}
-                            loadingLabel={bi('Đang gửi…', 'Submitting…')}
-                            successLabel={bi('Đã đề xuất', 'Proposed')}
-                            idleIcon={<Send className="size-3.5" aria-hidden="true" />}
-                            onClick={() => void handleQuickPropose(exp)}
-                            className="flex-1"
-                          />
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onNavigate(`expenses/${exp.id}`)}
-                          className="flex-1 gap-1"
-                        >
-                          <span>{bi('Đối chiếu', 'Review')}</span>
-                          <ArrowRight className="size-3.5" aria-hidden="true" />
-                        </Button>
-                      </div>
+                            onClick={() => onNavigate(`expenses/${exp.id}`)}
+                            className="gap-1"
+                          >
+                            <span>{bi('Đối chiếu', 'Review')}</span>
+                            <ArrowRight className="size-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
