@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ReportsSummaryResponse, VatEligibility } from '@verune/contracts';
 import {
   BarChart3,
@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   ReceiptText,
   RefreshCw,
+  Search,
   ShieldAlert,
   TrendingUp,
   Wallet,
@@ -20,14 +21,18 @@ import { expensesApi } from '../../shared/api/expenses';
 import { isAbortError } from '../../shared/api/transport';
 import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
+  ActiveFilterChips,
+  AppSelect,
   Badge,
   Button,
   Card,
+  DataPagination,
   DateInput,
   DueDateIndicator,
   EmptyState,
   ErrorMessage,
   FolderTabsCard,
+  Input,
   KpiCard,
   Label,
   RowActionMenu,
@@ -39,7 +44,9 @@ import {
   TableHeader,
   TableRow,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
+  type ActiveFilterChip,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { biText, getLocale, useI18n } from '../../shared/i18n';
@@ -110,6 +117,12 @@ export function ReportsPage({
   const [error, setError] = useState('');
   const [tab, setTab] = useState<ReportTab>('vat');
   const [eligibilityFilter, setEligibilityFilter] = useState<'all' | VatEligibility>('all');
+  const [vatSearch, setVatSearch] = useState('');
+  const [vatVendorFilter, setVatVendorFilter] = useState('');
+  const [vatRateFilter, setVatRateFilter] = useState<'all' | '10' | '8' | '5' | '0'>('all');
+  const [agingSearch, setAgingSearch] = useState('');
+  const [agingVendorFilter, setAgingVendorFilter] = useState('');
+  const tableTopRef = useRef<HTMLDivElement | null>(null);
   const slow = useSlowLoading(loading, 4000);
 
   const load = useCallback(
@@ -178,24 +191,140 @@ export function ReportsPage({
   const totals = summary?.totals;
   const maxVendorSpend = Math.max(1, ...(summary?.byVendor.map(v => v.totalVnd) ?? [1]));
 
-  const filteredVatRows = useMemo(() => {
-    const list = summary?.vatRegister ?? [];
-    if (eligibilityFilter === 'all') return list;
-    return list.filter(row => row.vatEligibility === eligibilityFilter);
-  }, [eligibilityFilter, summary?.vatRegister]);
+  const reportVendorOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const row of summary?.vatRegister ?? []) {
+      const key = row.vendorTaxCode || row.vendorName;
+      if (key && !seen.has(key)) seen.set(key, row.vendorName);
+    }
+    return [
+      { value: '', label: bi('Tất cả nhà cung cấp', 'All vendors') },
+      ...[...seen.entries()].map(([key, name]) => ({ value: key, label: name })),
+    ];
+  }, [bi, summary?.vatRegister]);
 
-  const openPayableRows = useMemo(
-    () =>
-      (summary?.vatRegister ?? [])
-        .filter(
-          r =>
-            r.expenseStatus !== 'approved' &&
-            r.expenseStatus !== 'cancelled' &&
-            r.expenseStatus !== 'rejected',
-        )
-        .sort((a, b) => (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31')),
-    [summary?.vatRegister],
+  const vatRateOptions = useMemo(
+    () => [
+      { value: 'all', label: bi('Mọi thuế suất', 'All VAT rates') },
+      { value: '10', label: 'VAT 10%' },
+      { value: '8', label: 'VAT 8%' },
+      { value: '5', label: 'VAT 5%' },
+      { value: '0', label: 'VAT 0%' },
+    ],
+    [bi],
   );
+
+  const filteredVatRows = useMemo(() => {
+    const q = vatSearch.trim().toLowerCase();
+    return (summary?.vatRegister ?? []).filter(row => {
+      if (eligibilityFilter !== 'all' && row.vatEligibility !== eligibilityFilter) return false;
+      const vendorKey = row.vendorTaxCode || row.vendorName;
+      if (vatVendorFilter && vendorKey !== vatVendorFilter) return false;
+      if (vatRateFilter !== 'all') {
+        const target = Number(vatRateFilter);
+        const rowRate =
+          row.vatRatePct !== null && row.vatRatePct !== undefined
+            ? Math.round(row.vatRatePct)
+            : row.subtotalVnd > 0
+              ? Math.round((row.vatAmountVnd / row.subtotalVnd) * 100)
+              : 0;
+        if (rowRate !== target) return false;
+      }
+      if (!q) return true;
+      return (
+        row.expenseCode.toLowerCase().includes(q) ||
+        row.expenseTitle.toLowerCase().includes(q) ||
+        row.vendorName.toLowerCase().includes(q) ||
+        row.vendorTaxCode.toLowerCase().includes(q) ||
+        row.invoiceNumber.toLowerCase().includes(q) ||
+        row.invoiceSeries.toLowerCase().includes(q)
+      );
+    });
+  }, [eligibilityFilter, summary?.vatRegister, vatSearch, vatVendorFilter, vatRateFilter]);
+
+  const openPayableRows = useMemo(() => {
+    const q = agingSearch.trim().toLowerCase();
+    return (summary?.vatRegister ?? [])
+      .filter(
+        r =>
+          r.expenseStatus !== 'approved' &&
+          r.expenseStatus !== 'cancelled' &&
+          r.expenseStatus !== 'rejected',
+      )
+      .filter(r => {
+        const vendorKey = r.vendorTaxCode || r.vendorName;
+        if (agingVendorFilter && vendorKey !== agingVendorFilter) return false;
+        if (!q) return true;
+        return (
+          r.expenseCode.toLowerCase().includes(q) ||
+          r.expenseTitle.toLowerCase().includes(q) ||
+          r.vendorName.toLowerCase().includes(q) ||
+          r.vendorTaxCode.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31'));
+  }, [summary?.vatRegister, agingSearch, agingVendorFilter]);
+
+  const vatPagination = usePaginationState({
+    storageKey: 'reports-vat',
+    defaultPageSize: 10,
+    totalItems: filteredVatRows.length,
+    resetKey: `${from}|${to}|${eligibilityFilter}|${vatVendorFilter}|${vatRateFilter}|${vatSearch}`,
+  });
+
+  const agingPagination = usePaginationState({
+    storageKey: 'reports-aging',
+    defaultPageSize: 10,
+    totalItems: openPayableRows.length,
+    resetKey: `${from}|${to}|${agingVendorFilter}|${agingSearch}`,
+  });
+
+  const pagedVatRows = useMemo(
+    () => filteredVatRows.slice(vatPagination.startIndex, vatPagination.endIndex),
+    [filteredVatRows, vatPagination.startIndex, vatPagination.endIndex],
+  );
+
+  const pagedAgingRows = useMemo(
+    () => openPayableRows.slice(agingPagination.startIndex, agingPagination.endIndex),
+    [openPayableRows, agingPagination.startIndex, agingPagination.endIndex],
+  );
+
+  const vatChips: ActiveFilterChip[] = [];
+  if (eligibilityFilter !== 'all') {
+    vatChips.push({
+      key: 'elig',
+      label:
+        eligibilityFilter === 'deductible'
+          ? bi('Đủ ĐK khấu trừ', 'Deductible')
+          : eligibilityFilter === 'pending'
+            ? bi('Chờ duyệt', 'Pending')
+            : bi('Không khấu trừ', 'Ineligible'),
+      onRemove: () => setEligibilityFilter('all'),
+    });
+  }
+  if (vatVendorFilter) {
+    vatChips.push({
+      key: 'vendor',
+      label: `${bi('NCC', 'Vendor')}: ${reportVendorOptions.find(o => o.value === vatVendorFilter)?.label ?? vatVendorFilter}`,
+      onRemove: () => setVatVendorFilter(''),
+    });
+  }
+  if (vatRateFilter !== 'all') {
+    vatChips.push({
+      key: 'rate',
+      label: `VAT ${vatRateFilter}%`,
+      onRemove: () => setVatRateFilter('all'),
+    });
+  }
+
+  const agingChips: ActiveFilterChip[] = [];
+  if (agingVendorFilter) {
+    agingChips.push({
+      key: 'vendor',
+      label: `${bi('NCC', 'Vendor')}: ${reportVendorOptions.find(o => o.value === agingVendorFilter)?.label ?? agingVendorFilter}`,
+      onRemove: () => setAgingVendorFilter(''),
+    });
+  }
 
   const agingTotalVnd = useMemo(
     () => (summary?.apAging ?? []).reduce((acc, b) => acc + b.totalVnd, 0),
@@ -384,6 +513,7 @@ export function ReportsPage({
           />
         </div>
 
+        <div ref={tableTopRef}>
         <FolderTabsCard<ReportTab>
           ariaLabel={bi('Chế độ xem báo cáo', 'Report view')}
           value={tab}
@@ -415,24 +545,108 @@ export function ReportsPage({
           ]}
           toolbar={
             tab === 'vat' ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(['all', 'deductible', 'pending', 'ineligible'] as const).map(opt => (
-                  <Button
-                    key={opt}
-                    size="sm"
-                    variant={eligibilityFilter === opt ? 'default' : 'outline'}
-                    onClick={() => setEligibilityFilter(opt)}
-                    className="h-7 px-2.5 text-xs"
-                  >
-                    {opt === 'all'
-                      ? bi('Tất cả', 'All')
-                      : opt === 'deductible'
-                        ? bi('Đủ ĐK khấu trừ', 'Deductible')
-                        : opt === 'pending'
-                          ? bi('Chờ duyệt', 'Pending')
-                          : bi('Không khấu trừ', 'Ineligible')}
-                  </Button>
-                ))}
+              <div className="flex w-full flex-col gap-2">
+                <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(['all', 'deductible', 'pending', 'ineligible'] as const).map(opt => (
+                      <Button
+                        key={opt}
+                        size="sm"
+                        variant={eligibilityFilter === opt ? 'default' : 'outline'}
+                        onClick={() => setEligibilityFilter(opt)}
+                        className="h-8 px-2.5 text-xs"
+                      >
+                        {opt === 'all'
+                          ? bi('Tất cả', 'All')
+                          : opt === 'deductible'
+                            ? bi('Đủ ĐK khấu trừ', 'Deductible')
+                            : opt === 'pending'
+                              ? bi('Chờ duyệt', 'Pending')
+                              : bi('Không khấu trừ', 'Ineligible')}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    {reportVendorOptions.length > 1 && (
+                      <div className="w-full sm:w-44">
+                        <AppSelect
+                          value={vatVendorFilter}
+                          onValueChange={setVatVendorFilter}
+                          options={reportVendorOptions}
+                          ariaLabel={bi('Lọc NCC bảng kê VAT', 'Filter VAT vendors')}
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                    )}
+                    <div className="w-full sm:w-32">
+                      <AppSelect
+                        value={vatRateFilter}
+                        onValueChange={val => setVatRateFilter(val as 'all' | '10' | '8' | '5' | '0')}
+                        options={vatRateOptions}
+                        ariaLabel={bi('Lọc thuế suất VAT', 'Filter VAT rate')}
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                    <div className="w-full sm:w-56">
+                      <Input
+                        value={vatSearch}
+                        onChange={e => setVatSearch(e.target.value)}
+                        placeholder={bi('Tìm mã, số HĐ, MST…', 'Search code, invoice, tax ID…')}
+                        startIcon={<Search className="size-3.5" aria-hidden="true" />}
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <ActiveFilterChips
+                  chips={vatChips}
+                  onClearAll={() => {
+                    setEligibilityFilter('all');
+                    setVatVendorFilter('');
+                    setVatRateFilter('all');
+                    setVatSearch('');
+                  }}
+                  className="border-t-0 px-0 py-0 sm:px-0"
+                />
+              </div>
+            ) : tab === 'aging' ? (
+              <div className="flex w-full flex-col gap-2">
+                <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Công nợ mở:', 'Open payables:')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">{openPayableRows.length}</strong>
+                  </span>
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    {reportVendorOptions.length > 1 && (
+                      <div className="w-full sm:w-48">
+                        <AppSelect
+                          value={agingVendorFilter}
+                          onValueChange={setAgingVendorFilter}
+                          options={reportVendorOptions}
+                          ariaLabel={bi('Lọc NCC công nợ mở', 'Filter open payable vendors')}
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                    )}
+                    <div className="w-full sm:w-56">
+                      <Input
+                        value={agingSearch}
+                        onChange={e => setAgingSearch(e.target.value)}
+                        placeholder={bi('Tìm mã chi phí, NCC…', 'Search code, vendor…')}
+                        startIcon={<Search className="size-3.5" aria-hidden="true" />}
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <ActiveFilterChips
+                  chips={agingChips}
+                  onClearAll={() => {
+                    setAgingVendorFilter('');
+                    setAgingSearch('');
+                  }}
+                  className="border-t-0 px-0 py-0 sm:px-0"
+                />
               </div>
             ) : undefined
           }
@@ -479,7 +693,7 @@ export function ReportsPage({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredVatRows.map(row => {
+                      {pagedVatRows.map(row => {
                         const meta = getExpenseStatusMeta(row.expenseStatus, locale);
                         return (
                           <TableRow
@@ -550,6 +764,15 @@ export function ReportsPage({
                       })}
                     </TableBody>
                   </Table>
+                  <DataPagination
+                    page={vatPagination.page}
+                    pageSize={vatPagination.pageSize}
+                    totalItems={filteredVatRows.length}
+                    onPageChange={vatPagination.setPage}
+                    onPageSizeChange={vatPagination.setPageSize}
+                    itemLabel={bi('hóa đơn', 'invoices')}
+                    scrollTargetRef={tableTopRef}
+                  />
                   </>
                 )}
               </m.div>
@@ -612,6 +835,7 @@ export function ReportsPage({
                     )}
                   />
                 ) : (
+                  <>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -625,7 +849,7 @@ export function ReportsPage({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {openPayableRows.map(row => {
+                      {pagedAgingRows.map(row => {
                         const meta = getExpenseStatusMeta(row.expenseStatus, locale);
                         return (
                           <TableRow
@@ -663,6 +887,17 @@ export function ReportsPage({
                       })}
                     </TableBody>
                   </Table>
+                  <DataPagination
+                    page={agingPagination.page}
+                    pageSize={agingPagination.pageSize}
+                    totalItems={openPayableRows.length}
+                    onPageChange={agingPagination.setPage}
+                    onPageSizeChange={agingPagination.setPageSize}
+                    itemLabel={bi('khoản công nợ', 'open items')}
+                    scrollTargetRef={tableTopRef}
+                    className="rounded-b-xl border border-t-0"
+                  />
+                </>
                 )}
               </m.div>
             ) : tab === 'cashflow' ? (
@@ -786,6 +1021,7 @@ export function ReportsPage({
             )}
           </AnimatePresence>
         </FolderTabsCard>
+        </div>
       </div>
     </section>
   );

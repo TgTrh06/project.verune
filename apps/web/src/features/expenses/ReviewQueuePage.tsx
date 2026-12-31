@@ -17,15 +17,22 @@ import { isAbortError } from '../../shared/api/transport';
 import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
   ActionMorphPill,
+  ActiveFilterChips,
+  AmountRangeFilter,
+  AppSelect,
   Badge,
   Button,
   Checkbox,
+  DataPagination,
+  DateRangeFilter,
   DueDateIndicator,
   EmptyState,
   ErrorMessage,
   FolderTabsCard,
   Input,
   KpiCard,
+  Label,
+  ListFilterPanel,
   RowActionMenu,
   SlowLoadingNotice,
   SortableTableHead,
@@ -36,13 +43,25 @@ import {
   TableHeader,
   TableRow,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
   type ActionMorphStatus,
+  type ActiveFilterChip,
   type SortDirection,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { formatVnd } from '../../shared/lib/format';
+import {
+  classifyDueState,
+  formatAmountRangeLabel,
+  formatDateRangeLabel,
+  matchesAmountRange,
+  matchesDateRange,
+  readHashQuery,
+  writeHashQuery,
+  type DueStateFilter,
+} from '../../shared/lib/listFilters';
 import { getExpenseStatusMeta } from './expenseStatus';
 
 type QueueTab = 'all' | 'attention' | 'ready' | 'proposed';
@@ -68,10 +87,33 @@ export function ReviewQueuePage({
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<QueueTab>('all');
-  const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<QueueSortKey>('dueDate');
-  const [sortDir, setSortDir] = useState<SortDirection>('asc');
+  const initialQuery = useMemo(() => readHashQuery('review-queue'), []);
+  const [tab, setTab] = useState<QueueTab>(() => {
+    const t = initialQuery.get('tab');
+    return t === 'attention' || t === 'ready' || t === 'proposed' ? t : 'all';
+  });
+  const [vendorFilter, setVendorFilter] = useState(() => initialQuery.get('vendor') ?? '');
+  const [dueStateFilter, setDueStateFilter] = useState<DueStateFilter>(() => {
+    const d = initialQuery.get('due');
+    return d === 'overdue' || d === 'due_soon' || d === 'upcoming' || d === 'none' ? d : 'all';
+  });
+  const [dueFrom, setDueFrom] = useState(() => initialQuery.get('dueFrom') ?? '');
+  const [dueTo, setDueTo] = useState(() => initialQuery.get('dueTo') ?? '');
+  const [minAmount, setMinAmount] = useState(() => initialQuery.get('minAmt') ?? '');
+  const [maxAmount, setMaxAmount] = useState(() => initialQuery.get('maxAmt') ?? '');
+  const [search, setSearch] = useState(() => initialQuery.get('q') ?? '');
+  const [sortKey, setSortKey] = useState<QueueSortKey>(() =>
+    initialQuery.get('sort') === 'amount' ? 'amount' : 'dueDate',
+  );
+  const [sortDir, setSortDir] = useState<SortDirection>(() => {
+    const d = initialQuery.get('dir');
+    return d === 'desc' || d === 'asc' ? d : 'asc';
+  });
+  const initialPage = useMemo(() => {
+    const p = Number.parseInt(initialQuery.get('page') ?? '1', 10);
+    return Number.isFinite(p) && p >= 1 ? p : 1;
+  }, [initialQuery]);
+  const tableTopRef = useRef<HTMLDivElement | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchBusy, setBatchBusy] = useState<'propose' | 'approve' | null>(null);
   const [proposeStatus, setProposeStatus] = useState<Record<string, ActionMorphStatus>>({});
@@ -128,9 +170,50 @@ export function ReviewQueuePage({
     return { all, attention, ready, proposed };
   }, [expenses]);
 
+  const vendorOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const exp of buckets.all) {
+      if (exp.vendorId && !map.has(exp.vendorId)) {
+        map.set(exp.vendorId, exp.vendorName ?? exp.vendorId);
+      }
+    }
+    return [
+      { value: '', label: bi('Tất cả nhà cung cấp', 'All vendors') },
+      ...[...map.entries()].map(([id, name]) => ({ value: id, label: name })),
+    ];
+  }, [bi, buckets.all]);
+
+  const dueStateOptions = useMemo(
+    () => [
+      { value: 'all', label: bi('Mọi tình trạng hạn', 'Any due status') },
+      { value: 'overdue', label: bi('Quá hạn', 'Overdue') },
+      { value: 'due_soon', label: bi('Sắp đến hạn (≤ 7 ngày)', 'Due soon (≤ 7d)') },
+      { value: 'upcoming', label: bi('Còn hạn (> 7 ngày)', 'Upcoming (> 7d)') },
+      { value: 'none', label: bi('Chưa đặt hạn', 'No due date') },
+    ],
+    [bi],
+  );
+
+  const sortOptions = useMemo(
+    () => [
+      { value: 'dueDate:asc', label: bi('Hạn xử lý gần nhất', 'Due date soonest') },
+      { value: 'dueDate:desc', label: bi('Hạn xử lý xa nhất', 'Due date latest') },
+      { value: 'amount:desc', label: bi('Giá trị cao → thấp', 'Amount high → low') },
+      { value: 'amount:asc', label: bi('Giá trị thấp → cao', 'Amount low → high') },
+    ],
+    [bi],
+  );
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = buckets[tab].filter(exp => {
+      if (vendorFilter && exp.vendorId !== vendorFilter) return false;
+      if (dueStateFilter !== 'all') {
+        const st = classifyDueState(exp.dueDate, exp.status === 'approved');
+        if (st !== dueStateFilter) return false;
+      }
+      if (!matchesDateRange(exp.dueDate, dueFrom, dueTo)) return false;
+      if (!matchesAmountRange(exp.expectedTotalVnd, minAmount, maxAmount)) return false;
       if (!q) return true;
       return (
         exp.code.toLowerCase().includes(q) ||
@@ -146,7 +229,103 @@ export function ReviewQueuePage({
       const db = b.dueDate ?? (dir === 1 ? '9999-12-31' : '');
       return da.localeCompare(db) * dir;
     });
-  }, [buckets, search, sortDir, sortKey, tab]);
+  }, [buckets, tab, vendorFilter, dueStateFilter, dueFrom, dueTo, minAmount, maxAmount, search, sortDir, sortKey]);
+
+  const filterResetKey = `${tab}|${vendorFilter}|${dueStateFilter}|${dueFrom}|${dueTo}|${minAmount}|${maxAmount}|${search}|${sortKey}|${sortDir}`;
+  const pagination = usePaginationState({
+    storageKey: 'review-queue',
+    defaultPageSize: 10,
+    initialPage,
+    totalItems: visible.length,
+    resetKey: filterResetKey,
+  });
+
+  const pagedVisible = useMemo(
+    () => visible.slice(pagination.startIndex, pagination.endIndex),
+    [visible, pagination.startIndex, pagination.endIndex],
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (tab !== 'all') params.set('tab', tab);
+    if (vendorFilter) params.set('vendor', vendorFilter);
+    if (dueStateFilter !== 'all') params.set('due', dueStateFilter);
+    if (dueFrom) params.set('dueFrom', dueFrom);
+    if (dueTo) params.set('dueTo', dueTo);
+    if (minAmount) params.set('minAmt', minAmount);
+    if (maxAmount) params.set('maxAmt', maxAmount);
+    if (sortKey !== 'dueDate') params.set('sort', sortKey);
+    if (sortDir !== 'asc') params.set('dir', sortDir);
+    if (search.trim()) params.set('q', search.trim());
+    if (pagination.page > 1) params.set('page', String(pagination.page));
+    writeHashQuery('review-queue', params);
+  }, [tab, vendorFilter, dueStateFilter, dueFrom, dueTo, minAmount, maxAmount, sortKey, sortDir, search, pagination.page]);
+
+  const clearAllFilters = () => {
+    setVendorFilter('');
+    setDueStateFilter('all');
+    setDueFrom('');
+    setDueTo('');
+    setMinAmount('');
+    setMaxAmount('');
+    setSortKey('dueDate');
+    setSortDir('asc');
+    setSearch('');
+  };
+
+  const advancedFilterCount =
+    (dueFrom || dueTo ? 1 : 0) +
+    (minAmount || maxAmount ? 1 : 0) +
+    (sortKey !== 'dueDate' || sortDir !== 'asc' ? 1 : 0);
+
+  const activeChips: ActiveFilterChip[] = [];
+  if (vendorFilter) {
+    const vLabel = vendorOptions.find(o => o.value === vendorFilter)?.label ?? vendorFilter;
+    activeChips.push({
+      key: 'vendor',
+      label: `${bi('NCC', 'Vendor')}: ${vLabel}`,
+      onRemove: () => setVendorFilter(''),
+    });
+  }
+  if (dueStateFilter !== 'all') {
+    const dLabel = dueStateOptions.find(o => o.value === dueStateFilter)?.label ?? dueStateFilter;
+    activeChips.push({
+      key: 'due-state',
+      label: `${bi('Hạn TT', 'Due')}: ${dLabel}`,
+      onRemove: () => setDueStateFilter('all'),
+    });
+  }
+  if (dueFrom || dueTo) {
+    activeChips.push({
+      key: 'due-range',
+      label: `${bi('Hạn xử lý', 'Due date')}: ${formatDateRangeLabel(dueFrom, dueTo, locale)}`,
+      onRemove: () => {
+        setDueFrom('');
+        setDueTo('');
+      },
+    });
+  }
+  if (minAmount || maxAmount) {
+    activeChips.push({
+      key: 'amount',
+      label: `${bi('Giá trị', 'Amount')}: ${formatAmountRangeLabel(minAmount, maxAmount, locale)}`,
+      onRemove: () => {
+        setMinAmount('');
+        setMaxAmount('');
+      },
+    });
+  }
+  if (sortKey !== 'dueDate' || sortDir !== 'asc') {
+    const sLabel = sortOptions.find(o => o.value === `${sortKey}:${sortDir}`)?.label ?? `${sortKey}:${sortDir}`;
+    activeChips.push({
+      key: 'sort',
+      label: `${bi('Sắp xếp', 'Sort')}: ${sLabel}`,
+      onRemove: () => {
+        setSortKey('dueDate');
+        setSortDir('asc');
+      },
+    });
+  }
 
   const toggleSort = (key: QueueSortKey) => {
     if (sortKey === key) setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
@@ -156,15 +335,15 @@ export function ReviewQueuePage({
     }
   };
 
-  const allSelected = visible.length > 0 && visible.every(exp => selectedIds.has(exp.id));
+  const allSelected = pagedVisible.length > 0 && pagedVisible.every(exp => selectedIds.has(exp.id));
 
   const toggleSelectAll = () => {
     setSelectedIds(prev => {
       const next = new Set(prev);
       if (allSelected) {
-        for (const exp of visible) next.delete(exp.id);
+        for (const exp of pagedVisible) next.delete(exp.id);
       } else {
-        for (const exp of visible) next.add(exp.id);
+        for (const exp of pagedVisible) next.add(exp.id);
       }
       return next;
     });
@@ -312,6 +491,7 @@ export function ReviewQueuePage({
           />
         </div>
 
+        <div ref={tableTopRef}>
         <FolderTabsCard<QueueTab>
           ariaLabel={bi('Phân nhóm hàng đợi rà soát', 'Filter review queue')}
           value={tab}
@@ -323,21 +503,90 @@ export function ReviewQueuePage({
             { value: 'proposed', label: bi('Chờ phê duyệt', 'Pending Approval'), count: buckets.proposed.length },
           ]}
           toolbar={
-            <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
-              <span className="text-[13px] text-muted-foreground">
-                {bi('Hiển thị', 'Showing')}{' '}
-                <strong className="font-semibold text-foreground tabular-nums">{visible.length}</strong>{' '}
-                {bi('hồ sơ ưu tiên', 'priority records')}
-              </span>
-              <div className="w-full sm:w-72">
-                <Input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={bi('Tìm mã chi phí, tiêu đề, NCC…', 'Search code, title, vendor…')}
-                  startIcon={<Search className="size-4" aria-hidden="true" />}
-                  className="h-9 text-sm"
-                />
+            <div className="flex w-full flex-col gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Hiển thị', 'Showing')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">{visible.length}</strong>{' '}
+                    {bi('hồ sơ ưu tiên', 'priority records')}
+                  </span>
+                  {vendorOptions.length > 1 && (
+                    <div className="w-full sm:w-48">
+                      <AppSelect
+                        value={vendorFilter}
+                        onValueChange={setVendorFilter}
+                        options={vendorOptions}
+                        ariaLabel={bi('Lọc theo nhà cung cấp', 'Filter by vendor')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  )}
+                  <div className="w-full sm:w-44">
+                    <AppSelect
+                      value={dueStateFilter}
+                      onValueChange={val => setDueStateFilter(val as DueStateFilter)}
+                      options={dueStateOptions}
+                      ariaLabel={bi('Lọc tình trạng hạn', 'Filter by due status')}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-64">
+                    <Input
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      placeholder={bi('Tìm mã chi phí, tiêu đề, NCC…', 'Search code, title, vendor…')}
+                      startIcon={<Search className="size-4" aria-hidden="true" />}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <ListFilterPanel
+                    activeCount={advancedFilterCount}
+                    onResetAll={clearAllFilters}
+                    title={bi('Lọc hàng đợi nâng cao', 'Advanced Queue Filters')}
+                  >
+                    <DateRangeFilter
+                      label={bi('Khoảng hạn xử lý', 'Due Date Range')}
+                      fromValue={dueFrom}
+                      toValue={dueTo}
+                      onChange={(f, t) => {
+                        setDueFrom(f);
+                        setDueTo(t);
+                      }}
+                      presets
+                      idPrefix="queue-due"
+                    />
+                    <AmountRangeFilter
+                      label={bi('Khoảng giá trị dự kiến (VNĐ)', 'Expected Amount Range (VND)')}
+                      minValue={minAmount}
+                      maxValue={maxAmount}
+                      onChange={(min, max) => {
+                        setMinAmount(min);
+                        setMaxAmount(max);
+                      }}
+                    />
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-foreground">
+                        {bi('Sắp xếp', 'Sort by')}
+                      </Label>
+                      <AppSelect
+                        value={`${sortKey}:${sortDir}`}
+                        onValueChange={val => {
+                          const [k, d] = val.split(':') as [QueueSortKey, SortDirection];
+                          setSortKey(k);
+                          setSortDir(d);
+                        }}
+                        options={sortOptions}
+                        ariaLabel={bi('Sắp xếp hàng đợi', 'Sort queue')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </ListFilterPanel>
+                </div>
               </div>
+              <ActiveFilterChips chips={activeChips} onClearAll={clearAllFilters} className="border-t-0 px-0 py-0 sm:px-0" />
             </div>
           }
         >
@@ -346,22 +595,35 @@ export function ReviewQueuePage({
           ) : visible.length === 0 ? (
             <EmptyState
               title={bi('Hàng đợi rà soát đang sạch sẽ', 'Review queue is clear')}
-              description={bi(
-                'Không còn hồ sơ nào ở nhóm này cần xử lý. Mọi hóa đơn khớp hoặc mới tải lên sẽ tự động xuất hiện tại đây.',
-                'No records left in this bucket. Newly extracted or flagged invoices will appear here automatically.',
-              )}
+              description={
+                activeChips.length > 0 || search.trim()
+                  ? bi(
+                      'Không có hồ sơ nào khớp bộ lọc hiện tại. Thử xóa bộ lọc để xem toàn bộ hàng đợi.',
+                      'No records match current filters. Clear filters to view the full queue.',
+                    )
+                  : bi(
+                      'Không còn hồ sơ nào ở nhóm này cần xử lý. Mọi hóa đơn khớp hoặc mới tải lên sẽ tự động xuất hiện tại đây.',
+                      'No records left in this bucket. Newly extracted or flagged invoices will appear here automatically.',
+                    )
+              }
               action={
-                <Button variant="outline" size="sm" onClick={() => onNavigate('expenses')}>
-                  <ClipboardCheck className="size-4" aria-hidden="true" />
-                  <span>{bi('Xem toàn bộ chi phí', 'View all expenses')}</span>
-                </Button>
+                activeChips.length > 0 || search.trim() ? (
+                  <Button variant="outline" size="sm" onClick={clearAllFilters}>
+                    {bi('Xóa bộ lọc', 'Clear filters')}
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => onNavigate('expenses')}>
+                    <ClipboardCheck className="size-4" aria-hidden="true" />
+                    <span>{bi('Xem toàn bộ chi phí', 'View all expenses')}</span>
+                  </Button>
+                )
               }
             />
           ) : (
             <>
               {/* Mobile Stacked Cards */}
               <div className="divide-y divide-border md:hidden" data-testid="review-queue-mobile-cards">
-                {visible.map(exp => {
+                {pagedVisible.map(exp => {
                   const meta = getExpenseStatusMeta(exp.status, locale);
                   const canQuickPropose = exp.status === 'matched';
                   return (
@@ -481,7 +743,7 @@ export function ReviewQueuePage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visible.map(exp => {
+                {pagedVisible.map(exp => {
                   const meta = getExpenseStatusMeta(exp.status, locale);
                   const canQuickPropose = exp.status === 'matched';
                   return (
@@ -570,9 +832,19 @@ export function ReviewQueuePage({
               </TableBody>
             </Table>
               </div>
+              <DataPagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={visible.length}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                itemLabel={bi('hồ sơ', 'records')}
+                scrollTargetRef={tableTopRef}
+              />
             </>
           )}
         </FolderTabsCard>
+        </div>
       </div>
 
       {selectedIds.size > 0 && (

@@ -413,23 +413,32 @@ export class ExpensesService {
     return rows.map(toAuditEventRecord);
   }
 
-  async listAuditEventsPage(actor: ExpensesPrincipal, limit = 100, offset = 0) {
+  async listAuditEventsPage(
+    actor: ExpensesPrincipal,
+    limit = 100,
+    offset = 0,
+    filter?: { q?: string; action?: string; targetType?: string; actorRole?: string; from?: string; to?: string },
+  ) {
     if (actor.role !== 'admin') throw new BusinessError('FORBIDDEN');
     const safeLimit = Math.max(1, Math.min(500, limit));
     const safeOffset = Math.max(0, offset);
-    const [rows, total] = await Promise.all([
-      this.repo.listAuditEvents(actor.organizationId, safeLimit, safeOffset),
+    const hasFilter = Boolean(
+      filter &&
+        (filter.q || filter.action || filter.targetType || filter.actorRole || filter.from || filter.to),
+    );
+    const normalizedFilter = hasFilter ? filter : undefined;
+    const [rows, countResult] = await Promise.all([
+      this.repo.listAuditEvents(actor.organizationId, safeLimit, safeOffset, normalizedFilter),
       this.repo.countAuditEvents
-        ? this.repo.countAuditEvents(actor.organizationId)
-        : Promise.resolve(safeOffset + safeLimit),
+        ? this.repo.countAuditEvents(actor.organizationId, normalizedFilter)
+        : Promise.resolve<number | null>(null),
     ]);
     const events = rows.map(toAuditEventRecord);
+    const total = countResult !== null ? countResult : safeOffset + events.length;
     return {
       events,
-      total: Math.max(total, safeOffset + events.length),
-      hasMore: this.repo.countAuditEvents
-        ? safeOffset + events.length < total
-        : events.length === safeLimit,
+      total,
+      hasMore: countResult !== null ? safeOffset + events.length < countResult : events.length === safeLimit,
     };
   }
 

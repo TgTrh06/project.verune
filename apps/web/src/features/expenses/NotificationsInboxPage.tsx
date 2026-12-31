@@ -6,22 +6,35 @@ import { expensesApi } from '../../shared/api/expenses';
 import { isAbortError } from '../../shared/api/transport';
 import { isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
+  ActiveFilterChips,
   ActionMorphPill,
+  AppSelect,
   Badge,
   Button,
+  DataPagination,
+  DateRangeFilter,
   EmptyState,
   ErrorMessage,
   FolderTabsCard,
   Input,
+  ListFilterPanel,
   SlowLoadingNotice,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
   type ActionMorphStatus,
+  type ActiveFilterChip,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatDateTimeVi } from '../../shared/lib/format';
+import {
+  formatDateRangeLabel,
+  matchesDateRange,
+  readHashQuery,
+  writeHashQuery,
+} from '../../shared/lib/listFilters';
 import {
   emitNotificationsRead,
   onNotificationArrived,
@@ -29,6 +42,26 @@ import {
 } from '../../shared/lib/notificationBus';
 
 type InboxTab = 'all' | 'important' | 'unread';
+type InboxCategory = 'all' | 'invoice' | 'ocr' | 'approval' | 'security';
+
+function matchesCategory(item: NotificationRecord, cat: InboxCategory): boolean {
+  if (cat === 'all') return true;
+  if (cat === 'invoice') {
+    return item.type === 'EXPENSE_ASSIGNED' || item.type === 'INVOICE_UPLOADED' || item.type === 'REUPLOAD_REQUESTED';
+  }
+  if (cat === 'ocr') {
+    return item.type === 'EXTRACTION_COMPLETED' || item.type === 'EXTRACTION_FAILED';
+  }
+  if (cat === 'approval') {
+    return (
+      item.type === 'EXPENSE_PROPOSED' ||
+      item.type === 'EXPENSE_DECIDED' ||
+      item.type === 'EXPENSE_REOPENED' ||
+      item.type === 'COMMENT_ADDED'
+    );
+  }
+  return item.type === 'PASSWORD_RESET_REQUESTED';
+}
 
 function isPriority(item: NotificationRecord): boolean {
   if (item.metadata?.priority === 'important' || item.metadata?.important === true) return true;
@@ -54,7 +87,8 @@ export function NotificationsInboxPage({
   onNavigate: (hash: string) => void;
   onNotice: (text: string) => void;
 }) {
-  const { bi } = useI18n();
+  const { locale, bi } = useI18n();
+  const initialQuery = useMemo(() => readHashQuery('notifications'), []);
   const cacheOwner = `${session.organizationId}:${session.subject}`;
   const cached = readViewCache<{ notifications: NotificationRecord[]; unreadCount: number }>(
     cacheOwner,
@@ -65,8 +99,22 @@ export function NotificationsInboxPage({
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<InboxTab>('all');
-  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<InboxTab>(() => {
+    const t = initialQuery.get('tab');
+    return t === 'important' || t === 'unread' ? t : 'all';
+  });
+  const [category, setCategory] = useState<InboxCategory>(() => {
+    const c = initialQuery.get('cat');
+    return c === 'invoice' || c === 'ocr' || c === 'approval' || c === 'security' ? c : 'all';
+  });
+  const [dateFrom, setDateFrom] = useState(() => initialQuery.get('from') ?? '');
+  const [dateTo, setDateTo] = useState(() => initialQuery.get('to') ?? '');
+  const [query, setQuery] = useState(() => initialQuery.get('q') ?? '');
+  const initialPage = useMemo(() => {
+    const p = Number.parseInt(initialQuery.get('page') ?? '1', 10);
+    return Number.isFinite(p) && p >= 1 ? p : 1;
+  }, [initialQuery]);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [readAllStatus, setReadAllStatus] = useState<ActionMorphStatus>('idle');
   const slow = useSlowLoading(loading, 4000);
   const timersRef = useRef<number[]>([]);
@@ -183,12 +231,76 @@ export function NotificationsInboxPage({
     return items.filter(item => {
       if (tab === 'important' && !isPriority(item)) return false;
       if (tab === 'unread' && item.readAt) return false;
+      if (!matchesCategory(item, category)) return false;
+      if (!matchesDateRange(item.createdAt, dateFrom, dateTo)) return false;
       if (q) {
         return item.title.toLowerCase().includes(q) || item.body.toLowerCase().includes(q);
       }
       return true;
     });
-  }, [items, query, tab]);
+  }, [items, query, tab, category, dateFrom, dateTo]);
+
+  const pagination = usePaginationState({
+    storageKey: 'notifications-inbox',
+    defaultPageSize: 10,
+    initialPage,
+    totalItems: visible.length,
+    resetKey: `${tab}|${category}|${dateFrom}|${dateTo}|${query}`,
+  });
+
+  const pagedVisible = useMemo(
+    () => visible.slice(pagination.startIndex, pagination.endIndex),
+    [visible, pagination.startIndex, pagination.endIndex],
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (tab !== 'all') params.set('tab', tab);
+    if (category !== 'all') params.set('cat', category);
+    if (dateFrom) params.set('from', dateFrom);
+    if (dateTo) params.set('to', dateTo);
+    if (query.trim()) params.set('q', query.trim());
+    if (pagination.page > 1) params.set('page', String(pagination.page));
+    writeHashQuery('notifications', params);
+  }, [tab, category, dateFrom, dateTo, query, pagination.page]);
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: 'all', label: bi('Tất cả sự kiện', 'All event types') },
+      { value: 'invoice', label: bi('Hóa đơn & Tải lên', 'Invoices & Uploads') },
+      { value: 'ocr', label: bi('OCR & Trích xuất', 'OCR & Extraction') },
+      { value: 'approval', label: bi('Đề xuất & Phê duyệt', 'Proposals & Approvals') },
+      { value: 'security', label: bi('Tài khoản & Bảo mật', 'Account & Security') },
+    ],
+    [bi],
+  );
+
+  const clearAllFilters = () => {
+    setTab('all');
+    setCategory('all');
+    setDateFrom('');
+    setDateTo('');
+    setQuery('');
+  };
+
+  const activeChips: ActiveFilterChip[] = [];
+  if (category !== 'all') {
+    activeChips.push({
+      key: 'category',
+      label: `${bi('Nhóm', 'Group')}: ${categoryOptions.find(o => o.value === category)?.label ?? category}`,
+      onRemove: () => setCategory('all'),
+    });
+  }
+  if (dateFrom || dateTo) {
+    activeChips.push({
+      key: 'date',
+      label: `${bi('Thời gian', 'Date')}: ${formatDateRangeLabel(dateFrom, dateTo, locale)}`,
+      onRemove: () => {
+        setDateFrom('');
+        setDateTo('');
+      },
+    });
+  }
 
   return (
     <section className="flex min-w-0 flex-1 flex-col">
@@ -229,6 +341,7 @@ export function NotificationsInboxPage({
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
+        <div ref={listTopRef}>
         <FolderTabsCard<InboxTab>
           ariaLabel={bi('Lọc thông báo', 'Filter notifications')}
           value={tab}
@@ -239,22 +352,55 @@ export function NotificationsInboxPage({
             { value: 'unread', label: bi('Chưa đọc', 'Unread'), count: unreadCount },
           ]}
           toolbar={
-            <>
-              <span className="text-[13px] text-muted-foreground">
-                {bi('Hiển thị', 'Showing')}{' '}
-                <strong className="font-semibold text-foreground tabular-nums">{visible.length}</strong>{' '}
-                {bi('thông báo', 'notifications')}
-              </span>
-              <div className="w-full sm:w-80">
-                <Input
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder={bi('Tìm nội dung thông báo…', 'Search notifications…')}
-                  startIcon={<Search className="size-4" aria-hidden="true" />}
-                  className="h-9 text-sm"
-                />
+            <div className="flex w-full flex-col gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Hiển thị', 'Showing')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">{visible.length}</strong>{' '}
+                    {bi('thông báo', 'notifications')}
+                  </span>
+                  <div className="w-48">
+                    <AppSelect
+                      value={category}
+                      onValueChange={val => setCategory(val as InboxCategory)}
+                      options={categoryOptions}
+                      ariaLabel={bi('Lọc nhóm sự kiện', 'Filter event category')}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-64">
+                    <Input
+                      value={query}
+                      onChange={e => setQuery(e.target.value)}
+                      placeholder={bi('Tìm nội dung thông báo…', 'Search notifications…')}
+                      startIcon={<Search className="size-4" aria-hidden="true" />}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <ListFilterPanel
+                    activeCount={dateFrom || dateTo ? 1 : 0}
+                    onResetAll={clearAllFilters}
+                    title={bi('Lọc thông báo theo thời gian', 'Filter Notifications by Date')}
+                  >
+                    <DateRangeFilter
+                      label={bi('Khoảng ngày nhận thông báo', 'Received Date Range')}
+                      fromValue={dateFrom}
+                      toValue={dateTo}
+                      onChange={(f, t) => {
+                        setDateFrom(f);
+                        setDateTo(t);
+                      }}
+                      presets
+                      idPrefix="notif-date"
+                    />
+                  </ListFilterPanel>
+                </div>
               </div>
-            </>
+              <ActiveFilterChips chips={activeChips} onClearAll={clearAllFilters} className="border-t-0 px-0 py-0 sm:px-0" />
+            </div>
           }
         >
           {loading ? (
@@ -264,15 +410,16 @@ export function NotificationsInboxPage({
               title="Hộp thư thông báo trống"
               description="Các thông báo đẩy Quan trọng khi nộp hóa đơn, hoàn tất OCR hoặc phê duyệt sẽ được lưu đầy đủ tại đây."
               action={
-                <Button variant="outline" size="sm" onClick={() => setTab('all')}>
+                <Button variant="outline" size="sm" onClick={clearAllFilters}>
                   <Bell className="size-3.5" aria-hidden="true" />
-                  <span>Xem tất cả thông báo</span>
+                  <span>{bi('Xem tất cả thông báo', 'View all notifications')}</span>
                 </Button>
               }
             />
           ) : (
+            <>
             <div className="divide-y divide-border">
-            {visible.map(item => {
+            {pagedVisible.map(item => {
               const priority = isPriority(item);
               const fraudCount =
                 typeof item.metadata?.fraudCount === 'number' ? item.metadata.fraudCount : 0;
@@ -323,8 +470,19 @@ export function NotificationsInboxPage({
               );
             })}
             </div>
+            <DataPagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={visible.length}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              itemLabel={bi('thông báo', 'notifications')}
+              scrollTargetRef={listTopRef}
+            />
+            </>
           )}
         </FolderTabsCard>
+        </div>
       </div>
     </section>
   );

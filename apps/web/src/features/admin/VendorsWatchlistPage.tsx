@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { VendorRecord, WatchlistEntry } from '@verune/contracts';
 import { Building2, KeyRound, Pencil, Plus, RefreshCw, Search, ShieldAlert, Trash2 } from 'lucide-react';
 import type { AuthSession } from '../../shared/auth/auth';
@@ -7,10 +7,13 @@ import { expensesApi } from '../../shared/api/expenses';
 import { isAbortError } from '../../shared/api/transport';
 import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
+  ActiveFilterChips,
   AppSelect,
   Badge,
   Button,
   CopyButton,
+  DataPagination,
+  DateRangeFilter,
   Dialog,
   EmptyState,
   ErrorMessage,
@@ -18,6 +21,7 @@ import {
   FolderTabsCard,
   Input,
   Label,
+  ListFilterPanel,
   SlowLoadingNotice,
   Table,
   TableBody,
@@ -26,14 +30,26 @@ import {
   TableHeader,
   TableRow,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
+  type ActiveFilterChip,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { useI18n } from '../../shared/i18n';
 import { cn } from '../../shared/lib/cn';
 import { formatDateVi } from '../../shared/lib/format';
+import {
+  formatDateRangeLabel,
+  matchesDateRange,
+  readHashQuery,
+  writeHashQuery,
+} from '../../shared/lib/listFilters';
 
 const MST_REGEX = /^\d{10}(?:-\d{3})?$/;
+type VendorSortKey = 'name_asc' | 'code_asc' | 'newest';
+type WatchRiskFilter = 'all' | 'critical' | 'high' | 'medium';
+type WatchSortKey = 'newest' | 'risk' | 'taxCode';
+const RISK_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2 };
 
 export function VendorsWatchlistPage({
   session,
@@ -53,8 +69,36 @@ export function VendorsWatchlistPage({
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(cached?.watchlist ?? []);
   const [loading, setLoading] = useState(!cached);
   const [refreshing, setRefreshing] = useState(false);
+  const routeKey = tab === 'watchlist' ? 'vendors/watchlist' : 'vendors';
+  const initialQuery = useMemo(
+    () => readHashQuery(initialTab === 'watchlist' ? 'vendors/watchlist' : 'vendors'),
+    [initialTab],
+  );
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => initialQuery.get('q') ?? '');
+  const [vendorStatusFilter, setVendorStatusFilter] = useState<'all' | 'active' | 'inactive'>(() => {
+    const s = initialQuery.get('status');
+    return s === 'active' || s === 'inactive' ? s : 'all';
+  });
+  const [vendorSort, setVendorSort] = useState<VendorSortKey>(() => {
+    const s = initialQuery.get('vSort');
+    return s === 'code_asc' || s === 'newest' ? s : 'name_asc';
+  });
+  const [watchRiskFilter, setWatchRiskFilter] = useState<WatchRiskFilter>(() => {
+    const r = initialQuery.get('risk');
+    return r === 'critical' || r === 'high' || r === 'medium' ? r : 'all';
+  });
+  const [watchSort, setWatchSort] = useState<WatchSortKey>(() => {
+    const s = initialQuery.get('wSort');
+    return s === 'risk' || s === 'taxCode' ? s : 'newest';
+  });
+  const [dateFrom, setDateFrom] = useState(() => initialQuery.get('from') ?? '');
+  const [dateTo, setDateTo] = useState(() => initialQuery.get('to') ?? '');
+  const initialPage = useMemo(() => {
+    const p = Number.parseInt(initialQuery.get('page') ?? '1', 10);
+    return Number.isFinite(p) && p >= 1 ? p : 1;
+  }, [initialQuery]);
+  const tableTopRef = useRef<HTMLDivElement | null>(null);
   const slow = useSlowLoading(loading, 4000);
 
   // Vendor dialog
@@ -124,26 +168,157 @@ export function VendorsWatchlistPage({
 
   const filteredVendors = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return vendors;
-    return vendors.filter(
-      v =>
+    const list = vendors.filter(v => {
+      if (vendorStatusFilter !== 'all' && v.status !== vendorStatusFilter) return false;
+      if (!matchesDateRange(v.createdAt, dateFrom, dateTo)) return false;
+      if (!q) return true;
+      return (
         v.code.toLowerCase().includes(q) ||
         v.name.toLowerCase().includes(q) ||
         v.taxCode.toLowerCase().includes(q) ||
-        v.email.toLowerCase().includes(q),
-    );
-  }, [vendors, search]);
+        v.email.toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) => {
+      if (vendorSort === 'code_asc') return a.code.localeCompare(b.code);
+      if (vendorSort === 'newest') return b.createdAt.localeCompare(a.createdAt);
+      return a.name.localeCompare(b.name, locale);
+    });
+  }, [vendors, search, vendorStatusFilter, dateFrom, dateTo, vendorSort, locale]);
 
   const filteredWatchlist = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return watchlist;
-    return watchlist.filter(
-      w =>
+    const list = watchlist.filter(w => {
+      if (watchRiskFilter !== 'all' && w.riskLevel !== watchRiskFilter) return false;
+      if (!matchesDateRange(w.createdAt, dateFrom, dateTo)) return false;
+      if (!q) return true;
+      return (
         w.taxCode.toLowerCase().includes(q) ||
         w.companyName.toLowerCase().includes(q) ||
-        w.reason.toLowerCase().includes(q),
-    );
-  }, [watchlist, search]);
+        w.reason.toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) => {
+      if (watchSort === 'taxCode') return a.taxCode.localeCompare(b.taxCode);
+      if (watchSort === 'risk') {
+        const diff = (RISK_RANK[a.riskLevel] ?? 9) - (RISK_RANK[b.riskLevel] ?? 9);
+        return diff !== 0 ? diff : b.createdAt.localeCompare(a.createdAt);
+      }
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }, [watchlist, search, watchRiskFilter, dateFrom, dateTo, watchSort]);
+
+  const vendorsPagination = usePaginationState({
+    storageKey: 'vendors-list',
+    defaultPageSize: 10,
+    initialPage: initialTab === 'vendors' ? initialPage : 1,
+    totalItems: filteredVendors.length,
+    resetKey: `${vendorStatusFilter}|${dateFrom}|${dateTo}|${vendorSort}|${search}`,
+  });
+  const watchPagination = usePaginationState({
+    storageKey: 'watchlist-admin',
+    defaultPageSize: 10,
+    initialPage: initialTab === 'watchlist' ? initialPage : 1,
+    totalItems: filteredWatchlist.length,
+    resetKey: `${watchRiskFilter}|${dateFrom}|${dateTo}|${watchSort}|${search}`,
+  });
+
+  const pagedVendors = useMemo(
+    () => filteredVendors.slice(vendorsPagination.startIndex, vendorsPagination.endIndex),
+    [filteredVendors, vendorsPagination.startIndex, vendorsPagination.endIndex],
+  );
+  const pagedWatchlist = useMemo(
+    () => filteredWatchlist.slice(watchPagination.startIndex, watchPagination.endIndex),
+    [filteredWatchlist, watchPagination.startIndex, watchPagination.endIndex],
+  );
+
+  const activePage = tab === 'vendors' ? vendorsPagination.page : watchPagination.page;
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('q', search.trim());
+    if (vendorStatusFilter !== 'all') params.set('status', vendorStatusFilter);
+    if (vendorSort !== 'name_asc') params.set('vSort', vendorSort);
+    if (watchRiskFilter !== 'all') params.set('risk', watchRiskFilter);
+    if (watchSort !== 'newest') params.set('wSort', watchSort);
+    if (dateFrom) params.set('from', dateFrom);
+    if (dateTo) params.set('to', dateTo);
+    if (activePage > 1) params.set('page', String(activePage));
+    writeHashQuery(routeKey, params);
+  }, [routeKey, search, vendorStatusFilter, vendorSort, watchRiskFilter, watchSort, dateFrom, dateTo, activePage]);
+
+  const clearAllFilters = () => {
+    setSearch('');
+    setVendorStatusFilter('all');
+    setVendorSort('name_asc');
+    setWatchRiskFilter('all');
+    setWatchSort('newest');
+    setDateFrom('');
+    setDateTo('');
+  };
+
+  const advancedCount =
+    (dateFrom || dateTo ? 1 : 0) +
+    (tab === 'vendors' ? (vendorSort !== 'name_asc' ? 1 : 0) : watchSort !== 'newest' ? 1 : 0);
+
+  const activeChips: ActiveFilterChip[] = [];
+  if (tab === 'vendors') {
+    if (vendorStatusFilter !== 'all') {
+      activeChips.push({
+        key: 'status',
+        label: `${bi('Trạng thái', 'Status')}: ${vendorStatusFilter === 'active' ? bi('Hoạt động', 'Active') : bi('Tạm ngưng', 'Inactive')}`,
+        onRemove: () => setVendorStatusFilter('all'),
+      });
+    }
+    if (dateFrom || dateTo) {
+      activeChips.push({
+        key: 'date',
+        label: `${bi('Ngày tạo', 'Created')}: ${formatDateRangeLabel(dateFrom, dateTo, locale)}`,
+        onRemove: () => {
+          setDateFrom('');
+          setDateTo('');
+        },
+      });
+    }
+    if (vendorSort !== 'name_asc') {
+      activeChips.push({
+        key: 'vSort',
+        label: `${bi('Sắp xếp', 'Sort')}: ${vendorSort === 'code_asc' ? bi('Mã NCC', 'Code') : bi('Mới nhất', 'Newest')}`,
+        onRemove: () => setVendorSort('name_asc'),
+      });
+    }
+  } else {
+    if (watchRiskFilter !== 'all') {
+      const rLabel =
+        watchRiskFilter === 'critical'
+          ? bi('Nghiêm trọng', 'Critical')
+          : watchRiskFilter === 'high'
+            ? bi('Rủi ro cao', 'High')
+            : bi('Trung bình', 'Medium');
+      activeChips.push({
+        key: 'risk',
+        label: `${bi('Rủi ro', 'Risk')}: ${rLabel}`,
+        onRemove: () => setWatchRiskFilter('all'),
+      });
+    }
+    if (dateFrom || dateTo) {
+      activeChips.push({
+        key: 'date',
+        label: `${bi('Ngày thêm', 'Added')}: ${formatDateRangeLabel(dateFrom, dateTo, locale)}`,
+        onRemove: () => {
+          setDateFrom('');
+          setDateTo('');
+        },
+      });
+    }
+    if (watchSort !== 'newest') {
+      activeChips.push({
+        key: 'wSort',
+        label: `${bi('Sắp xếp', 'Sort')}: ${watchSort === 'risk' ? bi('Mức rủi ro', 'Risk') : 'MST'}`,
+        onRemove: () => setWatchSort('newest'),
+      });
+    }
+  }
 
   const openCreateVendor = () => {
     setEditingVendor(null);
@@ -315,6 +490,7 @@ export function VendorsWatchlistPage({
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
+        <div ref={tableTopRef}>
         <FolderTabsCard<'vendors' | 'watchlist'>
           ariaLabel={bi('Danh mục quản lý đối tác', 'Partner management tabs')}
           value={tab}
@@ -334,28 +510,114 @@ export function VendorsWatchlistPage({
             },
           ]}
           toolbar={
-            <>
-              <span className="text-[13px] text-muted-foreground">
-                {bi('Hiển thị', 'Showing')}{' '}
-                <strong className="font-semibold text-foreground tabular-nums">
-                  {loading ? '…' : tab === 'vendors' ? filteredVendors.length : filteredWatchlist.length}
-                </strong>{' '}
-                {tab === 'vendors' ? bi('nhà cung cấp', 'vendors') : bi('mã số thuế cảnh báo', 'watchlist entries')}
-              </span>
-              <div className="w-full sm:w-80">
-                <Input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={
-                    tab === 'vendors'
-                      ? bi('Tìm mã, tên NCC, MST, email…', 'Search code, vendor, tax ID, email…')
-                      : bi('Tìm MST, đơn vị hoặc lý do…', 'Search tax ID, entity or reason…')
-                  }
-                  startIcon={<Search className="size-4" aria-hidden="true" />}
-                  className="h-9 text-sm"
-                />
+            <div className="flex w-full flex-col gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Hiển thị', 'Showing')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">
+                      {loading ? '…' : tab === 'vendors' ? filteredVendors.length : filteredWatchlist.length}
+                    </strong>{' '}
+                    {tab === 'vendors' ? bi('nhà cung cấp', 'vendors') : bi('mã số thuế cảnh báo', 'watchlist entries')}
+                  </span>
+                  {tab === 'vendors' ? (
+                    <div className="w-40">
+                      <AppSelect
+                        value={vendorStatusFilter}
+                        onValueChange={val => setVendorStatusFilter(val as 'all' | 'active' | 'inactive')}
+                        options={[
+                          { value: 'all', label: bi('Tất cả trạng thái', 'All statuses') },
+                          { value: 'active', label: bi('Hoạt động', 'Active') },
+                          { value: 'inactive', label: bi('Tạm ngưng', 'Inactive') },
+                        ]}
+                        ariaLabel={bi('Lọc trạng thái NCC', 'Filter vendor status')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-40">
+                      <AppSelect
+                        value={watchRiskFilter}
+                        onValueChange={val => setWatchRiskFilter(val as WatchRiskFilter)}
+                        options={[
+                          { value: 'all', label: bi('Mọi mức rủi ro', 'All risk levels') },
+                          { value: 'critical', label: bi('Nghiêm trọng', 'Critical') },
+                          { value: 'high', label: bi('Rủi ro cao', 'High') },
+                          { value: 'medium', label: bi('Trung bình', 'Medium') },
+                        ]}
+                        ariaLabel={bi('Lọc mức rủi ro', 'Filter risk level')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-64">
+                    <Input
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      placeholder={
+                        tab === 'vendors'
+                          ? bi('Tìm mã, tên NCC, MST, email…', 'Search code, vendor, tax ID, email…')
+                          : bi('Tìm MST, đơn vị hoặc lý do…', 'Search tax ID, entity or reason…')
+                      }
+                      startIcon={<Search className="size-4" aria-hidden="true" />}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <ListFilterPanel
+                    activeCount={advancedCount}
+                    onResetAll={clearAllFilters}
+                    title={
+                      tab === 'vendors'
+                        ? bi('Lọc nhà cung cấp nâng cao', 'Advanced Vendor Filters')
+                        : bi('Lọc Watchlist nâng cao', 'Advanced Watchlist Filters')
+                    }
+                  >
+                    <DateRangeFilter
+                      label={tab === 'vendors' ? bi('Ngày tạo NCC', 'Created Date') : bi('Ngày thêm vào Watchlist', 'Added Date')}
+                      fromValue={dateFrom}
+                      toValue={dateTo}
+                      onChange={(f, t) => {
+                        setDateFrom(f);
+                        setDateTo(t);
+                      }}
+                      presets
+                      idPrefix={tab === 'vendors' ? 'vendor-date' : 'watch-date'}
+                    />
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-foreground">{bi('Sắp xếp', 'Sort by')}</Label>
+                      {tab === 'vendors' ? (
+                        <AppSelect
+                          value={vendorSort}
+                          onValueChange={val => setVendorSort(val as VendorSortKey)}
+                          options={[
+                            { value: 'name_asc', label: bi('Tên NCC A → Z', 'Name A → Z') },
+                            { value: 'code_asc', label: bi('Mã NCC A → Z', 'Code A → Z') },
+                            { value: 'newest', label: bi('Mới tạo nhất', 'Newest first') },
+                          ]}
+                          ariaLabel={bi('Sắp xếp nhà cung cấp', 'Sort vendors')}
+                          className="h-9 text-xs"
+                        />
+                      ) : (
+                        <AppSelect
+                          value={watchSort}
+                          onValueChange={val => setWatchSort(val as WatchSortKey)}
+                          options={[
+                            { value: 'newest', label: bi('Mới thêm nhất', 'Newest first') },
+                            { value: 'risk', label: bi('Mức rủi ro cao → thấp', 'Risk high → low') },
+                            { value: 'taxCode', label: bi('Mã số thuế A → Z', 'Tax ID A → Z') },
+                          ]}
+                          ariaLabel={bi('Sắp xếp Watchlist', 'Sort watchlist')}
+                          className="h-9 text-xs"
+                        />
+                      )}
+                    </div>
+                  </ListFilterPanel>
+                </div>
               </div>
-            </>
+              <ActiveFilterChips chips={activeChips} onClearAll={clearAllFilters} className="border-t-0 px-0 py-0 sm:px-0" />
+            </div>
           }
         >
           {tab === 'vendors' ? (
@@ -386,7 +648,7 @@ export function VendorsWatchlistPage({
             ) : (
               <>
                 <div className="divide-y divide-border md:hidden">
-                  {filteredVendors.map(v => (
+                  {pagedVendors.map(v => (
                     <div key={v.id} className="space-y-2 px-3.5 py-3.5 text-[13px]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-[12px] text-muted-foreground">{v.code}</span>
@@ -426,7 +688,7 @@ export function VendorsWatchlistPage({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredVendors.map(v => (
+                  {pagedVendors.map(v => (
                     <TableRow key={v.id}>
                       <TableCell className="whitespace-nowrap font-mono text-muted-foreground">{v.code}</TableCell>
                       <TableCell className="font-medium text-foreground">
@@ -459,6 +721,15 @@ export function VendorsWatchlistPage({
                 </TableBody>
               </Table>
                 </div>
+                <DataPagination
+                  page={vendorsPagination.page}
+                  pageSize={vendorsPagination.pageSize}
+                  totalItems={filteredVendors.length}
+                  onPageChange={vendorsPagination.setPage}
+                  onPageSizeChange={vendorsPagination.setPageSize}
+                  itemLabel={bi('nhà cung cấp', 'vendors')}
+                  scrollTargetRef={tableTopRef}
+                />
               </>
             )}
           </div>
@@ -490,7 +761,7 @@ export function VendorsWatchlistPage({
             ) : (
               <>
                 <div className="divide-y divide-border md:hidden">
-                  {filteredWatchlist.map(w => (
+                  {pagedWatchlist.map(w => (
                     <div key={w.id} className="space-y-1.5 px-3.5 py-3.5 text-[13px]">
                       <div className="flex items-center justify-between gap-2">
                         <div className="inline-flex items-center gap-1.5">
@@ -541,7 +812,7 @@ export function VendorsWatchlistPage({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredWatchlist.map(w => (
+                  {pagedWatchlist.map(w => (
                     <TableRow key={w.id}>
                       <TableCell className="whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -589,11 +860,21 @@ export function VendorsWatchlistPage({
                 </TableBody>
               </Table>
                 </div>
+                <DataPagination
+                  page={watchPagination.page}
+                  pageSize={watchPagination.pageSize}
+                  totalItems={filteredWatchlist.length}
+                  onPageChange={watchPagination.setPage}
+                  onPageSizeChange={watchPagination.setPageSize}
+                  itemLabel={bi('MST cảnh báo', 'watchlist entries')}
+                  scrollTargetRef={tableTopRef}
+                />
               </>
             )}
           </div>
         )}
         </FolderTabsCard>
+        </div>
       </div>
 
       {vendorModalOpen && (

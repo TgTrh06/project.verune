@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import type {
   AgentDbExtractionStats,
   ApprovalPolicy,
@@ -19,6 +19,7 @@ import type {
 import { PostgresUnitOfWork } from '../../../platform/database/postgres-unit-of-work';
 import { organizations, users } from '../../identity/infrastructure/identity.schema';
 import type {
+  AuditEventsFilter,
   ExistingHashesExclude,
   ExpensesRepository,
   RecipientInfo,
@@ -426,7 +427,55 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
     });
   }
 
-  async listAuditEvents(organizationId: string, limit = 100, offset = 0): Promise<AuditEventEntity[]> {
+  private buildAuditWhere(organizationId: string, filter?: AuditEventsFilter): SQL | undefined {
+    const conditions: SQL[] = [eq(auditEvents.organizationId, organizationId)];
+    if (!filter) return and(...conditions);
+
+    const escapeLike = (raw: string) => raw.replace(/[\\%_]/g, ch => `\\${ch}`);
+
+    if (filter.targetType) {
+      conditions.push(eq(auditEvents.targetType, filter.targetType));
+    }
+    if (filter.actorRole) {
+      conditions.push(eq(auditEvents.actorRole, filter.actorRole));
+    }
+    if (filter.action) {
+      conditions.push(ilike(auditEvents.action, `%${escapeLike(filter.action)}%`));
+    }
+    if (filter.from && /^\d{4}-\d{2}-\d{2}$/.test(filter.from)) {
+      const start = new Date(`${filter.from}T00:00:00.000+07:00`);
+      if (!Number.isNaN(start.getTime())) {
+        conditions.push(gte(auditEvents.createdAt, start));
+      }
+    }
+    if (filter.to && /^\d{4}-\d{2}-\d{2}$/.test(filter.to)) {
+      const end = new Date(`${filter.to}T23:59:59.999+07:00`);
+      if (!Number.isNaN(end.getTime())) {
+        conditions.push(lte(auditEvents.createdAt, end));
+      }
+    }
+    if (filter.q) {
+      const pattern = `%${escapeLike(filter.q)}%`;
+      const qCond = or(
+        ilike(auditEvents.action, pattern),
+        ilike(auditEvents.targetType, pattern),
+        ilike(auditEvents.targetId, pattern),
+        ilike(auditEvents.actorRole, pattern),
+        ilike(auditEvents.eventHash, pattern),
+        ilike(users.fullName, pattern),
+        ilike(users.email, pattern),
+      );
+      if (qCond) conditions.push(qCond);
+    }
+    return and(...conditions);
+  }
+
+  async listAuditEvents(
+    organizationId: string,
+    limit = 100,
+    offset = 0,
+    filter?: AuditEventsFilter,
+  ): Promise<AuditEventEntity[]> {
     const safeLimit = Math.max(1, Math.min(500, limit));
     const safeOffset = Math.max(0, offset);
     const rows = await this.uow
@@ -438,19 +487,22 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
       })
       .from(auditEvents)
       .leftJoin(users, eq(auditEvents.actorId, users.id))
-      .where(eq(auditEvents.organizationId, organizationId))
+      .where(this.buildAuditWhere(organizationId, filter))
       .orderBy(desc(auditEvents.seq))
       .limit(safeLimit)
       .offset(safeOffset);
     return rows.map(r => mapAudit(r.event, { fullName: r.actorName, email: r.actorEmail }));
   }
 
-  async countAuditEvents(organizationId: string): Promise<number> {
-    const [row] = await this.uow
+  async countAuditEvents(organizationId: string, filter?: AuditEventsFilter): Promise<number> {
+    const baseQuery = this.uow
       .reader()
       .select({ count: sql<number>`count(*)::int` })
-      .from(auditEvents)
-      .where(eq(auditEvents.organizationId, organizationId));
+      .from(auditEvents);
+    const query = filter?.q
+      ? baseQuery.leftJoin(users, eq(auditEvents.actorId, users.id))
+      : baseQuery;
+    const [row] = await query.where(this.buildAuditWhere(organizationId, filter));
     return Number(row?.count ?? 0);
   }
 

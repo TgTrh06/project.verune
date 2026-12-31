@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { ExpenseRecord, ExpenseStatus, VendorRecord } from '@verune/contracts';
 import {
-  AlertCircle,
   ArrowRight,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   RefreshCw,
   Search,
@@ -18,12 +15,16 @@ import { expensesApi, uploadExpenseInvoiceSmart } from '../../shared/api/expense
 import { isAbortError } from '../../shared/api/transport';
 import { invalidateViewCache, isViewCacheFresh, readViewCache, writeViewCache } from '../../shared/api/viewCache';
 import {
+  ActiveFilterChips,
+  AmountRangeFilter,
   AppSelect,
   Badge,
   Button,
   Checkbox,
   CopyButton,
+  DataPagination,
   DateInput,
+  DateRangeFilter,
   Dialog,
   DueDateIndicator,
   EmptyState,
@@ -33,6 +34,7 @@ import {
   FolderTabsCard,
   Input,
   Label,
+  ListFilterPanel,
   SlowLoadingNotice,
   SortableTableHead,
   Table,
@@ -42,12 +44,24 @@ import {
   TableHeader,
   TableRow,
   TableRowsSkeleton,
+  usePaginationState,
   useSlowLoading,
+  type ActiveFilterChip,
   type SortDirection,
 } from '../../shared/components/ui';
 import { WorkspaceHeader } from '../../shared/components/WorkspaceHeader';
 import { biText, getLocale, useI18n } from '../../shared/i18n';
 import { formatDateVi, formatVnd } from '../../shared/lib/format';
+import {
+  classifyDueState,
+  formatAmountRangeLabel,
+  formatDateRangeLabel,
+  matchesAmountRange,
+  matchesDateRange,
+  readHashQuery,
+  writeHashQuery,
+  type DueStateFilter,
+} from '../../shared/lib/listFilters';
 import { getExpenseStatusMeta } from './expenseStatus';
 
 const STATUS_FILTER_DEFS: Array<{ value: ExpenseStatus | 'all'; labelVi: string; labelEn: string }> = [
@@ -63,36 +77,65 @@ const STATUS_FILTER_DEFS: Array<{ value: ExpenseStatus | 'all'; labelVi: string;
 ];
 
 type ExpenseSortKey = 'code' | 'dueDate' | 'amount' | 'updatedAt';
-const PAGE_SIZE = 20;
+type ExpenseVatFilter = 'all' | '0' | '5' | '8' | '10' | 'kct';
 
-function readHashFilterParams(): {
-  status: ExpenseStatus | 'all';
-  vendor: string;
-  overdue: boolean;
-  q: string;
-} {
-  if (typeof window === 'undefined') {
-    return { status: 'all', vendor: '', overdue: false, q: '' };
-  }
-  const hash = window.location.hash;
-  const qIdx = hash.indexOf('?');
-  if (qIdx < 0) return { status: 'all', vendor: '', overdue: false, q: '' };
-  const params = new URLSearchParams(hash.slice(qIdx + 1));
+function readInitialExpenseParams() {
+  const params = readHashQuery('expenses');
   const rawStatus = params.get('status') as ExpenseStatus | null;
-  const status =
+  const status: ExpenseStatus | 'all' =
     rawStatus && STATUS_FILTER_DEFS.some(item => item.value === rawStatus) ? rawStatus : 'all';
+  const rawDue = params.get('due');
+  const dueState: DueStateFilter =
+    rawDue === 'overdue' || rawDue === 'due_soon' || rawDue === 'upcoming' || rawDue === 'none'
+      ? rawDue
+      : params.get('overdue') === '1'
+        ? 'overdue'
+        : 'all';
+  const rawVat = params.get('vat');
+  const vatFilter: ExpenseVatFilter =
+    rawVat === '0' || rawVat === '5' || rawVat === '8' || rawVat === '10' || rawVat === 'kct'
+      ? rawVat
+      : 'all';
+  const rawSort = params.get('sort');
+  const sortKey: ExpenseSortKey =
+    rawSort === 'code' || rawSort === 'dueDate' || rawSort === 'amount' || rawSort === 'updatedAt'
+      ? rawSort
+      : 'updatedAt';
+  const rawDir = params.get('dir');
+  const sortDir: SortDirection = rawDir === 'asc' || rawDir === 'desc' ? rawDir : 'desc';
+  const rawPage = Number.parseInt(params.get('page') ?? '1', 10);
   return {
     status,
     vendor: params.get('vendor') ?? '',
-    overdue: params.get('overdue') === '1',
+    dueState,
+    dueFrom: params.get('dueFrom') ?? '',
+    dueTo: params.get('dueTo') ?? '',
+    updatedFrom: params.get('updFrom') ?? '',
+    updatedTo: params.get('updTo') ?? '',
+    minAmount: params.get('minAmt') ?? '',
+    maxAmount: params.get('maxAmt') ?? '',
+    vatFilter,
+    sortKey,
+    sortDir,
     q: params.get('q') ?? '',
+    page: Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1,
   };
 }
 
-function isExpenseOverdue(exp: ExpenseRecord): boolean {
-  if (!exp.dueDate || exp.status === 'approved' || exp.status === 'cancelled') return false;
-  const todayIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  return exp.dueDate < todayIso;
+function matchesExpenseVat(exp: ExpenseRecord, vatFilter: ExpenseVatFilter): boolean {
+  if (vatFilter === 'all') return true;
+  if (vatFilter === 'kct') {
+    return (exp.vatRatePct === null || exp.vatRatePct === undefined) && exp.expectedVatVnd === 0;
+  }
+  const target = Number(vatFilter);
+  if (exp.vatRatePct !== null && exp.vatRatePct !== undefined) {
+    return Math.round(exp.vatRatePct) === target;
+  }
+  if (exp.expectedSubtotalVnd > 0) {
+    const inferred = Math.round((exp.expectedVatVnd / exp.expectedSubtotalVnd) * 100);
+    return inferred === target;
+  }
+  return target === 0 && exp.expectedVatVnd === 0;
 }
 
 export function ExpensesListPage({
@@ -127,7 +170,7 @@ export function ExpensesListPage({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  const initialQuery = useMemo(() => readHashFilterParams(), []);
+  const initialQuery = useMemo(() => readInitialExpenseParams(), []);
   const [statusFilter, setStatusFilter] = useState<ExpenseStatus | 'all'>(() => {
     if (initialSection?.startsWith('status:')) {
       const next = initialSection.slice('status:'.length) as ExpenseStatus;
@@ -136,11 +179,18 @@ export function ExpensesListPage({
     return initialQuery.status;
   });
   const [vendorFilter, setVendorFilter] = useState<string>(initialQuery.vendor);
-  const [overdueOnly, setOverdueOnly] = useState<boolean>(initialQuery.overdue);
+  const [dueStateFilter, setDueStateFilter] = useState<DueStateFilter>(initialQuery.dueState);
+  const [dueFrom, setDueFrom] = useState<string>(initialQuery.dueFrom);
+  const [dueTo, setDueTo] = useState<string>(initialQuery.dueTo);
+  const [updatedFrom, setUpdatedFrom] = useState<string>(initialQuery.updatedFrom);
+  const [updatedTo, setUpdatedTo] = useState<string>(initialQuery.updatedTo);
+  const [minAmount, setMinAmount] = useState<string>(initialQuery.minAmount);
+  const [maxAmount, setMaxAmount] = useState<string>(initialQuery.maxAmount);
+  const [vatFilter, setVatFilter] = useState<ExpenseVatFilter>(initialQuery.vatFilter);
   const [search, setSearch] = useState<string>(initialQuery.q);
-  const [sortKey, setSortKey] = useState<ExpenseSortKey>('updatedAt');
-  const [sortDir, setSortDir] = useState<SortDirection>('desc');
-  const [page, setPage] = useState(1);
+  const [sortKey, setSortKey] = useState<ExpenseSortKey>(initialQuery.sortKey);
+  const [sortDir, setSortDir] = useState<SortDirection>(initialQuery.sortDir);
+  const tableTopRef = useRef<HTMLDivElement | null>(null);
 
   // Batch selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -161,24 +211,6 @@ export function ExpensesListPage({
       }
     }
   }, [initialSection, isStaff]);
-
-  // Sync active filters cleanly to URL hash query without polluting browser history stack
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (!window.location.hash.startsWith('#expenses')) return;
-    const basePath = window.location.hash.split('?')[0];
-    if (basePath !== '#expenses') return;
-    const params = new URLSearchParams();
-    if (statusFilter !== 'all') params.set('status', statusFilter);
-    if (vendorFilter) params.set('vendor', vendorFilter);
-    if (overdueOnly) params.set('overdue', '1');
-    if (search.trim()) params.set('q', search.trim());
-    const qs = params.toString();
-    const nextHash = qs ? `#expenses?${qs}` : '#expenses';
-    if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash);
-    }
-  }, [overdueOnly, search, statusFilter, vendorFilter]);
 
   const [saving, setSaving] = useState(false);
   const [parsingDraft, setParsingDraft] = useState(false);
@@ -240,22 +272,22 @@ export function ExpensesListPage({
     return () => controller.abort();
   }, [cacheOwner, load]);
 
-  const toggleSort = (key: ExpenseSortKey) => {
-    if (sortKey === key) {
-      setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(key);
-      setSortDir(key === 'dueDate' || key === 'code' ? 'asc' : 'desc');
-    }
-    setPage(1);
-  };
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = expenses.filter(item => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (vendorFilter && item.vendorId !== vendorFilter) return false;
-      if (overdueOnly && !isExpenseOverdue(item)) return false;
+      if (dueStateFilter !== 'all') {
+        const state = classifyDueState(
+          item.dueDate,
+          item.status === 'approved' || item.status === 'cancelled',
+        );
+        if (state !== dueStateFilter) return false;
+      }
+      if (!matchesDateRange(item.dueDate, dueFrom, dueTo)) return false;
+      if (!matchesDateRange(item.updatedAt, updatedFrom, updatedTo)) return false;
+      if (!matchesAmountRange(item.expectedTotalVnd, minAmount, maxAmount)) return false;
+      if (!matchesExpenseVat(item, vatFilter)) return false;
       if (!q) return true;
       return (
         item.code.toLowerCase().includes(q) ||
@@ -276,18 +308,80 @@ export function ExpensesListPage({
       if (sortKey === 'amount') return (a.expectedTotalVnd - b.expectedTotalVnd) * dir;
       return a.updatedAt.localeCompare(b.updatedAt) * dir;
     });
-  }, [expenses, overdueOnly, search, sortDir, sortKey, statusFilter, vendorFilter]);
+  }, [
+    expenses,
+    statusFilter,
+    vendorFilter,
+    dueStateFilter,
+    dueFrom,
+    dueTo,
+    updatedFrom,
+    updatedTo,
+    minAmount,
+    maxAmount,
+    vatFilter,
+    search,
+    sortDir,
+    sortKey,
+  ]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
+  const filterResetKey = `${statusFilter}|${vendorFilter}|${dueStateFilter}|${dueFrom}|${dueTo}|${updatedFrom}|${updatedTo}|${minAmount}|${maxAmount}|${vatFilter}|${search}|${sortKey}|${sortDir}`;
+  const pagination = usePaginationState({
+    storageKey: 'expenses-list',
+    defaultPageSize: 10,
+    initialPage: initialQuery.page,
+    totalItems: filtered.length,
+    resetKey: filterResetKey,
+  });
+
   const pagedRows = useMemo(
-    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [filtered, safePage],
+    () => filtered.slice(pagination.startIndex, pagination.endIndex),
+    [filtered, pagination.startIndex, pagination.endIndex],
   );
 
+  // Sync active filters + page cleanly to URL hash query without polluting browser history stack
   useEffect(() => {
-    setPage(1);
-  }, [statusFilter, vendorFilter, overdueOnly, search]);
+    const params = new URLSearchParams();
+    if (statusFilter !== 'all') params.set('status', statusFilter);
+    if (vendorFilter) params.set('vendor', vendorFilter);
+    if (dueStateFilter !== 'all') params.set('due', dueStateFilter);
+    if (dueFrom) params.set('dueFrom', dueFrom);
+    if (dueTo) params.set('dueTo', dueTo);
+    if (updatedFrom) params.set('updFrom', updatedFrom);
+    if (updatedTo) params.set('updTo', updatedTo);
+    if (minAmount) params.set('minAmt', minAmount);
+    if (maxAmount) params.set('maxAmt', maxAmount);
+    if (vatFilter !== 'all') params.set('vat', vatFilter);
+    if (sortKey !== 'updatedAt') params.set('sort', sortKey);
+    if (sortDir !== 'desc') params.set('dir', sortDir);
+    if (search.trim()) params.set('q', search.trim());
+    if (pagination.page > 1) params.set('page', String(pagination.page));
+    writeHashQuery('expenses', params);
+  }, [
+    statusFilter,
+    vendorFilter,
+    dueStateFilter,
+    dueFrom,
+    dueTo,
+    updatedFrom,
+    updatedTo,
+    minAmount,
+    maxAmount,
+    vatFilter,
+    sortKey,
+    sortDir,
+    search,
+    pagination.page,
+  ]);
+
+  const toggleSort = (key: ExpenseSortKey) => {
+    if (sortKey === key) {
+      setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir(key === 'dueDate' || key === 'code' ? 'asc' : 'desc');
+    }
+  };
 
   const toggleSelectRow = (id: string) => {
     setSelectedIds(prev => {
@@ -478,8 +572,135 @@ export function ExpensesListPage({
     }
   };
 
+  const clearAllFilters = () => {
+    setStatusFilter('all');
+    setVendorFilter('');
+    setDueStateFilter('all');
+    setDueFrom('');
+    setDueTo('');
+    setUpdatedFrom('');
+    setUpdatedTo('');
+    setMinAmount('');
+    setMaxAmount('');
+    setVatFilter('all');
+    setSortKey('updatedAt');
+    setSortDir('desc');
+    setSearch('');
+  };
+
+  const dueStateOptions = useMemo(
+    () => [
+      { value: 'all', label: bi('Mọi tình trạng hạn', 'Any due status') },
+      { value: 'overdue', label: bi('Quá hạn', 'Overdue') },
+      { value: 'due_soon', label: bi('Sắp đến hạn (≤ 7 ngày)', 'Due soon (≤ 7d)') },
+      { value: 'upcoming', label: bi('Còn hạn (> 7 ngày)', 'Upcoming (> 7d)') },
+      { value: 'none', label: bi('Chưa đặt hạn', 'No due date') },
+    ],
+    [bi],
+  );
+
+  const vatFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: bi('Tất cả thuế suất VAT', 'All VAT rates') },
+      { value: '10', label: 'VAT 10%' },
+      { value: '8', label: 'VAT 8%' },
+      { value: '5', label: 'VAT 5%' },
+      { value: '0', label: 'VAT 0%' },
+      { value: 'kct', label: bi('Không chịu thuế (KCT)', 'Exempt (KCT)') },
+    ],
+    [bi],
+  );
+
+  const sortSelectValue = `${sortKey}:${sortDir}`;
+  const sortSelectOptions = useMemo(
+    () => [
+      { value: 'updatedAt:desc', label: bi('Cập nhật mới nhất', 'Recently updated') },
+      { value: 'updatedAt:asc', label: bi('Cập nhật cũ nhất', 'Oldest updated') },
+      { value: 'dueDate:asc', label: bi('Hạn thanh toán gần nhất', 'Due date soonest') },
+      { value: 'dueDate:desc', label: bi('Hạn thanh toán xa nhất', 'Due date latest') },
+      { value: 'amount:desc', label: bi('Số tiền cao → thấp', 'Amount high → low') },
+      { value: 'amount:asc', label: bi('Số tiền thấp → cao', 'Amount low → high') },
+      { value: 'code:asc', label: bi('Mã hồ sơ A → Z', 'Code A → Z') },
+    ],
+    [bi],
+  );
+
+  const advancedFilterCount =
+    (dueFrom || dueTo ? 1 : 0) +
+    (updatedFrom || updatedTo ? 1 : 0) +
+    (minAmount || maxAmount ? 1 : 0) +
+    (vatFilter !== 'all' ? 1 : 0) +
+    (sortKey !== 'updatedAt' || sortDir !== 'desc' ? 1 : 0);
+
+  const activeChips: ActiveFilterChip[] = [];
+  if (vendorFilter) {
+    const vName = vendors.find(v => v.id === vendorFilter)?.name ?? vendorFilter;
+    activeChips.push({
+      key: 'vendor',
+      label: `${bi('NCC', 'Vendor')}: ${vName}`,
+      onRemove: () => setVendorFilter(''),
+    });
+  }
+  if (dueStateFilter !== 'all') {
+    const dLabel = dueStateOptions.find(o => o.value === dueStateFilter)?.label ?? dueStateFilter;
+    activeChips.push({
+      key: 'due-state',
+      label: `${bi('Hạn TT', 'Due')}: ${dLabel}`,
+      onRemove: () => setDueStateFilter('all'),
+    });
+  }
+  if (dueFrom || dueTo) {
+    activeChips.push({
+      key: 'due-range',
+      label: `${bi('Hạn thanh toán', 'Due date')}: ${formatDateRangeLabel(dueFrom, dueTo, locale)}`,
+      onRemove: () => {
+        setDueFrom('');
+        setDueTo('');
+      },
+    });
+  }
+  if (updatedFrom || updatedTo) {
+    activeChips.push({
+      key: 'updated-range',
+      label: `${bi('Ngày cập nhật', 'Updated')}: ${formatDateRangeLabel(updatedFrom, updatedTo, locale)}`,
+      onRemove: () => {
+        setUpdatedFrom('');
+        setUpdatedTo('');
+      },
+    });
+  }
+  if (minAmount || maxAmount) {
+    activeChips.push({
+      key: 'amount',
+      label: `${bi('Số tiền', 'Amount')}: ${formatAmountRangeLabel(minAmount, maxAmount, locale)}`,
+      onRemove: () => {
+        setMinAmount('');
+        setMaxAmount('');
+      },
+    });
+  }
+  if (vatFilter !== 'all') {
+    const vatLabel = vatFilterOptions.find(o => o.value === vatFilter)?.label ?? vatFilter;
+    activeChips.push({
+      key: 'vat',
+      label: vatLabel,
+      onRemove: () => setVatFilter('all'),
+    });
+  }
+  if (sortKey !== 'updatedAt' || sortDir !== 'desc') {
+    const sLabel = sortSelectOptions.find(o => o.value === sortSelectValue)?.label ?? sortSelectValue;
+    activeChips.push({
+      key: 'sort',
+      label: `${bi('Sắp xếp', 'Sort')}: ${sLabel}`,
+      onRemove: () => {
+        setSortKey('updatedAt');
+        setSortDir('desc');
+      },
+    });
+  }
+
   const hasFilters =
-    statusFilter !== 'all' || vendorFilter !== '' || overdueOnly || search.trim().length > 0;
+    statusFilter !== 'all' || search.trim().length > 0 || activeChips.length > 0;
 
   const activeVendors = useMemo(
     () => vendors.filter(v => v.status === 'active'),
@@ -559,52 +780,123 @@ export function ExpensesListPage({
         <SlowLoadingNotice visible={slow} onRetry={() => void load()} />
         {error && <ErrorMessage message={error} retry={() => void load()} />}
 
+        <div ref={tableTopRef}>
         <FolderTabsCard<ExpenseStatus | 'all'>
           ariaLabel={bi('Lọc trạng thái chi phí', 'Filter expense status')}
           value={statusFilter}
           onChange={setStatusFilter}
           items={statusFilters}
           toolbar={
-            <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                <span className="text-[13px] text-muted-foreground">
-                  {bi('Hiển thị', 'Showing')}{' '}
-                  <strong className="font-semibold text-foreground tabular-nums">
-                    {loading ? '…' : filtered.length}
-                  </strong>{' '}
-                  {bi('khoản chi phí', 'expenses')}
-                </span>
-                {isStaff && vendors.length > 0 && (
-                  <div className="w-full sm:w-56">
+            <div className="flex w-full flex-col gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <span className="text-[13px] text-muted-foreground">
+                    {bi('Hiển thị', 'Showing')}{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">
+                      {loading ? '…' : filtered.length}
+                    </strong>{' '}
+                    {bi('khoản chi phí', 'expenses')}
+                  </span>
+                  {isStaff && vendors.length > 0 && (
+                    <div className="w-full sm:w-52">
+                      <AppSelect
+                        value={vendorFilter}
+                        onValueChange={setVendorFilter}
+                        options={vendorFilterOptions}
+                        ariaLabel={bi('Lọc theo nhà cung cấp', 'Filter by vendor')}
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  )}
+                  <div className="w-full sm:w-44">
                     <AppSelect
-                      value={vendorFilter}
-                      onValueChange={setVendorFilter}
-                      options={vendorFilterOptions}
-                      ariaLabel={bi('Lọc theo nhà cung cấp', 'Filter by vendor')}
+                      value={dueStateFilter}
+                      onValueChange={val => setDueStateFilter(val as DueStateFilter)}
+                      options={dueStateOptions}
+                      ariaLabel={bi('Lọc tình trạng hạn thanh toán', 'Filter by due status')}
                       className="h-9 text-xs"
                     />
                   </div>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={overdueOnly ? 'default' : 'outline'}
-                  onClick={() => setOverdueOnly(prev => !prev)}
-                  className="h-9 gap-1.5 text-xs"
-                >
-                  <AlertCircle className="size-3.5" aria-hidden="true" />
-                  <span>{bi('Quá hạn', 'Overdue only')}</span>
-                </Button>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <div className="min-w-0 flex-1 sm:w-64">
+                    <Input
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      placeholder={bi('Tìm mã, tiêu đề, NCC, MST…', 'Search code, title, vendor, tax ID…')}
+                      startIcon={<Search className="size-4" aria-hidden="true" />}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <ListFilterPanel
+                    activeCount={advancedFilterCount}
+                    onResetAll={clearAllFilters}
+                    title={bi('Lọc chi phí nâng cao', 'Advanced Expense Filters')}
+                  >
+                    <DateRangeFilter
+                      label={bi('Khoảng hạn thanh toán', 'Due Date Range')}
+                      fromValue={dueFrom}
+                      toValue={dueTo}
+                      onChange={(f, t) => {
+                        setDueFrom(f);
+                        setDueTo(t);
+                      }}
+                      idPrefix="exp-due"
+                    />
+                    <DateRangeFilter
+                      label={bi('Khoảng ngày cập nhật', 'Updated Date Range')}
+                      fromValue={updatedFrom}
+                      toValue={updatedTo}
+                      onChange={(f, t) => {
+                        setUpdatedFrom(f);
+                        setUpdatedTo(t);
+                      }}
+                      presets
+                      idPrefix="exp-upd"
+                    />
+                    <AmountRangeFilter
+                      label={bi('Khoảng tổng tiền dự kiến (VNĐ)', 'Expected Total Range (VND)')}
+                      minValue={minAmount}
+                      maxValue={maxAmount}
+                      onChange={(min, max) => {
+                        setMinAmount(min);
+                        setMaxAmount(max);
+                      }}
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium text-foreground">
+                          {bi('Thuế suất VAT', 'VAT Rate')}
+                        </Label>
+                        <AppSelect
+                          value={vatFilter}
+                          onValueChange={val => setVatFilter(val as ExpenseVatFilter)}
+                          options={vatFilterOptions}
+                          ariaLabel={bi('Lọc theo thuế suất VAT', 'Filter by VAT rate')}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium text-foreground">
+                          {bi('Sắp xếp', 'Sort by')}
+                        </Label>
+                        <AppSelect
+                          value={sortSelectValue}
+                          onValueChange={val => {
+                            const [k, d] = val.split(':') as [ExpenseSortKey, SortDirection];
+                            setSortKey(k);
+                            setSortDir(d);
+                          }}
+                          options={sortSelectOptions}
+                          ariaLabel={bi('Sắp xếp danh sách chi phí', 'Sort expenses')}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </ListFilterPanel>
+                </div>
               </div>
-              <div className="w-full sm:w-72">
-                <Input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={bi('Tìm mã, tiêu đề, NCC, MST…', 'Search code, title, vendor, tax ID…')}
-                  startIcon={<Search className="size-4" aria-hidden="true" />}
-                  className="h-9 text-sm"
-                />
-              </div>
+              <ActiveFilterChips chips={activeChips} onClearAll={clearAllFilters} className="border-t-0 px-0 py-0 sm:px-0" />
             </div>
           }
         >
@@ -615,20 +907,11 @@ export function ExpensesListPage({
               <EmptyState
                 title={bi('Không tìm thấy khoản chi phù hợp', 'No matching expenses found')}
                 description={bi(
-                  'Thử xóa bộ lọc tìm kiếm, nhà cung cấp hoặc trạng thái để xem đầy đủ danh sách.',
-                  'Clear search, vendor, or status filters to see all expenses.',
+                  'Thử xóa bộ lọc tìm kiếm, nhà cung cấp, khoảng tiền hoặc trạng thái để xem đầy đủ danh sách.',
+                  'Clear search, vendor, amount, or status filters to see all expenses.',
                 )}
                 action={
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setStatusFilter('all');
-                      setVendorFilter('');
-                      setOverdueOnly(false);
-                      setSearch('');
-                    }}
-                  >
+                  <Button size="sm" variant="outline" onClick={clearAllFilters}>
                     {bi('Xóa bộ lọc', 'Clear filters')}
                   </Button>
                 }
@@ -868,37 +1151,19 @@ export function ExpensesListPage({
               </Table>
               </div>
 
-              {totalPages > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3.5 py-3 text-xs text-muted-foreground sm:px-4">
-                  <span className="font-mono tabular-nums">
-                    {bi('Trang', 'Page')} {safePage} / {totalPages} · {filtered.length}{' '}
-                    {bi('bản ghi', 'records')}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={safePage <= 1}
-                      onClick={() => setPage(p => Math.max(1, p - 1))}
-                    >
-                      <ChevronLeft className="size-3.5" aria-hidden="true" />
-                      <span>{bi('Trước', 'Prev')}</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={safePage >= totalPages}
-                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                    >
-                      <span>{bi('Sau', 'Next')}</span>
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <DataPagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                totalItems={filtered.length}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                itemLabel={bi('khoản chi phí', 'expenses')}
+                scrollTargetRef={tableTopRef}
+              />
             </>
           )}
         </FolderTabsCard>
+        </div>
       </div>
 
       {/* Floating Bulk Action Bar */}

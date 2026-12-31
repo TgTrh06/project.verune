@@ -72,13 +72,32 @@ export class VendorsAuditController {
     @Req() req: Request,
     @Query('limit') limitRaw?: string,
     @Query('offset') offsetRaw?: string,
+    @Query('q') qRaw?: string,
+    @Query('action') actionRaw?: string,
+    @Query('targetType') targetTypeRaw?: string,
+    @Query('actorRole') actorRoleRaw?: string,
+    @Query('from') fromRaw?: string,
+    @Query('to') toRaw?: string,
   ) {
     const limit = limitRaw ? Number.parseInt(limitRaw, 10) : 100;
     const offset = offsetRaw ? Number.parseInt(offsetRaw, 10) : 0;
+    const clean = (v?: string) => {
+      const trimmed = v?.trim();
+      return trimmed ? trimmed : undefined;
+    };
+    const filter = {
+      q: clean(qRaw),
+      action: clean(actionRaw),
+      targetType: clean(targetTypeRaw),
+      actorRole: clean(actorRoleRaw),
+      from: clean(fromRaw),
+      to: clean(toRaw),
+    };
     return this.expenses.listAuditEventsPage(
       principal(req),
       Number.isFinite(limit) ? limit : 100,
       Number.isFinite(offset) ? offset : 0,
+      filter,
     );
   }
 
