@@ -14,5 +14,21 @@
     "settledBboxCount": 8,
     "bezierPathD": "M 274.6 455.4 C 424.6 455.4, 831.5 605.3, 981.5 605.3",
     "overrideHistoryCount": 1
+  },
+  {
+    "project": "chromium-desktop",
+    "expenseId": "98d67d5c-716b-4c49-9573-aa3f54c31faa",
+    "initialBboxCount": 8,
+    "settledBboxCount": 8,
+    "bezierPathD": "M 274.6 455.4 C 424.6 455.4, 831.5 605.3, 981.5 605.3",
+    "overrideHistoryCount": 1
+  },
+  {
+    "project": "chromium-desktop",
+    "expenseId": "7a743d62-c46a-4558-b1fc-669bd921c21d",
+    "initialBboxCount": 8,
+    "settledBboxCount": 8,
+    "bezierPathD": "M 274.6 455.4 C 424.6 455.4, 831.5 605.3, 981.5 605.3",
+    "overrideHistoryCount": 1
   }
 ]

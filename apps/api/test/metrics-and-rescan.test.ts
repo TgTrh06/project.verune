@@ -85,3 +85,44 @@ test('DemoService forwards forceVlm and returns sellerName/buyerName/warnings me
   assert.equal(res.buyerName, 'Verune Enterprise');
   assert.equal(res.warnings?.length, 1);
 });
+
+test('DemoService.downloadSamplesZip deduplicates IDs, enforces bounds, and surfaces 404 for unknown IDs', async () => {
+  let receivedIds: string[] = [];
+  const mockAgent: ExpenseAgentPort = {
+    async extract() {
+      throw new Error('not used');
+    },
+    async match() {
+      throw new Error('not used');
+    },
+    async listDemoSamples() {
+      return [];
+    },
+    async downloadDemoSample() {
+      return undefined;
+    },
+    async downloadDemoSamplesArchive(sampleIds) {
+      receivedIds = sampleIds;
+      if (sampleIds.includes('UNKNOWN')) return undefined;
+      return {
+        filename: `verune-sample-invoices-${sampleIds.length}-files.zip`,
+        mimeType: 'application/zip',
+        content: Buffer.from('PK\x03\x04demo'),
+      };
+    },
+  };
+
+  const demo = new DemoService(mockAgent, {
+    demoMode: true,
+    adminEmail: 'admin@verune.vn',
+    adminPassword: 'secret',
+  });
+
+  const ok = await demo.downloadSamplesZip(['S1', 'S2', 'S1'], '127.0.0.1');
+  assert.deepEqual(receivedIds, ['S1', 'S2']);
+  assert.equal(ok.mimeType, 'application/zip');
+  assert.equal(ok.filename, 'verune-sample-invoices-2-files.zip');
+
+  await assert.rejects(() => demo.downloadSamplesZip([], '127.0.0.1'), /VALIDATION_FAILED|tài liệu mẫu/);
+  await assert.rejects(() => demo.downloadSamplesZip(['UNKNOWN'], '127.0.0.1'), /NOT_FOUND/);
+});

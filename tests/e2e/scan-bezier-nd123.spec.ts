@@ -37,7 +37,7 @@ test.describe('Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Overri
     const evalPdfPromise = page.waitForResponse(
       r => r.url().includes('/api/v1/demo/samples/') && r.url().includes('/evaluate'),
     );
-    await page.getByTestId('demo-samples-grid').getByRole('button').nth(1).click();
+    await page.getByTestId('demo-samples-grid').getByRole('button', { name: /PDF/i }).first().click();
     const evalPdfResp = await evalPdfPromise;
     expect(evalPdfResp.status()).toBe(200);
     await page.waitForTimeout(1000);
@@ -51,7 +51,7 @@ test.describe('Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Overri
     const evalPromise = page.waitForResponse(
       r => r.url().includes('/api/v1/demo/samples/') && r.url().includes('/evaluate'),
     );
-    await page.getByTestId('demo-samples-grid').getByRole('button').nth(3).click();
+    await page.getByTestId('demo-samples-grid').getByRole('button', { name: /PNG/i }).first().click();
     const evalResp = await evalPromise;
     expect(evalResp.status()).toBe(200);
 

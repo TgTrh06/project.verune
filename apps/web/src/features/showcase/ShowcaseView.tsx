@@ -16,6 +16,7 @@ import {
   FileImage,
   FileText,
   FlaskConical,
+  FolderOpen,
   Loader2,
   LogIn,
   Play,
@@ -51,6 +52,7 @@ import {
 import { cn } from '../../shared/lib/cn';
 import { formatDateVi, formatVnd, getRoleLabel } from '../../shared/lib/format';
 import { SOFT_EASE } from '../../shared/lib/motion';
+import { SampleLibraryModal } from './SampleLibraryModal';
 
 const CATEGORY_META: Record<
   DemoSampleDescriptor['category'],
@@ -141,6 +143,8 @@ export function ShowcaseView({
   const [deepScanning, setDeepScanning] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [result, setResult] = useState<DemoEvaluateResponse | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const libraryBtnRef = useRef<HTMLButtonElement | null>(null);
   const labWorkbenchRef = useRef<HTMLDivElement | null>(null);
   const labDocAnchorsRef = useRef<Map<string, HTMLElement>>(new Map());
   const labFieldAnchorsRef = useRef<Map<string, HTMLElement>>(new Map());
@@ -359,6 +363,12 @@ export function ShowcaseView({
   };
 
   const activeSample = samples.find(s => s.id === selectedId) ?? samples[0] ?? null;
+  const featuredList = samples.filter(s => s.featured);
+  const featuredSamples = featuredList.length > 0 ? featuredList : samples.slice(0, 4);
+  const isNonFeaturedActive =
+    Boolean(activeSample) &&
+    selectedId !== 'user-upload' &&
+    !featuredSamples.some(s => s.id === activeSample?.id);
 
   return (
     <div
@@ -640,18 +650,56 @@ export function ShowcaseView({
                   </span>
                 </p>
               </div>
-              {activeSample && selectedId !== 'user-upload' && (
-                <a
-                  href={expensesApi.downloadDemoSampleUrl(activeSample.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 text-[12px] font-medium text-[#cfe2d8] no-underline hover:border-white/25 hover:text-white"
-                >
-                  <Download className="size-3.5" aria-hidden="true" />
-                  <span>{bi('Tải mẫu đang xem', 'Download sample')}</span>
-                </a>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {samples.length > 0 && (
+                  <button
+                    ref={libraryBtnRef}
+                    type="button"
+                    data-testid="open-sample-library-btn"
+                    onClick={() => setLibraryOpen(true)}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#2ec4d6]/45 bg-[#0e323c] px-3 text-[12px] font-semibold text-[#c5f6fb] transition-colors hover:border-[#7ce4ee]/80 hover:bg-[#144452]"
+                  >
+                    <FolderOpen className="size-3.5 text-[#7ce4ee]" aria-hidden="true" />
+                    <span>{bi(`Thư viện mẫu (${samples.length})`, `Sample Library (${samples.length})`)}</span>
+                  </button>
+                )}
+                {activeSample && selectedId !== 'user-upload' && (
+                  <a
+                    href={expensesApi.downloadDemoSampleUrl(activeSample.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 text-[12px] font-medium text-[#cfe2d8] no-underline hover:border-white/25 hover:text-white"
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    <span>{bi('Tải mẫu đang xem', 'Download sample')}</span>
+                  </a>
+                )}
+              </div>
             </div>
+
+            {isNonFeaturedActive && activeSample && (
+              <div
+                data-testid="demo-active-library-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2ec4d6]/38 bg-[#0b2a33]/85 px-3 py-2 text-[12.5px] text-[#daf8fb]"
+              >
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <FolderOpen className="size-3.5 shrink-0 text-[#7ce4ee]" aria-hidden="true" />
+                  <span className="truncate">
+                    {bi('Đang mở từ Thư viện:', 'Active from Library:')}{' '}
+                    <strong className="font-semibold text-white">
+                      {getDemoSampleCopy(activeSample, locale).title}
+                    </strong>
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLibraryOpen(true)}
+                  className="shrink-0 cursor-pointer text-[12px] font-semibold text-[#7ce4ee] underline-offset-2 hover:underline"
+                >
+                  {bi('Đổi mẫu khác', 'Browse library')}
+                </button>
+              </div>
+            )}
 
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_310px]">
               {loading ? (
@@ -662,7 +710,7 @@ export function ShowcaseView({
                 </div>
               ) : (
                 <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-4">
-                  {samples.map(sample => {
+                  {featuredSamples.map(sample => {
                     const cat = CATEGORY_META[sample.category];
                     const copy = getDemoSampleCopy(sample, locale);
                     const isSelected = activeSample?.id === sample.id && selectedId !== 'user-upload';
@@ -1108,6 +1156,17 @@ export function ShowcaseView({
           })()}
         </section>
       </main>
+
+      <SampleLibraryModal
+        open={libraryOpen}
+        samples={samples}
+        activeSampleId={activeSample?.id ?? null}
+        evaluatingId={runningId}
+        onClose={() => setLibraryOpen(false)}
+        onEvaluateSample={sampleId => void handleEvaluate(sampleId)}
+        onNotice={onNotice}
+        returnFocusRef={libraryBtnRef}
+      />
     </div>
   );
 }

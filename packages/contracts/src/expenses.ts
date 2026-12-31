@@ -464,6 +464,8 @@ export const demoSampleDescriptorSchema = z.object({
   id: z.string(),
   titleVi: z.string(),
   subtitleVi: z.string(),
+  titleEn: z.string().optional(),
+  subtitleEn: z.string().optional(),
   category: z.enum(['clean', 'mismatch', 'fraud']),
   filename: z.string(),
   mimeType: z.string(),
@@ -472,8 +474,22 @@ export const demoSampleDescriptorSchema = z.object({
   expectedTotalVnd: vndAmountSchema,
   vendorTaxCode: z.string(),
   buyerTaxCode: z.string(),
+  featured: z.boolean().optional(),
+  format: z.enum(['xml', 'pdf', 'png']).optional(),
+  group: z.enum(['core', 'xml_nd123', 'pdf_layout', 'scan_hard']).optional(),
+  difficulty: z.enum(['standard', 'hard', 'extreme']).optional(),
+  tags: z.array(z.string()).optional(),
+  fileSizeBytes: z.number().int().nonnegative().optional(),
+  invoiceNumber: z.string().optional(),
+  invoiceSeries: z.string().optional(),
+  issueDate: z.string().optional(),
 });
 export type DemoSampleDescriptor = z.infer<typeof demoSampleDescriptorSchema>;
+
+export const demoSampleArchiveRequestSchema = z.object({
+  sampleIds: z.array(z.string().trim().min(1).max(80)).min(1).max(30),
+});
+export type DemoSampleArchiveRequest = z.infer<typeof demoSampleArchiveRequestSchema>;
 
 export const demoAccountDescriptorSchema = z.object({
   role: accountRoleSchema,

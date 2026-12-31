@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from pydantic import BaseModel, Field
 
 from .reconciliation.benchmark import BenchmarkReport, run_benchmark_suite
 from .reconciliation.document_extractor import (
@@ -19,9 +20,17 @@ from .reconciliation.models import (
     ExtractDocumentRequest,
     ExtractDocumentResponse,
 )
-from .reconciliation.sample_generator import DemoSampleDescriptor, get_demo_samples
+from .reconciliation.sample_generator import (
+    DemoSampleDescriptor,
+    build_demo_samples_zip,
+    get_demo_samples,
+)
 from .reconciliation.telemetry import AgentMonitorMetricsResponse, default_telemetry
 from .security import verify_internal_secret
+
+
+class DemoSampleArchiveRequest(BaseModel):
+    sampleIds: list[str] = Field(..., min_length=1, max_length=30)
 
 app = FastAPI(
     title="Verune Enterprise Invoice OCR & Fraud Shield Agent",
@@ -143,4 +152,29 @@ def download_demo_sample(sample_id: str) -> Response:
         content=sample.content,
         media_type=sample.descriptor.mimeType,
         headers={"Content-Disposition": f'attachment; filename="{sample.descriptor.filename}"'},
+    )
+
+
+@app.post(
+    "/internal/v1/demo/samples/archive",
+    dependencies=[Depends(verify_internal_secret)],
+)
+def archive_demo_samples(req: DemoSampleArchiveRequest) -> Response:
+    try:
+        zip_bytes, used_ids = build_demo_samples_zip(req.sampleIds)
+    except KeyError as err:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "SAMPLE_NOT_FOUND", "message": f"Unknown demo sample '{err.args[0]}'"},
+        ) from err
+    except ValueError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_ARCHIVE_REQUEST", "message": str(err)},
+        ) from err
+    archive_name = f"verune-sample-invoices-{len(used_ids)}-files.zip"
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{archive_name}"'},
     )

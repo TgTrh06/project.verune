@@ -905,6 +905,29 @@ export class DemoService {
     return file;
   }
 
+  async downloadSamplesZip(sampleIds: string[], clientIp = 'unknown') {
+    this.enforceEvaluateRateLimit(clientIp);
+    const uniqueIds = Array.from(new Set(sampleIds.map(id => id.trim()).filter(Boolean)));
+    if (uniqueIds.length === 0 || uniqueIds.length > 30) {
+      throw new BusinessError('VALIDATION_FAILED', {
+        message: 'Chọn từ 1 đến 30 tài liệu mẫu để tải gói ZIP.',
+      });
+    }
+    if (!this.agent.downloadDemoSamplesArchive) {
+      throw new BusinessError('NOT_FOUND');
+    }
+    let archive: { filename: string; mimeType: string; content: Buffer } | undefined;
+    try {
+      archive = await this.agent.downloadDemoSamplesArchive(uniqueIds);
+    } catch {
+      throw new BusinessError('GATEWAY_TIMEOUT', {
+        message: 'Không thể nén gói tài liệu mẫu lúc này. Vui lòng thử lại.',
+      });
+    }
+    if (!archive) throw new BusinessError('NOT_FOUND');
+    return archive;
+  }
+
   async evaluateSample(
     sampleId: string,
     clientIp = 'unknown',

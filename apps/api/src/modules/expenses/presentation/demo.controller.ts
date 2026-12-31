@@ -11,6 +11,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { demoSampleArchiveRequestSchema } from '@verune/contracts';
 import type { Request, Response } from 'express';
 import { memoryStorage } from 'multer';
 import { Public } from '../../../platform/security/public.decorator';
@@ -51,6 +52,26 @@ export class DemoController {
     res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.send(file.content);
+  }
+
+  @Public()
+  @Post('samples/download-zip')
+  @HttpCode(200)
+  async downloadSamplesZip(@Req() req: Request, @Res() res: Response) {
+    const parsed = demoSampleArchiveRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Danh sách tài liệu mẫu không hợp lệ (chọn 1–30 mẫu).',
+      });
+    }
+    const archive = await this.demo.downloadSamplesZip(parsed.data.sampleIds, req.ip ?? 'unknown');
+    const safeName = archive.filename.replace(/["\r\n]/g, '_');
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(archive.content);
   }
 
   @Public()
