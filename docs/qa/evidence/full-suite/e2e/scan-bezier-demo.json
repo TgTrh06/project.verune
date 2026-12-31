@@ -108,5 +108,60 @@
     "bezierDrawn": false,
     "bezierPathD": "",
     "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "chromium-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "firefox-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.3 441.0 C 446.3 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "webkit-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "mobile-chrome",
+    "isDesktop": false,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": false,
+    "bezierPathD": "",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "mobile-safari",
+    "isDesktop": false,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": false,
+    "bezierPathD": "",
+    "standardizedWatermarkVerified": true
   }
 ]

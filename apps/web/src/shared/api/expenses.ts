@@ -203,6 +203,22 @@ export const expensesApi = {
   listDemoSamples: (signal?: AbortSignal) =>
     request<{ samples: DemoSampleDescriptor[] }>('/demo/samples', { signal }),
   downloadDemoSampleUrl: (sampleId: string) => `${apiUrl}/demo/samples/${encodeURIComponent(sampleId)}/download`,
+  downloadDemoSamplesZip: async (sampleIds: string[]): Promise<{ blob: Blob; filename: string }> => {
+    const response = await fetch(`${apiUrl}/demo/samples/download-zip`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sampleIds }),
+    });
+    if (!response.ok) {
+      throw new Error(`Không thể nén gói tài liệu mẫu (HTTP ${response.status}).`);
+    }
+    const disp = response.headers.get('content-disposition') ?? '';
+    const match = /filename="([^"]+)"/i.exec(disp);
+    const filename = match?.[1] ?? `verune-sample-invoices-${sampleIds.length}-files.zip`;
+    const blob = await response.blob();
+    return { blob, filename };
+  },
   evaluateDemoSample: (sampleId: string, options?: { forceVlm?: boolean }) =>
     request<DemoEvaluateResponse>(
       options?.forceVlm

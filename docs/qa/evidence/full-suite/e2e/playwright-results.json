@@ -5,10 +5,8 @@
       "D:\\projects\\apps\\project.verune\\node_modules\\@playwright\\test\\cli.js",
       "test",
       "--config=tests/playwright.live.config.ts",
-      "tests/e2e/auth-otp.spec.ts",
-      "--project=chromium-desktop",
-      "--grep",
-      "forgot password"
+      "tests/e2e/sample-library.spec.ts",
+      "tests/e2e/scan-bezier-nd123.spec.ts"
     ],
     "configFile": "D:\\projects\\apps\\project.verune\\tests\\playwright.live.config.ts",
     "rootDir": "D:/projects/apps/project.verune/tests/e2e",
@@ -41,6 +39,7 @@
           "**/auth-otp.spec.ts",
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -61,6 +60,7 @@
           "**/auth-otp.spec.ts",
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -81,6 +81,7 @@
           "**/auth-otp.spec.ts",
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -101,6 +102,7 @@
           "**/auth-otp.spec.ts",
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -121,6 +123,7 @@
           "**/auth-otp.spec.ts",
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -145,6 +148,7 @@
           "**/auth-otp.spec.ts",
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -175,6 +179,202 @@
         "dependencies": [],
         "ignoreSnapshots": false,
         "__projectId": "chromium-desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "firefox-desktop",
+        "testDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "snapshotDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8080",
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "firefox"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "firefox-desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "webkit-desktop",
+        "testDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "snapshotDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8080",
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "screen": {
+            "width": 1792,
+            "height": 1120
+          },
+          "deviceScaleFactor": 2,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "webkit"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "webkit-desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "mobile-chrome",
+        "testDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "snapshotDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8080",
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Mobile Safari/537.36",
+          "viewport": {
+            "width": 412,
+            "height": 839
+          },
+          "screen": {
+            "width": 412,
+            "height": 915
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile-chrome"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "mobile-safari",
+        "testDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "snapshotDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/sample-library.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8080",
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+          "viewport": {
+            "width": 390,
+            "height": 664
+          },
+          "screen": {
+            "width": 390,
+            "height": 844
+          },
+          "deviceScaleFactor": 3,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "webkit"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile-safari"
       }
     ],
     "quiet": false,
@@ -211,20 +411,293 @@
   },
   "suites": [
     {
-      "title": "auth-otp.spec.ts",
-      "file": "auth-otp.spec.ts",
+      "title": "sample-library.spec.ts",
+      "file": "sample-library.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [],
       "suites": [
         {
-          "title": "Auth & Real Mailpit OTP Password Reset",
-          "file": "auth-otp.spec.ts",
-          "line": 15,
+          "title": "Sample Invoice Library Popup & Multi-File ZIP Download",
+          "file": "sample-library.spec.ts",
+          "line": 9,
           "column": 6,
           "specs": [
             {
-              "title": "forgot password -> Mailpit 6-digit OTP -> verify -> reset -> old session revoked (401) & new password logs in",
+              "title": "@cross-browser opens 16-sample modal, filters, Quick Peek, Esc layers, multi-select ZIP, scan & Axe AA",
+              "ok": true,
+              "tags": [
+                "cross-browser"
+              ],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-desktop",
+                  "projectName": "chromium-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7808,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:58:06.101Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox-desktop",
+                  "projectName": "firefox-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15590,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:58:27.016Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit-desktop",
+                  "projectName": "webkit-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 16236,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:58:52.804Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-chrome",
+                  "projectName": "mobile-chrome",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5823,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:59:21.632Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-safari",
+                  "projectName": "mobile-safari",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11598,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:59:34.985Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4188b9a4a64dd3491350-0a955646e38b367d4cdf",
+              "file": "sample-library.spec.ts",
+              "line": 10,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "scan-bezier-nd123.spec.ts",
+      "file": "scan-bezier-nd123.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Override",
+          "file": "scan-bezier-nd123.spec.ts",
+          "line": 17,
+          "column": 6,
+          "specs": [
+            {
+              "title": "@cross-browser #demo scan viewer BBoxes, Bezier path, NĐ123 watermark toggle, responsive & Axe",
+              "ok": true,
+              "tags": [
+                "cross-browser"
+              ],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-desktop",
+                  "projectName": "chromium-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6051,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:58:14.090Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox-desktop",
+                  "projectName": "firefox-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6738,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:58:43.824Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit-desktop",
+                  "projectName": "webkit-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10863,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:59:09.440Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-chrome",
+                  "projectName": "mobile-chrome",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5827,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:59:27.634Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-safari",
+                  "projectName": "mobile-safari",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8089,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T04:59:46.715Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "832b97a491e1e25363ee-1602c31dc9c94439dff9",
+              "file": "scan-bezier-nd123.spec.ts",
+              "line": 18,
+              "column": 3
+            },
+            {
+              "title": "#expenses/:id renders BBoxes, SVG Bezier path, NĐ123 toggle & persists manual override_history",
               "ok": true,
               "tags": [],
               "tests": [
@@ -239,12 +712,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3725,
+                      "duration": 5528,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-31T03:35:27.863Z",
+                      "startTime": "2026-12-31T04:58:20.159Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -252,9 +725,9 @@
                   "status": "expected"
                 }
               ],
-              "id": "dbd11deff216877d2603-5b5ef0e093ebde4c1c1e",
-              "file": "auth-otp.spec.ts",
-              "line": 83,
+              "id": "832b97a491e1e25363ee-428fa6a71a2cfefd658b",
+              "file": "scan-bezier-nd123.spec.ts",
+              "line": 116,
               "column": 3
             }
           ]
@@ -264,9 +737,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-31T03:35:27.130Z",
-    "duration": 4868.25,
-    "expected": 1,
+    "startTime": "2026-12-31T04:58:04.927Z",
+    "duration": 110119.087,
+    "expected": 11,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

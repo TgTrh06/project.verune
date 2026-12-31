@@ -1,8 +1,8 @@
 {
-  "ranAtIso": "2026-12-31T03:23:45.230Z",
+  "ranAtIso": "2026-12-31T04:53:31.508Z",
   "openApiUrl": "http://127.0.0.1:8090/openapi.json",
   "agentVersion": "2.1.0",
-  "openApiSchemaCount": 25,
+  "openApiSchemaCount": 26,
   "openApiSchemaNames": [
     "ActiveModelsInfo",
     "AgentMonitorMetricsResponse",
@@ -11,6 +11,7 @@
     "BenchmarkGates",
     "BenchmarkReport",
     "CircuitBreakerState",
+    "DemoSampleArchiveRequest",
     "DemoSampleDescriptor",
     "ExpectedExpenseInput",
     "ExpenseMatchRequest",
@@ -673,10 +674,10 @@
       "name": "demoSampleDescriptorSchema",
       "pySchemaName": "DemoSampleDescriptor",
       "status": "pass",
-      "zodFieldCount": 11,
-      "pyFieldCount": 11,
-      "checks": 11,
-      "passed": 11,
+      "zodFieldCount": 22,
+      "pyFieldCount": 22,
+      "checks": 22,
+      "passed": 22,
       "failed": 0,
       "warnings": 0,
       "fields": [
@@ -711,6 +712,28 @@
           "pyRequired": true,
           "zodNullable": false,
           "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "titleEn",
+          "pyField": "titleEn",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "subtitleEn",
+          "pyField": "subtitleEn",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
           "status": "match"
         },
         {
@@ -799,6 +822,105 @@
           "pyRequired": true,
           "zodNullable": false,
           "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "featured",
+          "pyField": "featured",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "format",
+          "pyField": "format",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "group",
+          "pyField": "group",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "difficulty",
+          "pyField": "difficulty",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "tags",
+          "pyField": "tags",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "fileSizeBytes",
+          "pyField": "fileSizeBytes",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "invoiceNumber",
+          "pyField": "invoiceNumber",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "invoiceSeries",
+          "pyField": "invoiceSeries",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "issueDate",
+          "pyField": "issueDate",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
           "status": "match"
         }
       ],
@@ -2288,8 +2410,8 @@
   "livePayloadChecks": [
     {
       "name": "GET /internal/v1/demo/samples -> demoSampleDescriptorSchema",
-      "count": 4,
-      "passed": 4,
+      "count": 16,
+      "passed": 16,
       "failed": 0,
       "status": "pass",
       "details": [
@@ -2310,6 +2432,66 @@
         },
         {
           "id": "SAMPLE_RISKY_MST_SCAN",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_KCT_B2B_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_B2C_CCCD_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_MULTI_LINE_VAT8_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_ADJUSTMENT_ND123_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_TAMPERED_VAT_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_DISPLAY_CLEAN_PDF",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_MULTI_COURSE_VAT10_PDF",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_VAT0_DISAMBIG_PDF",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_SCAN_CLEAN_PNG",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_SCAN_TILT_CREASE_PDF",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_SCAN_ROTATED_90_PNG",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_EDU_SCAN_LOW_CONTRAST_FRAUD_PNG",
           "ok": true,
           "error": null
         }

@@ -343,6 +343,7 @@ export interface ExpenseAgentPort {
   }): Promise<ExpenseMatchResult>;
   listDemoSamples(): Promise<DemoSampleDescriptor[]>;
   downloadDemoSample(sampleId: string): Promise<{ filename: string; mimeType: string; content: Buffer } | undefined>;
+  downloadDemoSamplesArchive?(sampleIds: string[]): Promise<{ filename: string; mimeType: string; content: Buffer } | undefined>;
   getMonitorMetrics?(): Promise<Omit<AgentMonitorMetrics, 'dbStats'>>;
   runBenchmark?(): Promise<AgentBenchmarkReport>;
 }

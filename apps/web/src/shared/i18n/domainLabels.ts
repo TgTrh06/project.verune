@@ -89,11 +89,14 @@ export function getExtractionJobStatusLabel(status: ExtractionJobStatus, locale:
 }
 
 export function getDemoSampleCopy(
-  sample: { id: string; titleVi: string; subtitleVi: string },
+  sample: { id: string; titleVi: string; subtitleVi: string; titleEn?: string; subtitleEn?: string },
   locale: AppLocale,
 ): { title: string; subtitle: string } {
   if (locale === 'vi') {
     return { title: sample.titleVi, subtitle: sample.subtitleVi };
+  }
+  if (sample.titleEn && sample.subtitleEn) {
+    return { title: sample.titleEn, subtitle: sample.subtitleEn };
   }
   if (sample.id === 'user-upload') {
     return {

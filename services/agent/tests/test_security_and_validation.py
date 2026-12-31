@@ -38,7 +38,8 @@ def test_fastapi_health_demo_samples_and_auth(monkeypatch):
     samples_resp = client.get("/internal/v1/demo/samples", headers=headers)
     assert samples_resp.status_code == 200
     samples = samples_resp.json()
-    assert len(samples) == 4
+    assert len(samples) == 16
+    assert len([s for s in samples if s.get("featured")]) == 4
 
     dl = client.get("/internal/v1/demo/samples/SAMPLE_CLEAN_XML/download", headers=headers)
     assert dl.status_code == 200

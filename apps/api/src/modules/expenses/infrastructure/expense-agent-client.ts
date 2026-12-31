@@ -378,6 +378,30 @@ export class HttpExpenseAgentClient implements ExpenseAgentPort {
     };
   }
 
+  async downloadDemoSamplesArchive(
+    sampleIds: string[],
+  ): Promise<{ filename: string; mimeType: string; content: Buffer } | undefined> {
+    const url = new URL('/internal/v1/demo/samples/archive', this.config.API_AGENT_SERVICE_URL);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { ...this.headers(), 'content-type': 'application/json' },
+      body: JSON.stringify({ sampleIds }),
+      signal: AbortSignal.timeout(Math.min(this.config.API_AGENT_TIMEOUT_MS, 15_000)),
+    });
+    if (res.status === 404) return undefined;
+    if (!res.ok) {
+      throw new Error(`Agent archive HTTP ${res.status}`);
+    }
+    const content = Buffer.from(await res.arrayBuffer());
+    const disp = res.headers.get('content-disposition') ?? '';
+    const match = /filename="([^"]+)"/i.exec(disp);
+    return {
+      filename: match?.[1] ?? `verune-sample-invoices-${sampleIds.length}-files.zip`,
+      mimeType: 'application/zip',
+      content,
+    };
+  }
+
   async getMonitorMetrics(): Promise<Omit<AgentMonitorMetrics, 'dbStats'>> {
     const url = new URL('/internal/v1/monitor/metrics', this.config.API_AGENT_SERVICE_URL);
     try {

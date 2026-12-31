@@ -8,6 +8,7 @@ export default defineConfig({
     '**/auth-otp.spec.ts',
     '**/ap-lifecycle.spec.ts',
     '**/scan-bezier-nd123.spec.ts',
+    '**/sample-library.spec.ts',
     '**/vendor-portal.spec.ts',
     '**/admin-audit-reports.spec.ts',
   ],
