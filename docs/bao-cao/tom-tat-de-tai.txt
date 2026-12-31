@@ -1,0 +1,11 @@
+- Bài toán: Tự động hóa quy trình tiếp nhận, đối chiếu hóa đơn điện tử đầu vào và quản lý công nợ phải trả cho doanh nghiệp bên mua theo chuẩn NĐ123/2020 & TT78/2021, giảm nhập liệu thủ công và tránh bỏ sót hóa đơn rủi ro.
+
+- AI/OCR lai 3 tầng: Bóc tách tự động 8 trường dữ liệu chính kèm vị trí tọa độ trên cả 3 định dạng (XML NĐ123, PDF vector và PDF/ảnh scan bị nhăn/nghiêng). Hệ thống ưu tiên parser/OCR chuẩn xác trước, chỉ gọi AI (Vision-LLM) để kiểm tra và sửa lỗi khi thiếu trường hoặc độ tin cậy thấp giúp tối ưu chi phí, tốc độ và hạn chế AI sai lệch số liệu.
+
+- Cảnh báo bất thường (Fraud Shield 5 luật): Tự động phát hiện sai chuẩn MST (Mod-11), MST thuộc danh sách rủi ro, lệch công thức thuế GTGT (có tính chiết khấu, phí), thiếu chữ ký số XML và hóa đơn nộp trùng lặp.
+
+- Hậu kiểm trực quan & Nghiệp vụ kế toán: Màn hình đối chiếu nối trực tiếp từng ô dữ liệu với vị trí trên chứng từ gốc (kèm chế độ xem bản tái lập chuẩn NĐ123); phân quyền 3 vai trò (Admin, Kế toán, Nhà cung cấp), xuất bảng kê thuế GTGT khấu trừ (TT80) / Excel MISA và lưu nhật ký kiểm toán chống chỉnh sửa (SHA-256).
+
+- Công nghệ & Hiện trạng: Xây dựng bằng React, NestJS, PostgreSQL và Python FastAPI.
+
+- Đã triển khai chạy thực tế (demo trực tiếp) tại https://pyneath.vercel.app.
