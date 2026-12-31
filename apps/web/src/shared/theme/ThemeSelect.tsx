@@ -1,6 +1,10 @@
+import { useId } from 'react';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { m, useReducedMotion } from 'motion/react';
+import { updatePreferences } from '../api/clients/preferences';
 import { useI18n } from '../i18n';
 import { cn } from '../lib/cn';
+import { FOLDER_TAB_SPRING } from '../lib/motion';
 import { useResolvedTheme, useTheme, type Theme } from './theme';
 
 export function ThemeSettingsSection({
@@ -158,6 +162,82 @@ export function ThemeSettingsSection({
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function ThemeCompactControl({
+  persistServer = true,
+  className,
+}: {
+  persistServer?: boolean;
+  className?: string;
+}) {
+  const [theme, setTheme] = useTheme();
+  const resolved = useResolvedTheme();
+  const prefersReducedMotion = useReducedMotion();
+  const pillId = useId();
+  const { bi } = useI18n();
+
+  const handleSelect = (next: Theme) => {
+    if (next === theme) return;
+    setTheme(next);
+    if (persistServer) {
+      void updatePreferences({ theme: next }).catch(() => undefined);
+    }
+  };
+
+  const options: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
+    { value: 'light', label: bi('Sáng', 'Light'), icon: Sun },
+    { value: 'dark', label: bi('Tối', 'Dark'), icon: Moon },
+    { value: 'system', label: bi('Hệ thống', 'System'), icon: Monitor },
+  ];
+
+  const LabelIcon = resolved === 'dark' ? Moon : Sun;
+
+  return (
+    <div className={cn('flex min-w-0 w-full flex-col gap-1.5', className)}>
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <LabelIcon className="size-3" aria-hidden="true" />
+        <span>{bi('Giao diện', 'Appearance')}</span>
+      </span>
+      <div
+        role="group"
+        aria-label={bi('Chọn chế độ sáng tối', 'Select color theme')}
+        data-testid="theme-compact-switcher"
+        className="grid w-full min-w-0 grid-cols-3 gap-1 rounded-xl border border-border bg-muted/65 p-1"
+      >
+        {options.map(opt => {
+          const active = theme === opt.value;
+          const Icon = opt.icon;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={active}
+              data-testid={`theme-option-${opt.value}`}
+              onClick={() => handleSelect(opt.value)}
+              className={cn(
+                'relative inline-flex h-8 min-w-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-xs font-medium transition-colors active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                active
+                  ? 'font-semibold text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {active && (
+                <m.span
+                  layoutId={prefersReducedMotion ? undefined : pillId}
+                  transition={FOLDER_TAB_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-lg bg-primary shadow-sm"
+                />
+              )}
+              <Icon className="relative z-10 size-3.5 shrink-0" aria-hidden="true" />
+              <span className="relative z-10 truncate">{opt.label}</span>
             </button>
           );
         })}

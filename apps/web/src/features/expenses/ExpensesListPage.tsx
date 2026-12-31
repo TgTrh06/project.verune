@@ -23,6 +23,7 @@ import {
   Button,
   Checkbox,
   CopyButton,
+  DateInput,
   Dialog,
   DueDateIndicator,
   EmptyState,
@@ -1020,12 +1021,11 @@ export function ExpensesListPage({
                 <Label htmlFor="exp-due" className="text-xs">
                   {bi('Hạn thanh toán / đối soát', 'Due Date')}
                 </Label>
-                <Input
+                <DateInput
                   id="exp-due"
-                  type="date"
+                  data-testid="exp-due-date"
                   value={dueDate}
-                  onChange={e => setDueDate(e.target.value)}
-                  className="font-mono"
+                  onChange={setDueDate}
                 />
               </div>
             </div>

@@ -8,7 +8,6 @@ import { ToastViewport } from '../shared/components/toast/ToastViewport';
 import { TooltipProvider } from '../shared/components/ui/tooltip';
 import { useI18n } from '../shared/i18n';
 import { cn } from '../shared/lib/cn';
-import { ThemeToggle } from '../shared/theme/ThemeSelect';
 import type { AppRoute } from '../shared/types/domain';
 import { CommandPalette } from './CommandPalette';
 import { AppSidebar, type SidebarBadges } from './navigation/AppSidebar';
@@ -229,7 +228,6 @@ export function AppLayout({
                 onUnreadChange={handleUnreadChange}
                 onActivity={handleBellActivity}
               />
-              <ThemeToggle />
               <UserMenuPopover session={session} onNavigate={onNavigate} onLogout={onLogout} />
             </div>
           </header>

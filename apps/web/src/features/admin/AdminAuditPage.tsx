@@ -24,6 +24,7 @@ import {
   EmptyState,
   ErrorMessage,
   Input,
+  RowActionMenu,
   Sheet,
   SlowLoadingNotice,
   Table,
@@ -208,28 +209,58 @@ export function AdminAuditPage({
           </span>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void load(events.length > 0)}
-              loading={loading || refreshing}
-            >
-              {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
-              <span>{bi('Làm mới', 'Refresh')}</span>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={expensesApi.auditExportUrl('csv')} target="_blank" rel="noreferrer">
-                <Download className="size-3.5" aria-hidden="true" />
-                <span>{bi('Xuất CSV', 'Export CSV')}</span>
-              </a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={expensesApi.auditExportUrl('json')} target="_blank" rel="noreferrer">
-                <Download className="size-3.5" aria-hidden="true" />
-                <span>{bi('Xuất JSON', 'Export JSON')}</span>
-              </a>
-            </Button>
+          <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
+            <div className="hidden md:contents">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void load(events.length > 0)}
+                loading={loading || refreshing}
+              >
+                {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
+                <span>{bi('Làm mới', 'Refresh')}</span>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href={expensesApi.auditExportUrl('csv')} target="_blank" rel="noreferrer">
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{bi('Xuất CSV', 'Export CSV')}</span>
+                </a>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href={expensesApi.auditExportUrl('json')} target="_blank" rel="noreferrer">
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{bi('Xuất JSON', 'Export JSON')}</span>
+                </a>
+              </Button>
+            </div>
+            <div className="md:hidden">
+              <RowActionMenu
+                label={bi('Thao tác kiểm toán khác', 'More audit actions')}
+                data-testid="audit-mobile-actions"
+                items={[
+                  {
+                    id: 'refresh',
+                    label: bi('Làm mới nhật ký', 'Refresh ledger'),
+                    icon: <RefreshCw className="size-4 text-muted-foreground" aria-hidden="true" />,
+                    onSelect: () => void load(events.length > 0),
+                  },
+                  {
+                    id: 'export-csv',
+                    label: bi('Xuất CSV', 'Export CSV'),
+                    icon: <Download className="size-4 text-muted-foreground" aria-hidden="true" />,
+                    href: expensesApi.auditExportUrl('csv'),
+                    target: '_blank',
+                  },
+                  {
+                    id: 'export-json',
+                    label: bi('Xuất JSON', 'Export JSON'),
+                    icon: <Download className="size-4 text-muted-foreground" aria-hidden="true" />,
+                    href: expensesApi.auditExportUrl('json'),
+                    target: '_blank',
+                  },
+                ]}
+              />
+            </div>
             <ActionMorphPill
               size="sm"
               status={verifyStatus}

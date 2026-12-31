@@ -5,8 +5,8 @@
       "D:\\projects\\apps\\project.verune\\node_modules\\@playwright\\test\\cli.js",
       "test",
       "--config=tests/playwright.live.config.ts",
-      "tests/e2e/sample-library.spec.ts",
-      "tests/e2e/scan-bezier-nd123.spec.ts"
+      "tests/e2e/ui-ux-polish.spec.ts",
+      "tests/e2e/admin-audit-reports.spec.ts"
     ],
     "configFile": "D:\\projects\\apps\\project.verune\\tests\\playwright.live.config.ts",
     "rootDir": "D:/projects/apps/project.verune/tests/e2e",
@@ -40,6 +40,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -61,6 +62,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -82,6 +84,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -103,6 +106,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -124,6 +128,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -149,6 +154,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -198,6 +204,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -247,6 +254,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -296,6 +304,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -345,6 +354,7 @@
           "**/ap-lifecycle.spec.ts",
           "**/scan-bezier-nd123.spec.ts",
           "**/sample-library.spec.ts",
+          "**/ui-ux-polish.spec.ts",
           "**/vendor-portal.spec.ts",
           "**/admin-audit-reports.spec.ts"
         ],
@@ -411,293 +421,20 @@
   },
   "suites": [
     {
-      "title": "sample-library.spec.ts",
-      "file": "sample-library.spec.ts",
+      "title": "admin-audit-reports.spec.ts",
+      "file": "admin-audit-reports.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [],
       "suites": [
         {
-          "title": "Sample Invoice Library Popup & Multi-File ZIP Download",
-          "file": "sample-library.spec.ts",
-          "line": 9,
+          "title": "Admin Reports, SHA-256 Audit Chain, AI Monitor & Cross-Browser Sweep",
+          "file": "admin-audit-reports.spec.ts",
+          "line": 15,
           "column": 6,
           "specs": [
             {
-              "title": "@cross-browser opens 16-sample modal, filters, Quick Peek, Esc layers, multi-select ZIP, scan & Axe AA",
-              "ok": true,
-              "tags": [
-                "cross-browser"
-              ],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "chromium-desktop",
-                  "projectName": "chromium-desktop",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7808,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:58:06.101Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "firefox-desktop",
-                  "projectName": "firefox-desktop",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 15590,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:58:27.016Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "webkit-desktop",
-                  "projectName": "webkit-desktop",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 16236,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:58:52.804Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "mobile-chrome",
-                  "projectName": "mobile-chrome",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 5823,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:59:21.632Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "mobile-safari",
-                  "projectName": "mobile-safari",
-                  "results": [
-                    {
-                      "workerIndex": 4,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 11598,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:59:34.985Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "4188b9a4a64dd3491350-0a955646e38b367d4cdf",
-              "file": "sample-library.spec.ts",
-              "line": 10,
-              "column": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "scan-bezier-nd123.spec.ts",
-      "file": "scan-bezier-nd123.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "Scan Viewer, SVG Bezier Connectors, NĐ123 Toggle & Manual Override",
-          "file": "scan-bezier-nd123.spec.ts",
-          "line": 17,
-          "column": 6,
-          "specs": [
-            {
-              "title": "@cross-browser #demo scan viewer BBoxes, Bezier path, NĐ123 watermark toggle, responsive & Axe",
-              "ok": true,
-              "tags": [
-                "cross-browser"
-              ],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "chromium-desktop",
-                  "projectName": "chromium-desktop",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6051,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:58:14.090Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "firefox-desktop",
-                  "projectName": "firefox-desktop",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6738,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:58:43.824Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "webkit-desktop",
-                  "projectName": "webkit-desktop",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 10863,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:59:09.440Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "mobile-chrome",
-                  "projectName": "mobile-chrome",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 5827,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:59:27.634Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                },
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "mobile-safari",
-                  "projectName": "mobile-safari",
-                  "results": [
-                    {
-                      "workerIndex": 4,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 8089,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-31T04:59:46.715Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "832b97a491e1e25363ee-1602c31dc9c94439dff9",
-              "file": "scan-bezier-nd123.spec.ts",
-              "line": 18,
-              "column": 3
-            },
-            {
-              "title": "#expenses/:id renders BBoxes, SVG Bezier path, NĐ123 toggle & persists manual override_history",
+              "title": "reports TT80 summary + XLSX & MISA CSV download, audit SHA-256 verify, AI monitor + benchmark",
               "ok": true,
               "tags": [],
               "tests": [
@@ -712,12 +449,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5528,
+                      "duration": 9584,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-31T04:58:20.159Z",
+                      "startTime": "2026-12-31T05:39:44.857Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -725,9 +462,322 @@
                   "status": "expected"
                 }
               ],
-              "id": "832b97a491e1e25363ee-428fa6a71a2cfefd658b",
-              "file": "scan-bezier-nd123.spec.ts",
-              "line": 116,
+              "id": "135f28e6fed37a52de29-fe7ab31d835567173684",
+              "file": "admin-audit-reports.spec.ts",
+              "line": 16,
+              "column": 3
+            },
+            {
+              "title": "@cross-browser authenticated admin workspace responsive & light/dark Axe WCAG 2.1 AA sweep",
+              "ok": true,
+              "tags": [
+                "cross-browser"
+              ],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-desktop",
+                  "projectName": "chromium-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 15704,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:39:54.868Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox-desktop",
+                  "projectName": "firefox-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 35048,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:40:19.974Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit-desktop",
+                  "projectName": "webkit-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 31981,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:41:10.676Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-chrome",
+                  "projectName": "mobile-chrome",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 16907,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:41:58.141Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-safari",
+                  "projectName": "mobile-safari",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 17560,
+                      "error": {
+                        "message": "Error: Critical/Serious WCAG 2.1 AA violations on /#settings/account (light): [{\"id\":\"scrollable-region-focusable\",\"impact\":\"serious\",\"description\":\"Ensure elements that have scrollable content are accessible by keyboard in Safari\",\"nodesCount\":1,\"targets\":[\"#main-content\"]}]\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 11\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Object {\u001b[39m\n\u001b[31m+     \"description\": \"Ensure elements that have scrollable content are accessible by keyboard in Safari\",\u001b[39m\n\u001b[31m+     \"id\": \"scrollable-region-focusable\",\u001b[39m\n\u001b[31m+     \"impact\": \"serious\",\u001b[39m\n\u001b[31m+     \"nodesCount\": 1,\u001b[39m\n\u001b[31m+     \"targets\": Array [\u001b[39m\n\u001b[31m+       \"#main-content\",\u001b[39m\n\u001b[31m+     ],\u001b[39m\n\u001b[31m+   },\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: Critical/Serious WCAG 2.1 AA violations on /#settings/account (light): [{\"id\":\"scrollable-region-focusable\",\"impact\":\"serious\",\"description\":\"Ensure elements that have scrollable content are accessible by keyboard in Safari\",\"nodesCount\":1,\"targets\":[\"#main-content\"]}]\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 11\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Object {\u001b[39m\n\u001b[31m+     \"description\": \"Ensure elements that have scrollable content are accessible by keyboard in Safari\",\u001b[39m\n\u001b[31m+     \"id\": \"scrollable-region-focusable\",\u001b[39m\n\u001b[31m+     \"impact\": \"serious\",\u001b[39m\n\u001b[31m+     \"nodesCount\": 1,\u001b[39m\n\u001b[31m+     \"targets\": Array [\u001b[39m\n\u001b[31m+       \"#main-content\",\u001b[39m\n\u001b[31m+     ],\u001b[39m\n\u001b[31m+   },\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at runAxeAudit (D:\\projects\\apps\\project.verune\\tests\\e2e\\helpers\\live-stack.ts:515:6)\n    at D:\\projects\\apps\\project.verune\\tests\\e2e\\admin-audit-reports.spec.ts:128:9",
+                        "location": {
+                          "file": "D:\\projects\\apps\\project.verune\\tests\\e2e\\helpers\\live-stack.ts",
+                          "column": 6,
+                          "line": 515
+                        },
+                        "snippet": "\u001b[90m   at \u001b[39mhelpers\\live-stack.ts:515\n\n \u001b[90m 513 |\u001b[39m   expect\n \u001b[90m 514 |\u001b[39m     \u001b[33m.\u001b[39msoft(blocking\u001b[33m,\u001b[39m \u001b[32m`Critical/Serious WCAG 2.1 AA violations on ${label} (${theme}): ${JSON.stringify(blocking)}`\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 515 |\u001b[39m     \u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 516 |\u001b[39m\n \u001b[90m 517 |\u001b[39m   \u001b[36mreturn\u001b[39m summary\u001b[33m;\u001b[39m\n \u001b[90m 518 |\u001b[39m }"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "D:\\projects\\apps\\project.verune\\tests\\e2e\\helpers\\live-stack.ts",
+                            "column": 6,
+                            "line": 515
+                          },
+                          "message": "Error: Critical/Serious WCAG 2.1 AA violations on /#settings/account (light): [{\"id\":\"scrollable-region-focusable\",\"impact\":\"serious\",\"description\":\"Ensure elements that have scrollable content are accessible by keyboard in Safari\",\"nodesCount\":1,\"targets\":[\"#main-content\"]}]\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 11\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   Object {\u001b[39m\n\u001b[31m+     \"description\": \"Ensure elements that have scrollable content are accessible by keyboard in Safari\",\u001b[39m\n\u001b[31m+     \"id\": \"scrollable-region-focusable\",\u001b[39m\n\u001b[31m+     \"impact\": \"serious\",\u001b[39m\n\u001b[31m+     \"nodesCount\": 1,\u001b[39m\n\u001b[31m+     \"targets\": Array [\u001b[39m\n\u001b[31m+       \"#main-content\",\u001b[39m\n\u001b[31m+     ],\u001b[39m\n\u001b[31m+   },\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n   at helpers\\live-stack.ts:515\n\n  513 |   expect\n  514 |     .soft(blocking, `Critical/Serious WCAG 2.1 AA violations on ${label} (${theme}): ${JSON.stringify(blocking)}`)\n> 515 |     .toEqual([]);\n      |      ^\n  516 |\n  517 |   return summary;\n  518 | }\n    at runAxeAudit (D:\\projects\\apps\\project.verune\\tests\\e2e\\helpers\\live-stack.ts:515:6)\n    at D:\\projects\\apps\\project.verune\\tests\\e2e\\admin-audit-reports.spec.ts:128:9"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:42:23.542Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results\\admin-audit-reports-Admin--5902a--dark-Axe-WCAG-2-1-AA-sweep-mobile-safari\\test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results\\admin-audit-reports-Admin--5902a--dark-Axe-WCAG-2-1-AA-sweep-mobile-safari\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results\\admin-audit-reports-Admin--5902a--dark-Axe-WCAG-2-1-AA-sweep-mobile-safari\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "D:\\projects\\apps\\project.verune\\tests\\e2e\\helpers\\live-stack.ts",
+                        "column": 6,
+                        "line": 515
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "135f28e6fed37a52de29-0917c37a114cc320c9ee",
+              "file": "admin-audit-reports.spec.ts",
+              "line": 102,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ui-ux-polish.spec.ts",
+      "file": "ui-ux-polish.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "DateInput dd/mm/yyyy, Mobile RowActionMenu & UserMenu Theme Switcher",
+          "file": "ui-ux-polish.spec.ts",
+          "line": 11,
+          "column": 6,
+          "specs": [
+            {
+              "title": "@cross-browser verifies UserMenu theme switcher, DateInput calendar, mobile menus & Axe AA",
+              "ok": true,
+              "tags": [
+                "cross-browser"
+              ],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-desktop",
+                  "projectName": "chromium-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8014,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:40:10.613Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "firefox-desktop",
+                  "projectName": "firefox-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10131,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:40:57.472Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit-desktop",
+                  "projectName": "webkit-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 14288,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:41:42.815Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-chrome",
+                  "projectName": "mobile-chrome",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6550,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:42:15.281Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile-safari",
+                  "projectName": "mobile-safari",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8822,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T05:42:43.010Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "0d4e9aee918892419935-5ba59109fe97b4abb98a",
+              "file": "ui-ux-polish.spec.ts",
+              "line": 12,
               "column": 3
             }
           ]
@@ -737,11 +787,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-31T04:58:04.927Z",
-    "duration": 110119.087,
-    "expected": 11,
+    "startTime": "2026-12-31T05:39:43.166Z",
+    "duration": 188984.193,
+    "expected": 10,
     "skipped": 0,
-    "unexpected": 0,
+    "unexpected": 1,
     "flaky": 0
   }
 }

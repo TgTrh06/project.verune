@@ -9,6 +9,7 @@ export default defineConfig({
     '**/ap-lifecycle.spec.ts',
     '**/scan-bezier-nd123.spec.ts',
     '**/sample-library.spec.ts',
+    '**/ui-ux-polish.spec.ts',
     '**/vendor-portal.spec.ts',
     '**/admin-audit-reports.spec.ts',
   ],

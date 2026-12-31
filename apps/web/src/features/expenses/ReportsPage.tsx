@@ -23,13 +23,14 @@ import {
   Badge,
   Button,
   Card,
+  DateInput,
   DueDateIndicator,
   EmptyState,
   ErrorMessage,
   FolderTabsCard,
-  Input,
   KpiCard,
   Label,
+  RowActionMenu,
   SlowLoadingNotice,
   Table,
   TableBody,
@@ -228,32 +229,63 @@ export function ReportsPage({
           'TT80 input VAT compliance, AP Aging, Cashflow Forecast, and native .xlsx exports for MISA AMIS / SME',
         )}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void load(Boolean(summary))}
-              loading={loading || refreshing}
-            >
-              {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
-              <span>{bi('Làm mới', 'Refresh')}</span>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={expensesApi.reportsExportUrl('misa_csv', rangeParams)} target="_blank" rel="noreferrer">
-                <Download className="size-3.5" aria-hidden="true" />
-                <span>{bi('MISA CSV', 'MISA CSV')}</span>
-              </a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={expensesApi.reportsExportUrl('vat_csv', rangeParams)} target="_blank" rel="noreferrer">
-                <Download className="size-3.5" aria-hidden="true" />
-                <span>{bi('Bảng kê CSV', 'VAT CSV')}</span>
-              </a>
-            </Button>
+          <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
+            <div className="hidden md:contents">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void load(Boolean(summary))}
+                loading={loading || refreshing}
+              >
+                {!(loading || refreshing) && <RefreshCw className="size-3.5" aria-hidden="true" />}
+                <span>{bi('Làm mới', 'Refresh')}</span>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href={expensesApi.reportsExportUrl('misa_csv', rangeParams)} target="_blank" rel="noreferrer">
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{bi('MISA CSV', 'MISA CSV')}</span>
+                </a>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href={expensesApi.reportsExportUrl('vat_csv', rangeParams)} target="_blank" rel="noreferrer">
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{bi('Bảng kê CSV', 'VAT CSV')}</span>
+                </a>
+              </Button>
+            </div>
+            <div className="md:hidden">
+              <RowActionMenu
+                label={bi('Thao tác báo cáo khác', 'More report actions')}
+                data-testid="reports-mobile-actions"
+                items={[
+                  {
+                    id: 'refresh',
+                    label: bi('Làm mới dữ liệu', 'Refresh data'),
+                    icon: <RefreshCw className="size-4 text-muted-foreground" aria-hidden="true" />,
+                    onSelect: () => void load(Boolean(summary)),
+                  },
+                  {
+                    id: 'misa-csv',
+                    label: bi('Tải MISA CSV', 'Download MISA CSV'),
+                    icon: <Download className="size-4 text-muted-foreground" aria-hidden="true" />,
+                    href: expensesApi.reportsExportUrl('misa_csv', rangeParams),
+                    target: '_blank',
+                  },
+                  {
+                    id: 'vat-csv',
+                    label: bi('Tải Bảng kê CSV', 'Download VAT CSV'),
+                    icon: <Download className="size-4 text-muted-foreground" aria-hidden="true" />,
+                    href: expensesApi.reportsExportUrl('vat_csv', rangeParams),
+                    target: '_blank',
+                  },
+                ]}
+              />
+            </div>
             <Button size="sm" asChild data-testid="export-xlsx-btn">
               <a href={expensesApi.reportsExportUrl('xlsx', rangeParams)} target="_blank" rel="noreferrer">
                 <FileSpreadsheet className="size-3.5" aria-hidden="true" />
-                <span>{bi('Xuất Excel (.xlsx TT80 & MISA)', 'Export Excel (.xlsx TT80 & MISA)')}</span>
+                <span className="hidden sm:inline">{bi('Xuất Excel (.xlsx TT80 & MISA)', 'Export Excel (.xlsx TT80 & MISA)')}</span>
+                <span className="sm:hidden">{bi('Xuất Excel', 'Export Excel')}</span>
               </a>
             </Button>
           </div>
@@ -271,24 +303,24 @@ export function ReportsPage({
               <Label htmlFor="report-from" className="text-[12.5px]">
                 {bi('Từ ngày lập (NLap)', 'From Issue Date')}
               </Label>
-              <Input
+              <DateInput
                 id="report-from"
-                type="date"
+                data-testid="report-from-date"
                 value={from}
-                onChange={e => setFrom(e.target.value)}
-                className="w-full font-mono sm:w-40"
+                onChange={setFrom}
+                className="w-full sm:w-44"
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="report-to" className="text-[12.5px]">
                 {bi('Đến ngày lập (NLap)', 'To Issue Date')}
               </Label>
-              <Input
+              <DateInput
                 id="report-to"
-                type="date"
+                data-testid="report-to-date"
                 value={to}
-                onChange={e => setTo(e.target.value)}
-                className="w-full font-mono sm:w-40"
+                onChange={setTo}
+                className="w-full sm:w-44"
               />
             </div>
           </div>
