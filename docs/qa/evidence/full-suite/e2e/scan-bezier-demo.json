@@ -1,0 +1,112 @@
+[
+  {
+    "project": "chromium-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": true,
+    "pdfProbeErrorCount": 1,
+    "pdfProbeFirstError": "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"application/octet-stream\". Strict MIME type checking is enforced for module scri",
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "firefox-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": true,
+    "pdfProbeErrorCount": 2,
+    "pdfProbeFirstError": "[JavaScript Error: \"Loading Worker from “http://127.0.0.1:8080/assets/pdf.worker.min-CIqJB0yW.mjs” was blocked because of a disallowed MIME type (“application/octet-stream”).\" {file: \"http://127.0.0.1",
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.3 441.0 C 446.3 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "webkit-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "mobile-chrome",
+    "isDesktop": false,
+    "pdfInlineFailed": true,
+    "pdfProbeErrorCount": 1,
+    "pdfProbeFirstError": "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"application/octet-stream\". Strict MIME type checking is enforced for module scri",
+    "pngBboxCount": 8,
+    "bezierDrawn": false,
+    "bezierPathD": "",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "mobile-safari",
+    "isDesktop": false,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": false,
+    "bezierPathD": "",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "chromium-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "firefox-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.3 441.0 C 446.3 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "webkit-desktop",
+    "isDesktop": true,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": true,
+    "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "mobile-chrome",
+    "isDesktop": false,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": false,
+    "bezierPathD": "",
+    "standardizedWatermarkVerified": true
+  },
+  {
+    "project": "mobile-safari",
+    "isDesktop": false,
+    "pdfInlineFailed": false,
+    "pdfProbeErrorCount": 0,
+    "pdfProbeFirstError": null,
+    "pngBboxCount": 8,
+    "bezierDrawn": false,
+    "bezierPathD": "",
+    "standardizedWatermarkVerified": true
+  }
+]

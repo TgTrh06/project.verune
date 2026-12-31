@@ -1,0 +1,28 @@
+[
+  {
+    "project": "chromium-desktop",
+    "xlsxBytes": 6351,
+    "xlsxIsOoxmlZip": true,
+    "misaCsvBytes": 2063,
+    "misaCsvHasUtf8Bom": true,
+    "auditChainValid": true,
+    "auditCheckedCount": 6,
+    "benchmarkPassedCases": 12,
+    "benchmarkTotalCases": 12,
+    "benchmarkFieldAccuracyPct": 100,
+    "benchmarkAllGatesPassed": true
+  },
+  {
+    "project": "chromium-desktop",
+    "xlsxBytes": 6107,
+    "xlsxIsOoxmlZip": true,
+    "misaCsvBytes": 1657,
+    "misaCsvHasUtf8Bom": true,
+    "auditChainValid": true,
+    "auditCheckedCount": 1,
+    "benchmarkPassedCases": 12,
+    "benchmarkTotalCases": 12,
+    "benchmarkFieldAccuracyPct": 100,
+    "benchmarkAllGatesPassed": true
+  }
+]

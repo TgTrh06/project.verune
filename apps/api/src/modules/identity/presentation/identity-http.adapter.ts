@@ -52,8 +52,8 @@ export class IdentityHttpAdapter {
     );
   }
 
-  limit(request: Request) {
-    this.core.limit(request.ip ?? 'unknown');
+  limit(request: Request, bucket = 'auth', maxRequests = 20) {
+    this.core.limit(`${bucket}:${request.ip ?? 'unknown'}`, maxRequests);
   }
 
   migrateCookie(request: Request, response: Response, expiresAt: Date) {

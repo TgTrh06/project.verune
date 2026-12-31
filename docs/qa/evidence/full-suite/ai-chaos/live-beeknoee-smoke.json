@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "ranAtIso": "2026-12-31T02:46:19.187223+00:00",
+  "filename": "smoke-degraded-creased-tilted.pdf",
+  "forceVlm": true,
+  "latencyMs": 8738.45,
+  "extractionProvider": "pymupdf_tesseract_ocr+beeknoee",
+  "model": "bee-tok/gemini-3.5-flash",
+  "modelCalls": {
+    "bee-tok/gemini-3.5-flash": 1
+  },
+  "repairRounds": 1,
+  "repairStats": {
+    "triggered": 0,
+    "improved": 0,
+    "forceVlmCalls": 1
+  },
+  "tokenUsage": {
+    "promptTokens": 1356,
+    "completionTokens": 191,
+    "totalTokens": 1547
+  },
+  "fieldsExtractedCount": 8,
+  "fieldsMatchedCount": 8,
+  "fieldsTotal": 8,
+  "matchedFields": [
+    "invoiceNumber",
+    "invoiceSeries",
+    "issueDate",
+    "sellerTaxCode",
+    "buyerTaxCode",
+    "subtotalVnd",
+    "vatAmountVnd",
+    "totalVnd"
+  ],
+  "mismatchedFields": [],
+  "bboxTotalCount": 3,
+  "bboxFieldsMappedCount": 3,
+  "overallConfidence": 0.875,
+  "warnings": [
+    "ILLUMINATION_FLATTENED: Đã chuẩn hóa ánh sáng nền & giảm bóng nếp gấp.",
+    "AUTO_DESKEWED_3.5: Đã tự động căn thẳng góc nghiêng +3.5°.",
+    "TESSERACT_UNAVAILABLE: Không tìm thấy binary tesseract OCR cục bộ; cần cài đặt tesseract hoặc bật VLM."
+  ],
+  "circuitBreakers": {
+    "beeknoee": {
+      "status": "closed",
+      "consecutiveFailures": 0,
+      "retryAfterSec": 0.0
+    }
+  },
+  "apiKeyPresent": true
+}

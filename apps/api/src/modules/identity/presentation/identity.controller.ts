@@ -36,7 +36,7 @@ export class IdentityController {
   @Public()
   @Get('auth/session')
   async session(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    this.identity.limit(req);
+    this.identity.limit(req, 'session', 120);
     const { current } = await this.identity.authenticate(req);
     if (current) this.identity.migrateCookie(req, res, current.session.expiresAt);
     return current

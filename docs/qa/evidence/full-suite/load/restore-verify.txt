@@ -1,0 +1,33 @@
+﻿=== Verune PG17 Backup/Restore Verification ===
+Timestamp: 2026-12-31T09:51:59.3766354+07:00
+HEAD: 38aa786
+PG Version: PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+--- Step 1: Drop/create disposable DBs using TEMPLATE template0 ---
+Note: template1 on reused Docker volume had glibc collation mismatch (2.36 vs 2.41); used TEMPLATE template0 to leave template1/verune untouched.
+--- Step 2: pg_dump -Fc verune -> /tmp/verune_qa_backup.dump ---
+Dump size bytes: 82485 | Duration: 460ms
+--- Step 3: pg_restore into verune_test_backup_src (disposable source mirror) ---
+Restore source mirror duration: 381ms
+--- Step 4: pg_dump -Fc verune_test_backup_src -> /tmp/src_mirror.dump & pg_restore into verune_restore_target ---
+Roundtrip dump+restore into verune_restore_target duration: 677ms
+--- Step 5: node .github/scripts/verify-database-restore.cjs ---
+ExitCode: 0
+Output: {"status":"passed","source":"verune_test_backup_src","restore":"verune_restore_target","tables":15}
+--- Step 6: Table row counts in live verune (sanity check) ---
+audit_events=58
+expense_comments=6
+expense_invoices=45
+expenses=66
+extraction_jobs=23
+mst_watchlist=7
+notifications=54
+organization_counters=2
+organizations=7
+password_reset_codes=0
+sessions=9
+user_preferences=0
+users=23
+vendors=15
+VERDICT: PASS
+--- Cleanup: Drop temp DBs & remove dump files ---
+Temp DBs remaining: none

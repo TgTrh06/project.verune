@@ -1,0 +1,34 @@
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    pull_policy: never
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-verune_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-verune_minio_secret}
+
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    pull_policy: never
+
+  mailpit:
+    ports: !override
+      - "127.0.0.1:1026:1025"
+      - "127.0.0.1:8026:8025"
+
+  agent:
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      API_DB_POOL_MAX: "20"
+      AGENT_LLM_MODE: deterministic
+      BEEKNOEE_MODEL: bee-tok/gemini-3.5-flash
+      BEEKNOEE_REPAIR_MODEL: bee/gemini-4-hydrogen
+
+  api:
+    environment:
+      API_WEB_ORIGIN: http://127.0.0.1:8080
+      API_COOKIE_SAME_SITE: lax
+      API_TRUST_PROXY: "true"
+      DEMO_MODE: "true"
+      API_DB_POOL_MAX: "20"
+      AGENT_LLM_MODE: deterministic

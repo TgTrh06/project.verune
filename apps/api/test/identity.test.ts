@@ -590,7 +590,17 @@ test('forgot-password 6-digit OTP flow sends email, validates attempts, resets p
 });
 
 test('auth requests are rate limited', async t => {
-  const { agent } = await setup(t);
-  for (let count = 0; count < 19; count++) await agent.get('/api/v1/auth/session').expect(200);
-  await agent.get('/api/v1/auth/session').expect(429);
+  const { agent, server } = await setup(t);
+  for (let count = 0; count < 20; count++) {
+    await agent.post('/api/v1/auth/login').send({ email: 'a@b.test', password: 'x' }).expect(403);
+  }
+  await agent.post('/api/v1/auth/login').send({ email: 'a@b.test', password: 'x' }).expect(429);
+
+  // GET /auth/session uses an isolated bucket (120/min) so read probes don't starve logins.
+  await agent.get('/api/v1/auth/session').expect(200);
+  const freshAgent = request.agent(server);
+  for (let count = 0; count < 118; count++) {
+    await freshAgent.get('/api/v1/auth/session').expect(200);
+  }
+  await freshAgent.get('/api/v1/auth/session').expect(429);
 });

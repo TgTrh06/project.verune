@@ -1,0 +1,32 @@
+[
+  {
+    "project": "chromium-desktop",
+    "expenseId": "100f83d4-fd6d-47ef-9f90-26d7f56690ac",
+    "expenseCode": "EXP-2026-0001",
+    "v1Status": "matched",
+    "v1FraudCodes": [
+      "MISSING_DIGITAL_SIGNATURE"
+    ],
+    "sodV1BlockedStatus": 403,
+    "accountantPostProposeBlockedStatus": 403,
+    "sodAdminSelfApproveBlockedStatus": 403,
+    "sodAdminSelfApproveMessage": "{\"code\":\"FORBIDDEN\",\"message\":\"Chính sách phân tách nhiệm vụ (SoD) không cho phép người đề xuất tự phê duyệt khoản chi này.\",\"requestId\":\"0a3ad3b8-5018-4e59-8ae1-97a46f089242\",\"details\":[]}",
+    "v2Status": "matched",
+    "finalStatus": "approved"
+  },
+  {
+    "project": "chromium-desktop",
+    "expenseId": "4fbc90ef-96f9-475c-9604-5ac711b71765",
+    "expenseCode": "EXP-2026-0001",
+    "v1Status": "matched",
+    "v1FraudCodes": [
+      "MISSING_DIGITAL_SIGNATURE"
+    ],
+    "sodV1BlockedStatus": 403,
+    "accountantPostProposeBlockedStatus": 403,
+    "sodAdminSelfApproveBlockedStatus": 403,
+    "sodAdminSelfApproveMessage": "{\"code\":\"FORBIDDEN\",\"message\":\"Chính sách phân tách nhiệm vụ (SoD) không cho phép người đề xuất tự phê duyệt khoản chi này.\",\"requestId\":\"da8e59f9-a2c4-4962-a0a0-7d740295a0a6\",\"details\":[]}",
+    "v2Status": "matched",
+    "finalStatus": "approved"
+  }
+]

@@ -450,7 +450,7 @@ def _merge_vlm_payload(
         validated = _post_validate_llm_value(k, parsed.get(k))
         if validated is None:
             continue
-        if k in ("sellerTaxCode", "buyerTaxCode") and merged.get(k) and not force_overwrite:
+        if k in ("sellerTaxCode", "buyerTaxCode") and merged.get(k):
             if _validate_vn_mst(str(merged[k])) and not _validate_vn_mst(str(validated)):
                 continue
         merged[k] = validated
@@ -565,16 +565,34 @@ def _run_verify_and_repair_vlm(
     if r1.parsed:
         meta["repairRounds"] = 1
         provider_used = r1.provider
-        merged, r1_lines, r1_verified = _merge_vlm_payload(
+        audit_before = _audit_extracted_fields(existing_fields)
+        cand_r1, r1_lines, r1_verified = _merge_vlm_payload(
             existing_fields,
             r1.parsed,
             field_confidences,
             target_keys,
             force_overwrite=force_vlm,
         )
-        verified.update(r1_verified)
-        if r1_lines:
-            lines_out = r1_lines
+        audit_cand_r1 = _audit_extracted_fields(cand_r1)
+        if len(audit_cand_r1) > len(audit_before):
+            # Guard against hijacked/degraded forceVlm R1 overwriting valid locked fields.
+            safe_r1, safe_lines, safe_verified = _merge_vlm_payload(
+                existing_fields,
+                r1.parsed,
+                field_confidences,
+                target_keys,
+                force_overwrite=False,
+            )
+            if len(_audit_extracted_fields(safe_r1)) <= len(audit_before):
+                merged = safe_r1
+                verified.update(safe_verified)
+                if safe_lines:
+                    lines_out = safe_lines
+        else:
+            merged = cand_r1
+            verified.update(r1_verified)
+            if r1_lines:
+                lines_out = r1_lines
 
     # Deterministic Audit -> escalate to Round-2 Repair if issues remain
     audit_after_r1 = _audit_extracted_fields(merged)
@@ -1028,10 +1046,11 @@ def extract_document(
             field_confidences = _compute_field_confidences(
                 ocr_boxes, fields, avg_conf or 0.72, inferred, vlm_verified_fields=vlm_verified
             )
+        tesseract_missing = any("TESSERACT_UNAVAILABLE" in w for w in warnings)
         provider = (
-            f"pymupdf_tesseract_ocr+{llm_provider}"
+            f"{'pymupdf_fallback' if tesseract_missing else 'pymupdf_tesseract_ocr'}+{llm_provider}"
             if llm_provider
-            else ("pymupdf_tesseract_ocr" if not any("TESSERACT_UNAVAILABLE" in w for w in warnings) and ocr_boxes else "pymupdf_fallback")
+            else ("pymupdf_tesseract_ocr" if not tesseract_missing and ocr_boxes else "pymupdf_fallback")
         )
         response = ExtractDocumentResponse(
             docType=req.docType,

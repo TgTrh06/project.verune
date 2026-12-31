@@ -1,0 +1,312 @@
+{
+  "pillar": "Pillar 1 (Full 3-Role Live E2E) & Pillar 5 (Cross-Browser, Responsive, Axe WCAG 2.1 AA, Lighthouse)",
+  "headSha": "38aa786",
+  "verdict": "ISSUES",
+  "environment": {
+    "web": "http://127.0.0.1:8080",
+    "api": "http://127.0.0.1:8081/api/v1",
+    "agent": "http://127.0.0.1:8090",
+    "mailpit": "http://127.0.0.1:8026"
+  },
+  "browserMatrix": {
+    "chromium-desktop": {
+      "total": 9,
+      "strictPassed": 8,
+      "functionalPassed": 9,
+      "note": "ap-lifecycle passed all E2E assertions; assertClean caught transient 429 + login_failed console log from 20 req/60s/IP auth rate limiter during 3-role switch"
+    },
+    "firefox-desktop": {
+      "total": 4,
+      "strictPassed": 3,
+      "functionalPassed": 4,
+      "note": "auth-otp invalid-401 test saw JSHandle@object (Firefox rendering of structured login_failed console.error)"
+    },
+    "webkit-desktop": {
+      "total": 4,
+      "strictPassed": 4,
+      "functionalPassed": 4
+    },
+    "mobile-chrome": {
+      "total": 4,
+      "strictPassed": 4,
+      "functionalPassed": 4
+    },
+    "mobile-safari": {
+      "total": 4,
+      "strictPassed": 4,
+      "functionalPassed": 4
+    }
+  },
+  "axeWcag21AA": {
+    "totalAudits": 77,
+    "totalViolations": 0,
+    "blockingViolations": 0,
+    "byProject": {
+      "chromium-desktop": {
+        "audits": 17,
+        "totalViolations": 0,
+        "blockingViolations": 0
+      },
+      "firefox-desktop": {
+        "audits": 15,
+        "totalViolations": 0,
+        "blockingViolations": 0
+      },
+      "webkit-desktop": {
+        "audits": 15,
+        "totalViolations": 0,
+        "blockingViolations": 0
+      },
+      "mobile-chrome": {
+        "audits": 15,
+        "totalViolations": 0,
+        "blockingViolations": 0
+      },
+      "mobile-safari": {
+        "audits": 15,
+        "totalViolations": 0,
+        "blockingViolations": 0
+      }
+    }
+  },
+  "lighthouseClean": {
+    "login": {
+      "categories": {
+        "performance": 55,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "4.2 s",
+        "LCP": "5.7 s",
+        "TBT": "520 ms",
+        "CLS": "0.047",
+        "SI": "4.3 s"
+      },
+      "consoleErrors": 0,
+      "gzipSavings": "Est savings of 426 KiB"
+    },
+    "demo": {
+      "categories": {
+        "performance": 60,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "5.1 s",
+        "LCP": "7.3 s",
+        "TBT": "210 ms",
+        "CLS": "0",
+        "SI": "5.1 s"
+      },
+      "consoleErrors": 0,
+      "gzipSavings": "Est savings of 581 KiB"
+    }
+  },
+  "functionalEvidence": {
+    "authOtp": [
+      {
+        "project": "chromium-desktop",
+        "email": "otp.qa.myazdoim@demo.verune.vn",
+        "mailpitMessageId": "4YsmDOREjqV7hlDKs27SjN",
+        "mailpitSubject": "[Verune] Mã xác nhận đặt lại mật khẩu: 134811",
+        "otpLength": 6,
+        "oldSessionStatusAfterReset": 401,
+        "oldPasswordRetryStatus": 401,
+        "newPasswordLoginOk": true
+      }
+    ],
+    "apLifecycle": [
+      {
+        "project": "chromium-desktop",
+        "expenseId": "100f83d4-fd6d-47ef-9f90-26d7f56690ac",
+        "expenseCode": "EXP-2026-0001",
+        "v1Status": "matched",
+        "v1FraudCodes": [
+          "MISSING_DIGITAL_SIGNATURE"
+        ],
+        "sodV1BlockedStatus": 403,
+        "accountantPostProposeBlockedStatus": 403,
+        "sodAdminSelfApproveBlockedStatus": 403,
+        "sodAdminSelfApproveMessage": "{\"code\":\"FORBIDDEN\",\"message\":\"Chính sách phân tách nhiệm vụ (SoD) không cho phép người đề xuất tự phê duyệt khoản chi này.\",\"requestId\":\"0a3ad3b8-5018-4e59-8ae1-97a46f089242\",\"details\":[]}",
+        "v2Status": "matched",
+        "finalStatus": "approved"
+      }
+    ],
+    "scanBezierDemo": [
+      {
+        "project": "chromium-desktop",
+        "isDesktop": true,
+        "pdfInlineFailed": true,
+        "pdfProbeErrorCount": 1,
+        "pdfProbeFirstError": "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"application/octet-stream\". Strict MIME type checking is enforced for module scri",
+        "pngBboxCount": 8,
+        "bezierDrawn": true,
+        "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+        "standardizedWatermarkVerified": true
+      },
+      {
+        "project": "firefox-desktop",
+        "isDesktop": true,
+        "pdfInlineFailed": true,
+        "pdfProbeErrorCount": 2,
+        "pdfProbeFirstError": "[JavaScript Error: \"Loading Worker from “http://127.0.0.1:8080/assets/pdf.worker.min-CIqJB0yW.mjs” was blocked because of a disallowed MIME type (“application/octet-stream”).\" {file: \"http://127.0.0.1",
+        "pngBboxCount": 8,
+        "bezierDrawn": true,
+        "bezierPathD": "M 296.3 441.0 C 446.3 441.0, 871.8 353.1, 1021.8 353.1",
+        "standardizedWatermarkVerified": true
+      },
+      {
+        "project": "webkit-desktop",
+        "isDesktop": true,
+        "pdfInlineFailed": false,
+        "pdfProbeErrorCount": 0,
+        "pdfProbeFirstError": null,
+        "pngBboxCount": 8,
+        "bezierDrawn": true,
+        "bezierPathD": "M 296.2 441.0 C 446.2 441.0, 871.8 353.1, 1021.8 353.1",
+        "standardizedWatermarkVerified": true
+      },
+      {
+        "project": "mobile-chrome",
+        "isDesktop": false,
+        "pdfInlineFailed": true,
+        "pdfProbeErrorCount": 1,
+        "pdfProbeFirstError": "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"application/octet-stream\". Strict MIME type checking is enforced for module scri",
+        "pngBboxCount": 8,
+        "bezierDrawn": false,
+        "bezierPathD": "",
+        "standardizedWatermarkVerified": true
+      },
+      {
+        "project": "mobile-safari",
+        "isDesktop": false,
+        "pdfInlineFailed": false,
+        "pdfProbeErrorCount": 0,
+        "pdfProbeFirstError": null,
+        "pngBboxCount": 8,
+        "bezierDrawn": false,
+        "bezierPathD": "",
+        "standardizedWatermarkVerified": true
+      }
+    ],
+    "scanBezierDetail": [
+      {
+        "project": "chromium-desktop",
+        "expenseId": "1c44cef9-c3ec-4874-889f-8451d952a416",
+        "initialBboxCount": 8,
+        "settledBboxCount": 8,
+        "bezierPathD": "M 274.6 455.4 C 424.6 455.4, 831.5 605.3, 981.5 605.3",
+        "overrideHistoryCount": 1
+      }
+    ],
+    "vendorPortal": [
+      {
+        "project": "chromium-desktop",
+        "vendorId": "ee822a6d-61c6-4621-ab8e-55ed6e1e5e1c",
+        "isolatedExpenseCount": 5,
+        "precheckOk": true,
+        "uploadVersion": 1,
+        "statementCsvBytes": 696,
+        "statementCsvHasUtf8Bom": true
+      },
+      {
+        "project": "firefox-desktop",
+        "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+        "isolatedExpenseCount": 4,
+        "precheckOk": false,
+        "uploadVersion": null,
+        "statementCsvBytes": 579,
+        "statementCsvHasUtf8Bom": true
+      },
+      {
+        "project": "webkit-desktop",
+        "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+        "isolatedExpenseCount": 4,
+        "precheckOk": false,
+        "uploadVersion": null,
+        "statementCsvBytes": 579,
+        "statementCsvHasUtf8Bom": true
+      },
+      {
+        "project": "mobile-chrome",
+        "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+        "isolatedExpenseCount": 4,
+        "precheckOk": false,
+        "uploadVersion": null,
+        "statementCsvBytes": 579,
+        "statementCsvHasUtf8Bom": true
+      },
+      {
+        "project": "mobile-safari",
+        "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+        "isolatedExpenseCount": 4,
+        "precheckOk": false,
+        "uploadVersion": null,
+        "statementCsvBytes": 579,
+        "statementCsvHasUtf8Bom": true
+      }
+    ],
+    "adminAuditReports": [
+      {
+        "project": "chromium-desktop",
+        "xlsxBytes": 6351,
+        "xlsxIsOoxmlZip": true,
+        "misaCsvBytes": 2063,
+        "misaCsvHasUtf8Bom": true,
+        "auditChainValid": true,
+        "auditCheckedCount": 6,
+        "benchmarkPassedCases": 12,
+        "benchmarkTotalCases": 12,
+        "benchmarkFieldAccuracyPct": 100,
+        "benchmarkAllGatesPassed": true
+      }
+    ]
+  },
+  "defects": [
+    {
+      "id": "DEF-E2E-01",
+      "severity": "P1",
+      "title": "Docker Nginx serves pdf.worker.min-*.mjs as application/octet-stream — breaks ALL inline PDF previews, PDF BBoxes & PDF SVG Bezier connectors in Chromium, Firefox, and Mobile Chrome",
+      "location": "apps/web/nginx.conf",
+      "repro": "curl -I http://127.0.0.1:8080/assets/pdf.worker.min-CIqJB0yW.mjs -> Content-Type: application/octet-stream; open #demo -> click PDF sample -> shows inline PDF fallback error. Fix: include /etc/nginx/mime.types; types { application/javascript mjs; } in apps/web/nginx.conf."
+    },
+    {
+      "id": "DEF-E2E-02",
+      "severity": "P2",
+      "title": "Shared 20 req/60s/IP auth rate limit includes GET /auth/session and triggers 429 during normal multi-role QA / NAT office usage",
+      "location": "apps/api/src/modules/identity/application/identity.service.ts:502-515 & identity.controller.ts:36",
+      "repro": "Switch 3 roles in ap-lifecycle.spec.ts or open concurrent tabs behind one IP -> GET /auth/session & POST /auth/login return HTTP 429 Too Many Requests."
+    },
+    {
+      "id": "DEF-E2E-03",
+      "severity": "P3",
+      "title": "Frontend logs console.error({event: login_failed, area: auth}) on expected HTTP 401 invalid password",
+      "location": "apps/web auth login handler",
+      "repro": "Submit wrong password on #login -> Chromium logs {event: login_failed, area: auth}, Firefox logs JSHandle@object."
+    },
+    {
+      "id": "DEF-E2E-04",
+      "severity": "P3",
+      "title": "Docker Nginx lacks gzip compression on JS/CSS assets (~426 KiB wasted transfer on #login/#demo)",
+      "location": "apps/web/nginx.conf",
+      "repro": "Run Lighthouse on http://127.0.0.1:8080/#login -> Perf 55 (uncompressed 189 KB react-vendor.js, 184 KB index.js, 123 KB index.css, 108 KB motionFeatures.js; est. savings 426 KiB)."
+    },
+    {
+      "id": "DEF-E2E-05",
+      "severity": "P3",
+      "title": "Unsigned Decree 123 XML triggers Fraud Shield alert (MISSING_DIGITAL_SIGNATURE) while expense.status remains matched",
+      "location": "apps/api/src/modules/expenses/application/expenses.service.ts",
+      "repro": "Upload unsigned matching XML v1 in ap-lifecycle.spec.ts -> activeInvoice.fraudFindings contains [MISSING_DIGITAL_SIGNATURE], banner displays, yet expense.status === matched."
+    },
+    {
+      "id": "DEF-E2E-06",
+      "severity": "P3",
+      "title": "Accountant self-approval after propose hits role-eligibility 403 before SoD check message",
+      "location": "apps/api/src/modules/expenses/application/expenses.service.ts:1403-1425",
+      "repro": "Enable SoD + accountantSelfApproveMaxVnd=50M -> Accountant proposes clean matched v2 (status becomes proposed) -> Accountant approves -> 403 returns generic eligibility message instead of SoD message (Admin proposer hits actual SoD message)."
+    }
+  ]
+}

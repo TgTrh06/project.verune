@@ -84,6 +84,34 @@
     "exploitConditions": "Requires untrusted directory paths or patterns supplied to @nestjs/cli glob."
   },
   {
+    "id": "GHSA-ph72-6qx5-m2gq",
+    "package": "glob",
+    "version": "13.0.6",
+    "severity": "moderate",
+    "path": "apps__api>@nestjs/cli>glob",
+    "scope": "development",
+    "expires": "2027-06-30",
+    "owner": "project maintainers",
+    "reason": "Transitive glob 13.0.6 inside @nestjs/cli build tooling; patch requires incompatible major 15 (>=15.0.5).",
+    "mitigation": "Builds traverse only trusted local workspace files; glob is never invoked by API runtime.",
+    "removeWhen": "Nest CLI publishes a compatible dependency update to glob >=15.0.5.",
+    "exploitConditions": "Requires attacker-controlled directory names evaluated with includeChildMatches:false ignore patterns."
+  },
+  {
+    "id": "GHSA-w4g8-mp59-hhc3",
+    "package": "glob",
+    "version": "13.0.6",
+    "severity": "low",
+    "path": "apps__api>@nestjs/cli>glob",
+    "scope": "development",
+    "expires": "2027-06-30",
+    "owner": "project maintainers",
+    "reason": "Transitive glob 13.0.6 inside @nestjs/cli build tooling; patch requires incompatible major 15 (>=15.0.14).",
+    "mitigation": "Builds traverse only trusted local workspace files; glob is never invoked by API runtime.",
+    "removeWhen": "Nest CLI publishes a compatible dependency update to glob >=15.0.14.",
+    "exploitConditions": "Requires untrusted literal path prefixes passed to GlobWalker ignore patterns."
+  },
+  {
     "id": "GHSA-6jpm-p5cq-9q44",
     "package": "terser",
     "version": "5.51.2",

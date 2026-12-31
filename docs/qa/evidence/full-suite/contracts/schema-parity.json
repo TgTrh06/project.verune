@@ -1,0 +1,2378 @@
+{
+  "ranAtIso": "2026-12-31T03:23:45.230Z",
+  "openApiUrl": "http://127.0.0.1:8090/openapi.json",
+  "agentVersion": "2.1.0",
+  "openApiSchemaCount": 25,
+  "openApiSchemaNames": [
+    "ActiveModelsInfo",
+    "AgentMonitorMetricsResponse",
+    "BenchmarkCaseResult",
+    "BenchmarkFormatSummary",
+    "BenchmarkGates",
+    "BenchmarkReport",
+    "CircuitBreakerState",
+    "DemoSampleDescriptor",
+    "ExpectedExpenseInput",
+    "ExpenseMatchRequest",
+    "ExpenseMatchResponse",
+    "ExpenseMismatchReason",
+    "ExtractDocumentRequest",
+    "ExtractDocumentResponse",
+    "ExtractedExpenseInvoiceInput",
+    "ExtractionTraceSummary",
+    "FraudFlag",
+    "HTTPValidationError",
+    "LatencyPercentiles",
+    "LineItem",
+    "OcrBoundingBox",
+    "RepairStatsSummary",
+    "TokenUsageSummary",
+    "ValidationError",
+    "XmlParsedFields"
+  ],
+  "note": "Zod schemas in @verune/contracts use extractionResultSchema->invoiceExtractedFieldsSchema/XmlParsedFields, matchResultSchema->ExpenseMatchResponse, agentMonitorSchema->agentMonitorMetricsSchema, benchmarkReportSchema->agentBenchmarkReportSchema",
+  "objectComparisons": [
+    {
+      "name": "ocrBoundingBoxSchema",
+      "pySchemaName": "OcrBoundingBox",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 11,
+      "pyFieldCount": 11,
+      "checks": 11,
+      "passed": 11,
+      "failed": 0,
+      "warnings": 1,
+      "fields": [
+        {
+          "zodField": "id",
+          "pyField": "id",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldKey",
+          "pyField": "fieldKey",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "page",
+          "pyField": "page",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "min mismatch: Zod=>0 vs Pydantic=1"
+          ]
+        },
+        {
+          "zodField": "text",
+          "pyField": "text",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "bbox",
+          "pyField": "bbox",
+          "zodType": "tuple(4)",
+          "pyType": "array",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match",
+          "note": "OpenAPI represents tuple as array/prefixItems"
+        },
+        {
+          "zodField": "confidence",
+          "pyField": "confidence",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "needsReview",
+          "pyField": "needsReview",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "source",
+          "pyField": "source",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "coordinateSpace",
+          "pyField": "coordinateSpace",
+          "zodType": "literal",
+          "pyType": "literal",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": true,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "rotation",
+          "pyField": "rotation",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": true,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "mapping",
+          "pyField": "mapping",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "page <-> page",
+          "detail": "min mismatch: Zod=>0 vs Pydantic=1"
+        }
+      ]
+    },
+    {
+      "name": "invoiceLineItemSchema",
+      "pySchemaName": "LineItem",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 10,
+      "pyFieldCount": 10,
+      "checks": 10,
+      "passed": 10,
+      "failed": 0,
+      "warnings": 2,
+      "fields": [
+        {
+          "zodField": "lineNo",
+          "pyField": "lineNo",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "min mismatch: Zod=>0 vs Pydantic=1"
+          ]
+        },
+        {
+          "zodField": "sku",
+          "pyField": "sku",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "description",
+          "pyField": "description",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "unit",
+          "pyField": "unit",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "quantity",
+          "pyField": "quantity",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "unitPriceVnd",
+          "pyField": "unitPriceVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "vatRate",
+          "pyField": "vatRate",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum"
+          ]
+        },
+        {
+          "zodField": "vatAmountVnd",
+          "pyField": "vatAmountVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "lineTotalVnd",
+          "pyField": "lineTotalVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "confidence",
+          "pyField": "confidence",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "lineNo <-> lineNo",
+          "detail": "min mismatch: Zod=>0 vs Pydantic=1"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "vatRate <-> vatRate",
+          "detail": "Zod enforces max=100, Pydantic has no maximum"
+        }
+      ]
+    },
+    {
+      "name": "invoiceExtractedFieldsSchema",
+      "pySchemaName": "XmlParsedFields",
+      "status": "pass",
+      "zodFieldCount": 8,
+      "pyFieldCount": 27,
+      "checks": 27,
+      "passed": 27,
+      "failed": 0,
+      "warnings": 0,
+      "fields": [
+        {
+          "zodField": "invoiceNumber",
+          "pyField": "invoiceNumber",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "invoiceSeries",
+          "pyField": "invoiceSeries",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "issueDate",
+          "pyField": "issueDate",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "sellerTaxCode",
+          "pyField": "sellerTaxCode",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "buyerTaxCode",
+          "pyField": "buyerTaxCode",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "subtotalVnd",
+          "pyField": "subtotalVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "vatAmountVnd",
+          "pyField": "vatAmountVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "totalVnd",
+          "pyField": "totalVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": null,
+          "pyField": "templateCode",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "taxAuthorityCode",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "sellerName",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "buyerName",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "sellerBankAccount",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "sellerBankName",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "currency",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "discountVnd",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "feeVnd",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "vatRate",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "isAdjustment",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "hasDigitalSignature",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "signatureValid",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "signatureSellerSigned",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "signatureCqtSigned",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "signatureDigestVerified",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "signatureSubject",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "vatFormulaValid",
+          "status": "allowed_py_only"
+        },
+        {
+          "zodField": null,
+          "pyField": "lineItems",
+          "status": "allowed_py_only"
+        }
+      ],
+      "drifts": []
+    },
+    {
+      "name": "fraudFlagSchema",
+      "pySchemaName": "FraudFlag",
+      "status": "pass",
+      "zodFieldCount": 5,
+      "pyFieldCount": 5,
+      "checks": 5,
+      "passed": 5,
+      "failed": 0,
+      "warnings": 0,
+      "fields": [
+        {
+          "zodField": "code",
+          "pyField": "code",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "severity",
+          "pyField": "severity",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "titleVi",
+          "pyField": "titleVi",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "detailVi",
+          "pyField": "detailVi",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "evidence",
+          "pyField": "evidence",
+          "zodType": "record",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": []
+    },
+    {
+      "name": "expenseMismatchReasonSchema",
+      "pySchemaName": "ExpenseMismatchReason",
+      "status": "pass",
+      "zodFieldCount": 6,
+      "pyFieldCount": 6,
+      "checks": 6,
+      "passed": 6,
+      "failed": 0,
+      "warnings": 0,
+      "fields": [
+        {
+          "zodField": "code",
+          "pyField": "code",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "field",
+          "pyField": "field",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "expected",
+          "pyField": "expected",
+          "zodType": "union",
+          "pyType": "any",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match",
+          "note": "Pydantic allows Any"
+        },
+        {
+          "zodField": "actual",
+          "pyField": "actual",
+          "zodType": "union",
+          "pyType": "any",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match",
+          "note": "Pydantic allows Any"
+        },
+        {
+          "zodField": "deltaVnd",
+          "pyField": "deltaVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": true,
+          "status": "match"
+        },
+        {
+          "zodField": "messageVi",
+          "pyField": "messageVi",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": []
+    },
+    {
+      "name": "demoSampleDescriptorSchema",
+      "pySchemaName": "DemoSampleDescriptor",
+      "status": "pass",
+      "zodFieldCount": 11,
+      "pyFieldCount": 11,
+      "checks": 11,
+      "passed": 11,
+      "failed": 0,
+      "warnings": 0,
+      "fields": [
+        {
+          "zodField": "id",
+          "pyField": "id",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "titleVi",
+          "pyField": "titleVi",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "subtitleVi",
+          "pyField": "subtitleVi",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "category",
+          "pyField": "category",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "filename",
+          "pyField": "filename",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "mimeType",
+          "pyField": "mimeType",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "expectedSubtotalVnd",
+          "pyField": "expectedSubtotalVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "expectedVatVnd",
+          "pyField": "expectedVatVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "expectedTotalVnd",
+          "pyField": "expectedTotalVnd",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "vendorTaxCode",
+          "pyField": "vendorTaxCode",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "buyerTaxCode",
+          "pyField": "buyerTaxCode",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": []
+    },
+    {
+      "name": "agentLatencyPercentilesSchema",
+      "pySchemaName": "LatencyPercentiles",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 4,
+      "pyFieldCount": 4,
+      "checks": 4,
+      "passed": 4,
+      "failed": 0,
+      "warnings": 3,
+      "fields": [
+        {
+          "zodField": "count",
+          "pyField": "count",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "avgMs",
+          "pyField": "avgMs",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "p50Ms",
+          "pyField": "p50Ms",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "p95Ms",
+          "pyField": "p95Ms",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "avgMs <-> avgMs",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "p50Ms <-> p50Ms",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "p95Ms <-> p95Ms",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "agentCircuitBreakerStateSchema",
+      "pySchemaName": "CircuitBreakerState",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 3,
+      "pyFieldCount": 3,
+      "checks": 3,
+      "passed": 2,
+      "failed": 0,
+      "warnings": 2,
+      "fields": [
+        {
+          "zodField": "status",
+          "pyField": "status",
+          "zodType": "enum",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "note": "Zod constrains enum [closed, open] while Pydantic uses unconstrained str"
+        },
+        {
+          "zodField": "consecutiveFailures",
+          "pyField": "consecutiveFailures",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "retryAfterSec",
+          "pyField": "retryAfterSec",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "type_or_enum_drift",
+          "field": "status <-> status",
+          "detail": "Zod constrains enum [closed, open] while Pydantic uses unconstrained str"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "retryAfterSec <-> retryAfterSec",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "agentExtractionTraceSchema",
+      "pySchemaName": "ExtractionTraceSummary",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 17,
+      "pyFieldCount": 17,
+      "checks": 17,
+      "passed": 17,
+      "failed": 0,
+      "warnings": 2,
+      "fields": [
+        {
+          "zodField": "at",
+          "pyField": "at",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "filename",
+          "pyField": "filename",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "docType",
+          "pyField": "docType",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "format",
+          "pyField": "format",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "provider",
+          "pyField": "provider",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "model",
+          "pyField": "model",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "repairRounds",
+          "pyField": "repairRounds",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "promptTokens",
+          "pyField": "promptTokens",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "completionTokens",
+          "pyField": "completionTokens",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "forceVlm",
+          "pyField": "forceVlm",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "latencyMs",
+          "pyField": "latencyMs",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "cacheHit",
+          "pyField": "cacheHit",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "smartSkipped",
+          "pyField": "smartSkipped",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldsExtracted",
+          "pyField": "fieldsExtracted",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldsMappedBbox",
+          "pyField": "fieldsMappedBbox",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "overallConfidence",
+          "pyField": "overallConfidence",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=1, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "warningsCount",
+          "pyField": "warningsCount",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "latencyMs <-> latencyMs",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "overallConfidence <-> overallConfidence",
+          "detail": "Zod enforces max=1, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "agentMonitorMetricsSchema",
+      "pySchemaName": "AgentMonitorMetricsResponse",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 24,
+      "pyFieldCount": 22,
+      "checks": 24,
+      "passed": 23,
+      "failed": 0,
+      "warnings": 3,
+      "fields": [
+        {
+          "zodField": "status",
+          "pyField": "status",
+          "zodType": "enum",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "note": "Zod constrains enum [ok, degraded] while Pydantic uses unconstrained str"
+        },
+        {
+          "zodField": "service",
+          "pyField": "service",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "contractVersion",
+          "pyField": "contractVersion",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "startedAtIso",
+          "pyField": "startedAtIso",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": false,
+          "pyRequired": true,
+          "zodNullable": true,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "capturedAtIso",
+          "pyField": "capturedAtIso",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "tesseractAvailable",
+          "pyField": "tesseractAvailable",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "tesseractLanguages",
+          "pyField": "tesseractLanguages",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "llmMode",
+          "pyField": "llmMode",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "llmLiveConfigured",
+          "pyField": "llmLiveConfigured",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "activeModels",
+          "pyField": "activeModels",
+          "zodType": "object",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "tokenUsage",
+          "pyField": "tokenUsage",
+          "zodType": "object",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "modelCalls",
+          "pyField": "modelCalls",
+          "zodType": "record",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "repairStats",
+          "pyField": "repairStats",
+          "zodType": "object",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "circuitBreakers",
+          "pyField": "circuitBreakers",
+          "zodType": "record",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "cacheSize",
+          "pyField": "cacheSize",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "cacheMaxSize",
+          "pyField": "cacheMaxSize",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "counters",
+          "pyField": "counters",
+          "zodType": "record",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "cacheHitRatePct",
+          "pyField": "cacheHitRatePct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "smartSkipRatePct",
+          "pyField": "smartSkipRatePct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "latencyOverall",
+          "pyField": "latencyOverall",
+          "zodType": "object",
+          "pyType": "object",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "latencyByFormat",
+          "pyField": "latencyByFormat",
+          "zodType": "record",
+          "pyType": "object",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "recentTraces",
+          "pyField": "recentTraces",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "dbStats",
+          "pyField": null,
+          "status": "allowed_zod_only"
+        },
+        {
+          "zodField": "errorMessage",
+          "pyField": null,
+          "status": "allowed_zod_only"
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "type_or_enum_drift",
+          "field": "status <-> status",
+          "detail": "Zod constrains enum [ok, degraded] while Pydantic uses unconstrained str"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "cacheHitRatePct <-> cacheHitRatePct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "smartSkipRatePct <-> smartSkipRatePct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "agentBenchmarkCaseResultSchema",
+      "pySchemaName": "BenchmarkCaseResult",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 17,
+      "pyFieldCount": 17,
+      "checks": 17,
+      "passed": 17,
+      "failed": 0,
+      "warnings": 1,
+      "fields": [
+        {
+          "zodField": "caseId",
+          "pyField": "caseId",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "titleVi",
+          "pyField": "titleVi",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "format",
+          "pyField": "format",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "filename",
+          "pyField": "filename",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "passed",
+          "pyField": "passed",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldsMatched",
+          "pyField": "fieldsMatched",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldsTotal",
+          "pyField": "fieldsTotal",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "bboxFieldsMapped",
+          "pyField": "bboxFieldsMapped",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "bboxApplicable",
+          "pyField": "bboxApplicable",
+          "zodType": "boolean",
+          "pyType": "boolean",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "expectedFraudCodes",
+          "pyField": "expectedFraudCodes",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "actualFraudCodes",
+          "pyField": "actualFraudCodes",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "expectedMatchStatus",
+          "pyField": "expectedMatchStatus",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "actualMatchStatus",
+          "pyField": "actualMatchStatus",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "provider",
+          "pyField": "provider",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "latencyMs",
+          "pyField": "latencyMs",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "mismatchedFields",
+          "pyField": "mismatchedFields",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "warnings",
+          "pyField": "warnings",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "latencyMs <-> latencyMs",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "agentBenchmarkFormatSummarySchema",
+      "pySchemaName": "BenchmarkFormatSummary",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 6,
+      "pyFieldCount": 6,
+      "checks": 6,
+      "passed": 6,
+      "failed": 0,
+      "warnings": 4,
+      "fields": [
+        {
+          "zodField": "format",
+          "pyField": "format",
+          "zodType": "enum",
+          "pyType": "enum",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "cases",
+          "pyField": "cases",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldAccuracyPct",
+          "pyField": "fieldAccuracyPct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "bboxCoveragePct",
+          "pyField": "bboxCoveragePct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": true,
+          "pyNullable": true,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "latencyP50Ms",
+          "pyField": "latencyP50Ms",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "latencyP95Ms",
+          "pyField": "latencyP95Ms",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "fieldAccuracyPct <-> fieldAccuracyPct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "bboxCoveragePct <-> bboxCoveragePct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "latencyP50Ms <-> latencyP50Ms",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "latencyP95Ms <-> latencyP95Ms",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "agentBenchmarkReportSchema",
+      "pySchemaName": "BenchmarkReport",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 14,
+      "pyFieldCount": 14,
+      "checks": 14,
+      "passed": 14,
+      "failed": 0,
+      "warnings": 8,
+      "fields": [
+        {
+          "zodField": "ranAtIso",
+          "pyField": "ranAtIso",
+          "zodType": "string",
+          "pyType": "string",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "totalCases",
+          "pyField": "totalCases",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "passedCases",
+          "pyField": "passedCases",
+          "zodType": "integer",
+          "pyType": "integer",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "fieldAccuracyPct",
+          "pyField": "fieldAccuracyPct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "bboxCoveragePct",
+          "pyField": "bboxCoveragePct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "fraudPrecision",
+          "pyField": "fraudPrecision",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=1, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "fraudRecall",
+          "pyField": "fraudRecall",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=1, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "fraudF1",
+          "pyField": "fraudF1",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=1, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "latencyP50Ms",
+          "pyField": "latencyP50Ms",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "latencyP95Ms",
+          "pyField": "latencyP95Ms",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "smartSkipRatePct",
+          "pyField": "smartSkipRatePct",
+          "zodType": "number",
+          "pyType": "number",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "drift",
+          "constraintNotes": [
+            "Zod enforces max=100, Pydantic has no maximum",
+            "Zod enforces min=0, Pydantic has no minimum"
+          ]
+        },
+        {
+          "zodField": "byFormat",
+          "pyField": "byFormat",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "gates",
+          "pyField": "gates",
+          "zodType": "object",
+          "pyType": "object",
+          "zodRequired": true,
+          "pyRequired": true,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        },
+        {
+          "zodField": "cases",
+          "pyField": "cases",
+          "zodType": "array",
+          "pyType": "array",
+          "zodRequired": false,
+          "pyRequired": false,
+          "zodNullable": false,
+          "pyNullable": false,
+          "status": "match"
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "fieldAccuracyPct <-> fieldAccuracyPct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "bboxCoveragePct <-> bboxCoveragePct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "fraudPrecision <-> fraudPrecision",
+          "detail": "Zod enforces max=1, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "fraudRecall <-> fraudRecall",
+          "detail": "Zod enforces max=1, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "fraudF1 <-> fraudF1",
+          "detail": "Zod enforces max=1, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "latencyP50Ms <-> latencyP50Ms",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "latencyP95Ms <-> latencyP95Ms",
+          "detail": "Zod enforces min=0, Pydantic has no minimum"
+        },
+        {
+          "severity": "P3",
+          "kind": "constraint_drift",
+          "field": "smartSkipRatePct <-> smartSkipRatePct",
+          "detail": "Zod enforces max=100, Pydantic has no maximum; Zod enforces min=0, Pydantic has no minimum"
+        }
+      ]
+    },
+    {
+      "name": "ExpenseMatchResponse <-> invoicePrecheckResponseSchema (match slice)",
+      "pySchemaName": "ExpenseMatchResponse",
+      "status": "pass_with_warnings",
+      "zodFieldCount": 6,
+      "pyFieldCount": 7,
+      "checks": 7,
+      "passed": 7,
+      "failed": 0,
+      "warnings": 1,
+      "fields": [
+        {
+          "pyField": "matchStatus",
+          "inPrecheckSchema": true
+        },
+        {
+          "pyField": "mismatchReasons",
+          "inPrecheckSchema": true
+        },
+        {
+          "pyField": "fraudFindings",
+          "inPrecheckSchema": true
+        },
+        {
+          "pyField": "warnings",
+          "inPrecheckSchema": true,
+          "note": "Present in agent ExpenseMatchResponse & Zod invoicePrecheckResponseSchema; verify API client forwards it"
+        },
+        {
+          "pyField": "withinTolerance",
+          "inPrecheckSchema": true
+        },
+        {
+          "pyField": "deltaTotalVnd",
+          "inPrecheckSchema": true
+        },
+        {
+          "pyField": "fieldsChecked",
+          "inPrecheckSchema": false
+        }
+      ],
+      "drifts": [
+        {
+          "severity": "P3",
+          "kind": "agent_extra_field",
+          "field": "fieldsChecked",
+          "detail": "Agent ExpenseMatchResponse returns 'fieldsChecked', not forwarded on Zod invoicePrecheckResponseSchema"
+        }
+      ]
+    },
+    {
+      "name": "ExtractDocumentResponse contract shape",
+      "pySchemaName": "ExtractDocumentResponse",
+      "status": "pass",
+      "zodFieldCount": 11,
+      "pyFieldCount": 11,
+      "checks": 11,
+      "passed": 11,
+      "failed": 0,
+      "warnings": 0,
+      "drifts": []
+    }
+  ],
+  "enumComparisons": [
+    {
+      "name": "fraudCodeSchema",
+      "pySource": "FraudFlag.code",
+      "status": "pass",
+      "zodValues": [
+        "DUPLICATE_INVOICE",
+        "MST_CHECKSUM_INVALID",
+        "MST_WATCHLIST_HIT",
+        "VAT_FORMULA_MISMATCH",
+        "MISSING_DIGITAL_SIGNATURE"
+      ],
+      "pyValues": [
+        "DUPLICATE_INVOICE",
+        "MST_CHECKSUM_INVALID",
+        "MST_WATCHLIST_HIT",
+        "VAT_FORMULA_MISMATCH",
+        "MISSING_DIGITAL_SIGNATURE"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    },
+    {
+      "name": "fraudSeveritySchema",
+      "pySource": "FraudFlag.severity",
+      "status": "pass",
+      "zodValues": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "pyValues": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    },
+    {
+      "name": "expenseMatchStatusSchema (match subset)",
+      "pySource": "ExpenseMatchResponse.matchStatus",
+      "status": "pass",
+      "zodValues": [
+        "pending",
+        "matched",
+        "mismatch"
+      ],
+      "pyValues": [
+        "matched",
+        "mismatch"
+      ],
+      "onlyInZod": [
+        "pending"
+      ],
+      "onlyInPy": [],
+      "note": "'pending' is the DB/API pre-extraction state; Agent returns 'matched' | 'mismatch'"
+    },
+    {
+      "name": "expenseStatusSchema (9 canonical statuses)",
+      "pySource": "expected_literal",
+      "status": "pass",
+      "zodValues": [
+        "assigned",
+        "processing",
+        "matched",
+        "mismatch",
+        "proposed",
+        "approved",
+        "rejected",
+        "failed",
+        "cancelled"
+      ],
+      "pyValues": [
+        "assigned",
+        "processing",
+        "matched",
+        "mismatch",
+        "proposed",
+        "approved",
+        "rejected",
+        "failed",
+        "cancelled"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    },
+    {
+      "name": "extractionJobStatusSchema (5 canonical statuses)",
+      "pySource": "expected_literal",
+      "status": "pass",
+      "zodValues": [
+        "queued",
+        "processing",
+        "retrying",
+        "completed",
+        "failed"
+      ],
+      "pyValues": [
+        "queued",
+        "processing",
+        "retrying",
+        "completed",
+        "failed"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    },
+    {
+      "name": "notificationTypeSchema (10 canonical types)",
+      "pySource": "expected_literal",
+      "status": "pass",
+      "zodValues": [
+        "EXPENSE_ASSIGNED",
+        "INVOICE_UPLOADED",
+        "EXTRACTION_COMPLETED",
+        "EXTRACTION_FAILED",
+        "EXPENSE_PROPOSED",
+        "EXPENSE_DECIDED",
+        "REUPLOAD_REQUESTED",
+        "EXPENSE_REOPENED",
+        "COMMENT_ADDED",
+        "PASSWORD_RESET_REQUESTED"
+      ],
+      "pyValues": [
+        "EXPENSE_ASSIGNED",
+        "INVOICE_UPLOADED",
+        "EXTRACTION_COMPLETED",
+        "EXTRACTION_FAILED",
+        "EXPENSE_PROPOSED",
+        "EXPENSE_DECIDED",
+        "REUPLOAD_REQUESTED",
+        "EXPENSE_REOPENED",
+        "COMMENT_ADDED",
+        "PASSWORD_RESET_REQUESTED"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    },
+    {
+      "name": "ocrBoundingBox.source",
+      "pySource": "OcrBoundingBox.source",
+      "status": "pass",
+      "zodValues": [
+        "measured",
+        "synthetic",
+        "unknown"
+      ],
+      "pyValues": [
+        "measured",
+        "synthetic",
+        "unknown"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    },
+    {
+      "name": "ocrBoundingBox.mapping",
+      "pySource": "OcrBoundingBox.mapping",
+      "status": "pass",
+      "zodValues": [
+        "unique",
+        "ambiguous",
+        "unmapped"
+      ],
+      "pyValues": [
+        "unique",
+        "ambiguous",
+        "unmapped"
+      ],
+      "onlyInZod": [],
+      "onlyInPy": []
+    }
+  ],
+  "livePayloadChecks": [
+    {
+      "name": "GET /internal/v1/demo/samples -> demoSampleDescriptorSchema",
+      "count": 4,
+      "passed": 4,
+      "failed": 0,
+      "status": "pass",
+      "details": [
+        {
+          "id": "SAMPLE_CLEAN_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_AMOUNT_MISMATCH_PDF",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_MISSING_SIG_XML",
+          "ok": true,
+          "error": null
+        },
+        {
+          "id": "SAMPLE_RISKY_MST_SCAN",
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "GET /internal/v1/monitor/metrics (+dbStats) -> agentMonitorMetricsSchema",
+      "status": "pass",
+      "error": null,
+      "activeModels": {
+        "provider": "deterministic",
+        "primary": "bee-tok/gemini-3.5-flash",
+        "repair": "bee/gemini-4-hydrogen"
+      }
+    },
+    {
+      "name": "POST extract + match (SAMPLE_CLEAN_XML) -> Zod v4 schemas",
+      "status": "pass",
+      "provider": "xml_nd123_parser",
+      "matchStatus": "matched",
+      "lineItemsCount": 1,
+      "boundingBoxesCount": 0,
+      "errors": {
+        "coreFields": null,
+        "signatureDetails": null,
+        "lineItems": [],
+        "boundingBoxes": [],
+        "reasons": [],
+        "fraud": []
+      }
+    },
+    {
+      "name": "POST /internal/v1/monitor/benchmark -> agentBenchmarkReportSchema",
+      "status": "pass",
+      "totalCases": 12,
+      "passedCases": 12,
+      "allGatesPassed": true,
+      "error": null
+    }
+  ],
+  "summary": {
+    "totalChecks": 27,
+    "passed": 27,
+    "failed": 0,
+    "warnings": 27,
+    "breakdown": {
+      "objectSchemas": {
+        "total": 15,
+        "passed": 15,
+        "failed": 0,
+        "warnings": 27
+      },
+      "enums": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "livePayloads": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0
+      }
+    },
+    "status": "PASS_WITH_WARNINGS"
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\projects\\apps\\project.verune\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=tests/playwright.live.config.ts",
+      "tests/e2e/auth-otp.spec.ts",
+      "--project=chromium-desktop",
+      "--grep",
+      "forgot password"
+    ],
+    "configFile": "D:\\projects\\apps\\project.verune\\tests\\playwright.live.config.ts",
+    "rootDir": "D:/projects/apps/project.verune/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/projects/apps/project.verune/docs/qa/evidence/full-suite/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium-desktop",
+        "name": "chromium-desktop",
+        "testDir": "D:/projects/apps/project.verune/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000
+      },
+      {
+        "outputDir": "D:/projects/apps/project.verune/docs/qa/evidence/full-suite/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "firefox-desktop",
+        "name": "firefox-desktop",
+        "testDir": "D:/projects/apps/project.verune/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000
+      },
+      {
+        "outputDir": "D:/projects/apps/project.verune/docs/qa/evidence/full-suite/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "webkit-desktop",
+        "name": "webkit-desktop",
+        "testDir": "D:/projects/apps/project.verune/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000
+      },
+      {
+        "outputDir": "D:/projects/apps/project.verune/docs/qa/evidence/full-suite/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile-chrome",
+        "name": "mobile-chrome",
+        "testDir": "D:/projects/apps/project.verune/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000
+      },
+      {
+        "outputDir": "D:/projects/apps/project.verune/docs/qa/evidence/full-suite/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile-safari",
+        "name": "mobile-safari",
+        "testDir": "D:/projects/apps/project.verune/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\projects\\apps\\project.verune\\docs\\qa\\evidence\\full-suite\\e2e\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium-desktop",
+        "testDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "snapshotDir": "D:\\projects\\apps\\project.verune\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/auth-otp.spec.ts",
+          "**/ap-lifecycle.spec.ts",
+          "**/scan-bezier-nd123.spec.ts",
+          "**/vendor-portal.spec.ts",
+          "**/admin-audit-reports.spec.ts"
+        ],
+        "timeout": 90000,
+        "use": {
+          "baseURL": "http://127.0.0.1:8080",
+          "locale": "vi-VN",
+          "timezoneId": "Asia/Ho_Chi_Minh",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium-desktop"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../docs/qa/evidence/full-suite/e2e/playwright-results.json"
+        }
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "../docs/qa/evidence/full-suite/e2e/html-report",
+          "open": "never"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "auth-otp.spec.ts",
+      "file": "auth-otp.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Auth & Real Mailpit OTP Password Reset",
+          "file": "auth-otp.spec.ts",
+          "line": 15,
+          "column": 6,
+          "specs": [
+            {
+              "title": "forgot password -> Mailpit 6-digit OTP -> verify -> reset -> old session revoked (401) & new password logs in",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-desktop",
+                  "projectName": "chromium-desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3725,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-31T03:35:27.863Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "dbd11deff216877d2603-5b5ef0e093ebde4c1c1e",
+              "file": "auth-otp.spec.ts",
+              "line": 83,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-31T03:35:27.130Z",
+    "duration": 4868.25,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "executedAt": "2026-12-31T03:28:10.196Z",
+  "runTag": "d898ec3c",
+  "apiBaseUrl": "http://127.0.0.1:8081/api/v1",
+  "burstCount": 20,
+  "sandboxOrgId": "47585ea9-0445-404f-8517-46909e6e4f9a",
+  "deadlocks": {
+    "before": 0,
+    "after": 0,
+    "delta": 0
+  },
+  "burstUpload": {
+    "uploadWallMs": 430,
+    "processingWallMs": 924,
+    "totalWallMs": 1354,
+    "xmlCount": 15,
+    "pdfCount": 5,
+    "http202Count": 20,
+    "httpErrorCount": 0,
+    "httpErrors": [],
+    "totalJobs": 20,
+    "completedJobs": 20,
+    "failedJobs": 0,
+    "failedDetails": [],
+    "stuckInProcessing": 0,
+    "duplicateJobsForInvoice": 0,
+    "attemptsHistogram": {
+      "1": 20
+    },
+    "observedWorkers": [
+      "worker_1_245192bc"
+    ],
+    "jobDurationStatsMs": {
+      "min": 34,
+      "p50": 53,
+      "p95": 118,
+      "max": 169
+    },
+    "invoicesWithExtractedFields": 20,
+    "invoiceProviders": {
+      "xml_nd123_parser": 15,
+      "pdfplumber_vector": 5
+    },
+    "invoiceMatchStatuses": {
+      "matched": 15,
+      "mismatch": 5
+    },
+    "timelineSamples": [
+      {
+        "elapsedMs": 5,
+        "counts": {
+          "completed": 4,
+          "queued": 16
+        }
+      },
+      {
+        "elapsedMs": 312,
+        "counts": {
+          "completed": 12,
+          "queued": 8
+        }
+      },
+      {
+        "elapsedMs": 618,
+        "counts": {
+          "completed": 18,
+          "processing": 2
+        }
+      },
+      {
+        "elapsedMs": 924,
+        "counts": {
+          "completed": 20
+        }
+      }
+    ]
+  },
+  "leaseRecovery": {
+    "jobId": "06b7da39-eb1b-4e74-9f04-aee2f2c3354f",
+    "simulatedInitialState": {
+      "status": "processing",
+      "attempts": 1,
+      "maxAttempts": 3,
+      "lockedBy": "worker_crashed_sim_99999",
+      "lockedUntilOffset": "-120s"
+    },
+    "recovered": true,
+    "finalStatus": "completed",
+    "finalAttempts": 2,
+    "attemptsResetDetected": false,
+    "finalLockedBy": null,
+    "recoveryElapsedMs": 4762,
+    "transitions": [
+      {
+        "elapsedMs": 2,
+        "status": "processing",
+        "attempts": 1,
+        "maxAttempts": 3,
+        "lockedBy": "worker_crashed_sim_99999",
+        "lastError": "Simulated worker crash before completion"
+      },
+      {
+        "elapsedMs": 4762,
+        "status": "completed",
+        "attempts": 2,
+        "maxAttempts": 3,
+        "lockedBy": null,
+        "lastError": null
+      }
+    ]
+  },
+  "exhaustedAttemptsCheck": {
+    "jobId": "17ce6b62-5da5-438c-a705-50b5aff9f81d",
+    "initialAttempts": 3,
+    "maxAttempts": 3,
+    "wasReclaimedDespiteExhausted": false,
+    "finalStatus": "failed",
+    "finalAttempts": 3,
+    "finalLockedBy": null,
+    "observedElapsedMs": 4870,
+    "note": "Exhausted job was not reclaimed as completed."
+  },
+  "verdict": "PASS"
+}

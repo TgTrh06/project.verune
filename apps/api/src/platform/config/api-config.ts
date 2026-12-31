@@ -19,7 +19,7 @@ const schema = z.object({
       try { return ['postgres:', 'postgresql:'].includes(new URL(value).protocol); }
       catch { return false; }
     }).optional()),
-  API_DB_POOL_MAX: integer(1, 20).default(5),
+  API_DB_POOL_MAX: integer(1, 50).default(20),
   API_DB_TIMEOUT_MS: integer(100, 30000).default(3000),
   API_COOKIE_SAME_SITE: z.enum(['lax', 'none']).default('lax'),
   API_COOKIE_DOMAIN: emptyToUndefined(z.string().trim().min(1).optional()),
@@ -64,7 +64,8 @@ const schema = z.object({
     try { return ['http:', 'https:'].includes(new URL(value).protocol); }
     catch { return false; }
   }).transform(value => value.replace(/\/+$/, ''))).default('https://platform.beeknoee.com/v1'),
-  BEEKNOEE_MODEL: z.enum(['bee-tok/claude-haiku-5-5', 'bee/gpt-6-luna']).default('bee/gpt-6-luna'),
+  BEEKNOEE_MODEL: z.enum(['bee-tok/gemini-3.5-flash', 'bee/gemini-4-hydrogen', 'bee-tok/claude-haiku-5-5', 'bee/gpt-6-luna']).default('bee-tok/gemini-3.5-flash'),
+  BEEKNOEE_REPAIR_MODEL: z.string().trim().min(1).default('bee/gemini-4-hydrogen'),
   BEEKNOEE_RESPONSE_FORMAT: z.enum(['json_schema', 'json_object', 'prompt']).default('json_schema'),
   OPENROUTER_API_KEY: emptyToUndefined(z.string().trim().min(1).optional()),
   OPENROUTER_MODEL: z.literal('deepseek/deepseek-v4-flash-0731').default('deepseek/deepseek-v4-flash-0731'),

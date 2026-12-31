@@ -23,15 +23,28 @@
     "lint": "pnpm -r --if-present lint",
     "test:tooling": "node --test .github/scripts/*.test.cjs",
     "test:e2e": "playwright test --config=tests/playwright.config.ts",
+    "test:e2e:full": "playwright test --config=tests/playwright.live.config.ts",
     "test:e2e:install": "playwright install chromium",
+    "test:security": "node tests/security/owasp-pentest.spec.mjs",
     "test:load:core": "node .github/scripts/load-core.cjs",
+    "test:load:k6": "node tests/load/run-k6.mjs",
+    "test:load:concurrency": "node tests/load/skip-locked-concurrency.mjs",
+    "test:chaos": "pytest services/agent/tests/test_chaos_vlm.py services/agent/tests/test_adversarial_ocr.py",
+    "test:contracts": "node tests/contracts/schema-parity.mjs && node tests/contracts/migration-idempotency.mjs",
     "test:restore": "node .github/scripts/verify-database-restore.cjs",
     "test": "pnpm test:tooling && pnpm -r --if-present test",
+    "test:qa:all": "pnpm lint && pnpm test && pnpm audit:security && pnpm test:contracts && pnpm test:security && pnpm test:e2e:full",
     "audit:security": "node .github/scripts/check-audit.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.1",
     "typescript": "^5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "js-yaml": ">=4.3.3",
+      "multer": ">=2.5.0"
+    }
   }
 }

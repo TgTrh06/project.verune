@@ -1,0 +1,92 @@
+[
+  {
+    "project": "chromium-desktop",
+    "vendorId": "ee822a6d-61c6-4621-ab8e-55ed6e1e5e1c",
+    "isolatedExpenseCount": 5,
+    "precheckOk": true,
+    "uploadVersion": 1,
+    "statementCsvBytes": 696,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "firefox-desktop",
+    "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+    "isolatedExpenseCount": 4,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 579,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "webkit-desktop",
+    "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+    "isolatedExpenseCount": 4,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 579,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "mobile-chrome",
+    "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+    "isolatedExpenseCount": 4,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 579,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "mobile-safari",
+    "vendorId": "164b304d-1be9-4f4a-aedd-3cba70cb48ab",
+    "isolatedExpenseCount": 4,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 579,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "chromium-desktop",
+    "vendorId": "4d8db9f0-c0dc-4dde-b405-308e8c3266a3",
+    "isolatedExpenseCount": 4,
+    "precheckOk": true,
+    "uploadVersion": 1,
+    "statementCsvBytes": 696,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "firefox-desktop",
+    "vendorId": "4d8db9f0-c0dc-4dde-b405-308e8c3266a3",
+    "isolatedExpenseCount": 5,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 696,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "webkit-desktop",
+    "vendorId": "4d8db9f0-c0dc-4dde-b405-308e8c3266a3",
+    "isolatedExpenseCount": 5,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 696,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "mobile-chrome",
+    "vendorId": "4d8db9f0-c0dc-4dde-b405-308e8c3266a3",
+    "isolatedExpenseCount": 5,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 696,
+    "statementCsvHasUtf8Bom": true
+  },
+  {
+    "project": "mobile-safari",
+    "vendorId": "4d8db9f0-c0dc-4dde-b405-308e8c3266a3",
+    "isolatedExpenseCount": 5,
+    "precheckOk": false,
+    "uploadVersion": null,
+    "statementCsvBytes": 696,
+    "statementCsvHasUtf8Bom": true
+  }
+]
